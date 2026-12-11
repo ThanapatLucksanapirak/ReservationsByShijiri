@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reserved: Shijiri Demo, Friday 11 December at 8:45</title>
+<meta name="theme-color" content="#FAFAF7">
+<link rel="stylesheet" href="counter.css">
+<style>
+  .top { height: 56px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-bottom: 1px solid var(--rule); }
+  .top .step { font-size: 13px; line-height: 18px; color: var(--text-3); }
+  main { padding: 24px 16px 48px; animation: in 200ms var(--ease) both; }
+  @keyframes in { from { opacity: 0; transform: translateX(12px); } }
+
+  /* The ticket: the one decorative device. A surface, a 1px rule, a dotted perforation. */
+  .ticket { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); }
+  .ticket .head { padding: 20px 20px 24px; }
+  .ok { font-size: 15px; line-height: 20px; font-weight: 500; }
+  .date { margin-top: 20px; font-size: 24px; line-height: 28px; font-weight: 500; letter-spacing: -.01em; }
+  .hour { margin-top: 2px; font-size: 64px; line-height: 64px; font-weight: 500; letter-spacing: -.035em; }
+  .hour small { font-size: 20px; letter-spacing: 0; margin-left: 6px; color: var(--text-2); }
+  .where { margin-top: 12px; font-size: 15px; line-height: 20px; color: var(--text-2); }
+  .who, .policy p { text-wrap: pretty; }
+  .who { margin-top: 16px; font-size: 16px; line-height: 24px; }
+  .plan { margin-top: 20px; }
+  .plan svg { display: block; }
+  .plan-area { fill: var(--surface); stroke: var(--control); stroke-width: 1; }
+  .plan-area.is-on { fill: var(--area); }
+  .plan-table { fill: var(--ash); }
+  .plan-door { stroke: var(--surface); stroke-width: 3; }
+  .plan-label { font: 500 11px/1 var(--font); fill: var(--text-3); }
+  .perf { position: relative; height: 0; border-top: 2px dotted var(--control); margin: 0 16px; }
+  .perf::before, .perf::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--stone); border: 1px solid var(--rule); }
+  .perf::before { left: -26px; clip-path: inset(0 0 0 50%); }
+  .perf::after { right: -26px; clip-path: inset(0 50% 0 0); }
+  .stub { padding: 16px 20px 8px; }
+  .stub dl { margin: 0; }
+  .stub div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: 15px; line-height: 20px; }
+  .stub div + div { border-top: 1px solid var(--rule); }
+  .stub dt { color: var(--text-2); }
+  .stub dd { margin: 0; text-align: right; font-weight: 500; }
+
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .policy { margin-top: 32px; font-size: 16px; line-height: 24px; }
+  .policy p + p { margin-top: 8px; color: var(--text-2); }
+  .more { margin-top: 24px; border-top: 1px solid var(--rule); }
+  .more a { display: flex; align-items: center; justify-content: space-between; height: 52px; border-bottom: 1px solid var(--rule); color: var(--text); text-decoration: none; font-size: 16px; }
+  .more a.danger { color: var(--over); }
+  .more svg { width: 16px; height: 16px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="wordmark" href="#">Shijiri</a>
+</header>
+<main>
+  <article class="ticket" aria-label="Your reservation">
+    <div class="head">
+      <p class="ok state"><svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 8.2l1.9 1.9 3.8-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Reserved</p>
+      <h1 class="date">Friday 11 December</h1>
+      <p class="hour">8:45<small>pm</small></p>
+      <p class="where">2 guests · Dining room · until about 11:15</p>
+      <p class="who">Aiko, we'll text you on Wednesday to confirm.</p>
+    </div>
+    <div class="perf" role="presentation"></div>
+    <div class="stub">
+      <dl>
+        <div><dt>Place</dt><dd>Shijiri Demo</dd></div>
+        <div><dt>Name</dt><dd>Aiko Mori</dd></div>
+        <div><dt>Kitchen note</dt><dd>No raw fish, 1 guest</dd></div>
+        <div><dt>Booking</dt><dd class="num">4K7Q</dd></div>
+      </dl>
+    </div>
+  </article>
+
+  <div class="acts">
+    <a class="btn" href="#">Add to calendar</a>
+    <a class="btn" href="#">Directions</a>
+  </div>
+
+  <div class="policy">
+    <p>Free to cancel until Thu <span class="num">8:45</span> pm. After that, <span class="num">$25</span> per guest.</p>
+    <p>Can't make it? <a class="link" href="#" style="color:inherit">Pass this reservation to someone.</a></p>
+  </div>
+
+  <nav class="more" aria-label="Manage">
+    <a href="#">Change time or guests <svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+    <a href="#" class="danger">Cancel reservation <svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+  </nav>
+</main>
+</body>
+</html>

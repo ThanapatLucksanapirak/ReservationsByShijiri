@@ -2,6 +2,7 @@
  * MOCK notification texts. Nothing is ever sent: rows land in store.outbox and
  * are shown in the UI. SMS without consent is recorded as skipped_no_consent.
  */
+import { guestLink } from "@/lib/domain/links";
 import { formatMoney } from "@/lib/domain/payment";
 import { formatDateTime, formatTime } from "@/lib/domain/time";
 import type {
@@ -26,15 +27,15 @@ export function reservationMessages(
 ): DraftMessage[] {
   const tz = location.timeZone;
   const when = formatDateTime(r.startsAt, tz);
-  const link = `/r/${r.manageToken}`;
+  const link = guestLink(`/r/${r.manageToken}`);
   let subject: string;
   let line: string;
   switch (kind) {
     case "booking_confirmation":
       subject = `Your table at ${location.name} is booked`;
       line = `${location.name}: your table for ${guestWord(r.partySize)} on ${when} is booked. Code ${r.code}. Change or cancel: ${link}`;
-      if (r.payment.kind === "deposit") line += ` Deposit paid: ${formatMoney(r.payment.amountCents)} (mock).`;
-      if (r.payment.kind === "card_hold") line += ` Card saved, nothing charged today (mock).`;
+      if (r.payment.kind === "deposit") line += ` Deposit paid: ${formatMoney(r.payment.amountCents)}.`;
+      if (r.payment.kind === "card_hold") line += ` Card saved, nothing charged today.`;
       break;
     case "booking_updated":
       subject = `Your booking at ${location.name} was changed`;
@@ -85,14 +86,14 @@ export function waitlistMessage(
   graceMin = 10,
 ): DraftMessage[] {
   if (!w.phone) return [];
-  const link = `/w/${w.token}`;
+  const link = guestLink(`/w/${w.token}`);
   let body: string;
   if (kind === "waitlist_joined") {
     const quote =
       w.quotedMinHigh === 0 ? "We expect to seat you right away." : `Estimated wait ${w.quotedMinLow}-${w.quotedMinHigh} min.`;
     body = `${location.name}: ${w.name}, you're on the waitlist for ${guestWord(w.partySize)}. ${quote} Live status: ${link}`;
   } else if (kind === "waitlist_table_ready") {
-    body = `${location.name}: ${w.name}, your table is ready! Please come to the host stand within ${graceMin} minutes. ${link}`;
+    body = `${location.name}: ${w.name}, your table is ready. Please come to the host stand within ${graceMin} minutes. ${link}`;
   } else {
     body = `${location.name}: ${w.name}, you have been removed from the waitlist. We hope to see you another time.`;
   }

@@ -339,9 +339,9 @@ export function OpsPage() {
   return (
     <>
       <PageHeader
-        eyebrow={location ? `${location.name}${location.isMock ? " · Mock location" : ""}` : undefined}
+        eyebrow={location ? `${location.name}` : undefined}
         title="Demo tools"
-        subtitle="Move the clock, watch the time rules, read the mock messages, reset."
+        subtitle="Move the clock, watch the time rules, read the messages, reset."
       />
       <PageBody width="wide">
         {error && !snap && (

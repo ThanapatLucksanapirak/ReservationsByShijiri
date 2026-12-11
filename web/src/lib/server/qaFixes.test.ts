@@ -206,10 +206,15 @@ describe("stress-02 / glitches-07: end of day", () => {
     assertNoOverlappingLocks(s);
   });
 
-  it("just after midnight yesterday's late guests are closed, today's are not touched", () => {
+  it("at midnight tonight is not over: unresolved bookings stay on tonight's list (E2), closed at 4:00 AM with no fee", () => {
     setClock(s, at("00:30", addDays(DAY, 1)));
+    expect(tick(s).closed.total).toBe(0);
+    expect(res(s, "res_4").status).toBe("confirmed"); // still unresolved and visible tonight
+    expect(buildSnapshot(s, LOC).today).toBe(DAY);
+    setClock(s, at("04:00", addDays(DAY, 1)));
     const { closed } = tick(s);
     expect(closed.noShows).toBeGreaterThan(0);
+    expect(buildSnapshot(s, LOC).today).toBe(addDays(DAY, 1));
     expect(res(s, "res_4").status).toBe("no_show");
     // Tomorrow's 6:00 PM booking is now today's: untouched.
     expect(byTime(s, "18:00", addDays(DAY, 1)).status).toBe("confirmed");
@@ -217,12 +222,14 @@ describe("stress-02 / glitches-07: end of day", () => {
 
   it("business days follow the service close, not just midnight", () => {
     const cfg = getConfig(s, LOC);
-    // Dinner closes 11 PM: the day still ends at local midnight.
-    expect(businessDayEndMs(cfg, DAY)).toBe(Date.parse(at("00:00", addDays(DAY, 1))));
-    // A late service closing 2 AM keeps 1:30 AM in the evening before.
-    cfg.servicePeriods = cfg.servicePeriods.map((p) => ({ ...p, closesAt: "02:00" }));
+    // Dinner closes 11 PM: "tonight" still lasts until 4:00 AM.
+    expect(businessDayEndMs(cfg, DAY)).toBe(Date.parse(at("04:00", addDays(DAY, 1))));
     expect(businessDateOf(cfg, at("01:30", addDays(DAY, 1)))).toBe(DAY);
-    expect(businessDateOf(cfg, at("02:30", addDays(DAY, 1)))).toBe(addDays(DAY, 1));
+    expect(businessDateOf(cfg, at("04:00", addDays(DAY, 1)))).toBe(addDays(DAY, 1));
+    // A late service closing 4 AM keeps the day open for a grace hour after it.
+    cfg.servicePeriods = cfg.servicePeriods.map((p) => ({ ...p, closesAt: "04:00" }));
+    expect(businessDateOf(cfg, at("04:30", addDays(DAY, 1)))).toBe(DAY);
+    expect(businessDateOf(cfg, at("05:00", addDays(DAY, 1)))).toBe(addDays(DAY, 1));
   });
 });
 

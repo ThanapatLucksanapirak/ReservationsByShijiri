@@ -1,26 +1,16 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button, Icon, IconButton } from "@/components/ui";
 import { AlertsCenter } from "@/features/ops";
 import { WalkInButton } from "@/features/waitlist";
 import { cn } from "@/lib/ui";
-import { addDays, localTimeOf, periodRunsOn, timeToMinutes } from "@/lib/domain/time";
-import type { LocalDate, ServicePeriod, StaffSnapshot } from "@/lib/domain/types";
+import { addDays } from "@/lib/domain/time";
+import type { LocalDate, StaffSnapshot } from "@/lib/domain/types";
+import { periodLabel } from "./serviceLabel";
 import { coversForDate, formatLocalDate, totalSeats } from "@/lib/client";
 
-/** Service period for the header: the one running now (today), else the next today, else the day's first. */
-export function periodLabel(snap: StaffSnapshot, date: LocalDate, nowMs: number | null): string {
-  const periods = snap.config.servicePeriods
-    .filter((p) => periodRunsOn(p, date))
-    .sort((a, b) => timeToMinutes(a.opensAt) - timeToMinutes(b.opensAt));
-  if (periods.length === 0) return "Closed";
-  if (date !== snap.today || nowMs === null) return periods[0].name;
-  const now = timeToMinutes(localTimeOf(nowMs, snap.config.location.timeZone));
-  const current = periods.find((p: ServicePeriod) => now >= timeToMinutes(p.opensAt) && now < timeToMinutes(p.closesAt));
-  if (current) return current.name;
-  return (periods.find((p) => timeToMinutes(p.opensAt) > now) ?? periods[periods.length - 1]).name;
-}
+export { periodLabel } from "./serviceLabel";
 
 export interface HostHeaderProps {
   snap: StaffSnapshot;
@@ -33,9 +23,27 @@ export interface HostHeaderProps {
   onQuery: (q: string) => void;
   onNewReservation: () => void;
   live: "live" | "reconnecting";
+  walkInOpen?: boolean;
+  onWalkIn?: () => void;
+  /** Laptop: the walk-in panel, anchored under the button. */
+  walkInPopover?: ReactNode;
 }
 
-export function HostHeader({ snap, locationId, date, isToday, nowMs, onDate, query, onQuery, onNewReservation, live }: HostHeaderProps) {
+export function HostHeader({
+  snap,
+  locationId,
+  date,
+  isToday,
+  nowMs,
+  onDate,
+  query,
+  onQuery,
+  onNewReservation,
+  live,
+  walkInOpen,
+  onWalkIn,
+  walkInPopover,
+}: HostHeaderProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const seats = totalSeats(snap);
   const inUse = isToday
@@ -137,7 +145,7 @@ export function HostHeader({ snap, locationId, date, isToday, nowMs, onDate, que
       <Button variant="tinted" leading={<Icon name="plus" size={18} />} onClick={onNewReservation} aria-haspopup="dialog">
         Reservation
       </Button>
-      <WalkInButton locationId={locationId} />
+      <WalkInButton locationId={locationId} open={walkInOpen} onToggle={onWalkIn} popover={walkInPopover} />
     </div>
   );
 }

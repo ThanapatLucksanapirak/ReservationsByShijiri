@@ -74,6 +74,23 @@ const TIMING: RowSpec[] = [
     help: (v) => (ok(v) ? `Warn the host when a seated table may run into a booking in the next ${formatDuration(v)}.` : "How far ahead to look for clashes."),
   },
   {
+    key: "arrivedWaitAlertMin",
+    label: "Waiting at the stand",
+    unit: "min",
+    help: (v) => (ok(v) ? `The host is told when an arrived party has waited ${formatDuration(v)} without a table.` : "When an arrived party has waited too long."),
+  },
+  {
+    key: "nearFitMin",
+    label: "Walk-in near fit",
+    unit: "min",
+    help: (v) =>
+      ok(v)
+        ? v === 0
+          ? "Walk-ins are only offered tables free for the full turn."
+          : `A walk-in is offered a table that is up to ${formatDuration(v)} short of a full turn, with the time they need to finish by.`
+        : "How short of a full turn a walk-in table may be.",
+  },
+  {
     key: "waitlistNotifyGraceMin",
     label: "Waitlist reply time",
     unit: "min",

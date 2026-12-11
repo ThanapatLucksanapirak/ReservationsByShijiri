@@ -8,7 +8,7 @@ import { findCandidates, tableLabelOf, turnMinutes } from "@/lib/domain/scoring"
 import { deriveTableStates } from "@/lib/domain/status";
 import { businessDateOf, businessDayStartMs } from "@/lib/domain/businessDay";
 import { addDays, addMinutes, formatLocalTime, formatWeekdays, localDateOf, ms } from "@/lib/domain/time";
-import { activeQueue, quoteWait } from "@/lib/domain/waitlist";
+import { quoteWait } from "@/lib/domain/waitlist";
 import type {
   AvailabilityResult,
   DemoClock,
@@ -76,7 +76,8 @@ export function buildSnapshot(s: Store, locationId: ID): StaffSnapshot {
     organization: s.organization,
     locations: s.locations,
     config,
-    today: localDateOf(now, config.location.timeZone),
+    // The business day, not the calendar day: "tonight" runs past midnight until close-out (E2).
+    today: businessDateOf(config, now),
     guests: s.guests.filter((g) => guestIds.has(g.id)),
     ...state,
     tableStates: deriveTableStates(config, state, now),
@@ -223,8 +224,8 @@ export function toPublicWaitlistStatus(s: Store, w: WaitlistEntry): PublicWaitli
   }
   const state = engineState(s, w.locationId);
   const quote = quoteWait(cfg, state, { partySize: w.partySize, now: nowIso(s), forEntryId: w.id });
-  const queue = activeQueue(state, w.locationId);
-  const partiesAhead = Math.max(0, queue.findIndex((x) => x.id === w.id));
+  // W3: only parties competing for the same tables count as ahead.
+  const partiesAhead = quote.partiesAhead;
   if (w.status === "notified") {
     return { ...base, partiesAhead, minLow: 0, minHigh: 0, estimatedSeatAt: nowIso(s) };
   }

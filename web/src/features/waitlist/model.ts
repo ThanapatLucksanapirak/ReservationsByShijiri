@@ -84,7 +84,11 @@ export interface WaitedInfo {
   waitedMin: number;
   /** Waited longer than the high end of the stored quote. */
   overQuote: boolean;
-  /** "waited 18 min · quoted 20–30" */
+  /**
+   * W7: inside the quote, what is left of it ("quoted 20–30 · ~8–18 left"), so the
+   * host and the guest page (which counts down) say the same thing. Past the
+   * quote, or for a quote with nothing to count down: "waited 35 min · quoted 20–30".
+   */
   text: string;
 }
 
@@ -106,6 +110,12 @@ export function waitedInfo(
           : entry.quotedMinHigh < 60
             ? `quoted ${entry.quotedMinLow}`
             : `quoted ${q.text.replace(/^About /, "about ")}`;
+  const lowLeft = Math.max(0, entry.quotedMinLow - waitedMin);
+  const highLeft = entry.quotedMinHigh - waitedMin;
+  if (!overQuote && !q.capped && entry.quotedMinHigh > 0 && highLeft > 0) {
+    const left = lowLeft > 0 && lowLeft !== highLeft ? `~${lowLeft}–${highLeft} left` : `~${highLeft} min left`;
+    return { waitedMin, overQuote, text: `${quoted} · ${left}` };
+  }
   return { waitedMin, overQuote, text: `waited ${shortDuration(waitedMin)} · ${quoted}` };
 }
 
@@ -115,6 +125,8 @@ export interface GraceInfo {
   /** Minutes still left in the grace window (0 when over). */
   leftMin: number;
   expired: boolean;
+  /** W8: past twice the reply window; the party has most likely walked away. */
+  walkedAway: boolean;
   /** "4 of 10 min" / "Grace over · 3 min late" */
   text: string;
 }
@@ -129,7 +141,8 @@ export function graceInfo(notifiedAt: string | null, nowMs: number, graceMin: nu
       ? `Grace over · ${sinceMin - graceMin} min late`
       : "Grace over"
     : `${sinceMin} of ${graceMin} min`;
-  return { sinceMin, graceMin, leftMin, expired, text };
+  const walkedAway = graceMin > 0 && sinceMin >= 2 * graceMin;
+  return { sinceMin, graceMin, leftMin, expired, walkedAway, text };
 }
 
 // ---------------------------------------------------------------- ordering
@@ -228,6 +241,25 @@ export function classifySeatResult(s: { candidates: TableCandidate[]; all: Table
     .slice(0, 3);
   if (short.length > 0) return { kind: "short", short };
   return { kind: "none" };
+}
+
+/**
+ * W2: a short table that is within `nearFitMin` of a full turn is a NEAR FIT, offered as the
+ * primary "Seat at T6 · finish by 8:00" (a fine-dining host seats that party). 0 turns it off.
+ */
+export function isNearFit(c: Pick<TableCandidate, "fitsFullTurn" | "minutesAvailable">, turnMin: number, nearFitMin: number): boolean {
+  if (c.fitsFullTurn || nearFitMin <= 0 || c.minutesAvailable === null) return false;
+  return c.minutesAvailable > 0 && turnMin - c.minutesAvailable <= nearFitMin;
+}
+
+/** The time a short stay must end by: the next booking minus the reset buffer. */
+export function finishByMs(c: Pick<TableCandidate, "freeUntil">, bufferMin: number): number | null {
+  return c.freeUntil ? ms(c.freeUntil) - Math.max(0, bufferMin) * MINUTE_MS : null;
+}
+
+/** "Walk-in · 2 · T6": the default name of a walk-in, so two walk-ins can be told apart (H12). */
+export function walkInDefaultName(partySize: number, tableLabel: string): string {
+  return `Walk-in · ${partySize} · ${tableLabel}`;
 }
 
 /** Stable key for a candidate (its table set). */

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hold your table: Shijiri Demo</title>
+<meta name="theme-color" content="#14110D">
+<link rel="stylesheet" href="candlelight.css">
+<style>
+  .top {
+    height: 56px; padding: 0 var(--s5);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    border-bottom: 1px solid var(--rule);
+  }
+  .top .link { font-size: 15px; line-height: 20px; color: var(--text-2); justify-self: start; }
+  .wordmark { font-family: var(--font-display); font-size: 24px; line-height: 28px; letter-spacing: 0.04em; }
+
+  main { padding: var(--s6) var(--s5) 176px; }
+  h1 { font-size: 30px; line-height: 34px; letter-spacing: -0.01em; }
+  .when { margin-top: var(--s2); font-size: 17px; line-height: 26px; color: var(--text-2); }
+  .sline { margin-top: var(--s4); }
+
+  .alert {
+    display: none; margin-bottom: var(--s5); padding: var(--s4);
+    border: 1px solid var(--over); border-radius: var(--r-plane);
+  }
+  [data-state="error"] .alert { display: block; }
+  .alert p { font-size: 17px; line-height: 26px; }
+  .alert .row { display: flex; gap: var(--s4); align-items: center; margin-top: var(--s4); }
+  .alert .btn { height: 44px; font-size: 16px; }
+  .alert .link { font-size: 15px; color: var(--text-2); }
+
+  .rows { margin-top: var(--s6); border-top: 1px solid var(--rule); }
+  .row-i {
+    display: grid; grid-template-columns: 96px 1fr auto; gap: var(--s3); align-items: baseline;
+    padding: var(--s3) 0; border-bottom: 1px solid var(--rule);
+  }
+  .row-i dt { font-size: 15px; line-height: 22px; color: var(--text-3); }
+  .row-i dd { margin: 0; font-size: 17px; line-height: 26px; }
+  .row-i dd small { display: block; font-size: 15px; line-height: 22px; color: var(--text-2); }
+  .row-i a { font-size: 15px; line-height: 22px; color: var(--text-2); }
+
+  .fields { margin-top: var(--s6); display: grid; gap: var(--s5); }
+  .f label { display: block; font-size: 15px; line-height: 20px; font-weight: 500; margin-bottom: var(--s2); }
+  .f label span { font-weight: 400; color: var(--text-3); margin-left: 6px; }
+  .f input {
+    width: 100%; height: 52px; padding: 0 var(--s4); border: 1px solid var(--rule-strong); border-radius: var(--r-ctl);
+    background: transparent; color: var(--text); font: inherit; font-size: 17px;
+  }
+  .f input::placeholder { color: var(--text-3); }
+  .f input:focus { outline: none; border-color: var(--select); box-shadow: inset 0 0 0 1px var(--select); }
+  .f .hint { margin-top: var(--s2); font-size: 14px; line-height: 20px; color: var(--text-3); }
+  .policy { margin-top: var(--s6); }
+  .policy p:first-child { font-size: 20px; line-height: 28px; }
+  .policy p + p { margin-top: var(--s3); font-size: 15px; line-height: 22px; color: var(--text-2); }
+
+  .card-f { margin-top: var(--s6); }
+  .card-f label { display: block; font-size: 15px; line-height: 20px; font-weight: 500; margin-bottom: var(--s2); }
+  .sq {
+    height: 52px; border: 1px solid var(--rule-strong); border-radius: var(--r-ctl);
+    display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s4);
+    font-size: 17px; color: var(--text-3);
+  }
+  .sq span:first-child { flex: 1; }
+  .card-f .note { margin-top: var(--s2); font-size: 14px; line-height: 20px; color: var(--text-3); }
+
+  .agree { display: flex; gap: var(--s3); align-items: flex-start; margin-top: var(--s5); font-size: 15px; line-height: 22px; color: var(--text-2); }
+  .box {
+    flex: none; width: 24px; height: 24px; margin-top: -1px; border-radius: 4px;
+    border: 1px solid var(--rule-strong); display: grid; place-items: center;
+  }
+  .box[aria-checked="true"] { background: var(--brass); border-color: var(--brass); }
+  .box svg { width: 14px; height: 14px; stroke: var(--primary-fg); stroke-width: 1.8; fill: none; }
+
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--surface); border-top: 1px solid var(--rule);
+    padding: var(--s4) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));
+  }
+  .bar__line { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s3); font-size: 15px; color: var(--text-2); }
+  .bar__line b { font-weight: 500; font-size: 17px; color: var(--text); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="link" href="guest-when.html">Back</a>
+  <span class="wordmark">Shijiri</span>
+  <span></span>
+</header>
+
+<main class="page-in">
+  <div class="alert" role="alert">
+    <p>8:45 went to another table a moment ago. 9:00 is still open, and so is 8:30.</p>
+    <div class="row">
+      <a class="btn btn--line num" href="#">Take 9:00</a>
+      <a class="link" href="guest-when.html">See other times</a>
+    </div>
+  </div>
+
+  <h1 class="display">A table for two</h1>
+  <p class="when num">Friday 18 December<br>8:45 pm until about 10:45<br>Shijiri Demo, 123 Example Street</p>
+
+  <div class="sline" aria-hidden="true">
+    <div class="sline__rule"></div>
+    <span class="sline__span" style="left:62.5%; width:33.33%"></span>
+    <span class="sline__pin" style="left:62.5%"></span>
+    <span class="sline__tick sline__tick--start num" style="left:0">5 pm</span>
+    <span class="sline__tick num" style="left:62.5%">8:45</span>
+    <span class="sline__tick sline__tick--end num" style="left:100%">11 pm</span>
+  </div>
+
+  <div class="fields">
+    <div class="f"><label for="nm">Name</label><input id="nm" autocomplete="name" value="Aiko Tanaka"></div>
+    <div class="f"><label for="ph">Mobile</label><input id="ph" class="num" type="tel" autocomplete="tel" value="(555) 010-0142"><p class="hint">We text the confirmation here, and the day-before reminder.</p></div>
+    <div class="f"><label for="oc">Occasion <span>optional</span></label><input id="oc" value="Anniversary"></div>
+    <div class="f"><label for="al">Allergies or dietary needs <span>optional</span></label><input id="al" placeholder="For example: no shellfish"><p class="hint">The kitchen reads this before you arrive.</p></div>
+  </div>
+
+  <div class="policy">
+    <p>Your card holds the table. From Thursday at 8:45 pm, a missed or cancelled evening is $25 per guest.</p>
+    <p>Nothing is charged today. Until then you can change or cancel at no cost.</p>
+  </div>
+
+  <div class="card-f">
+    <label for="card">Card</label>
+    <div class="sq" id="card" role="group" aria-label="Card details, handled by Square">
+      <span>Card number</span><span>MM/YY</span><span>CVV</span>
+    </div>
+    <p class="note">The card field is Square’s. The restaurant never sees the number.</p>
+  </div>
+
+  <div class="agree">
+    <span class="box" role="checkbox" aria-checked="true" tabindex="0"><svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7"/></svg></span>
+    <span>I accept the $25-per-guest charge if we miss the evening or cancel after Thursday, 8:45 pm.</span>
+  </div>
+</main>
+
+<div class="bar">
+  <div class="bar__line"><b>Nothing charged today</b><span class="num">$50 if missed</span></div>
+  <a class="btn btn--primary btn--block" href="guest-confirmed.html">Hold the table</a>
+</div>
+<script>
+  const st = new URLSearchParams(location.search).get("state");
+  if (st) document.body.dataset.state = st;
+</script>
+</body>
+</html>

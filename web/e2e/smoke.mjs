@@ -193,10 +193,18 @@ async function main() {
     try {
       await page.goto(`${BASE}/host`);
       const name = `${GUEST.first} ${GUEST.last}`;
-      // Label is "Arrived: <name>" (label-in-name fix); older builds used "Mark <name> arrived".
-      await page.getByRole("button", { name: new RegExp(`^(Arrived: ${name}|Mark ${name} arrived)$`) }).first().click();
+      // Rows only carry a button when it is the moment for it (H8): a booking an hour out
+      // has none, so open the row and use the detail's "Arrived: <name>".
+      // Older builds had the arrive button on the row ("Arrived: <name>" / "Mark <name> arrived").
+      const arrive = page.getByRole("button", { name: new RegExp(`^(Arrived: ${name}|Mark ${name} arrived)$`) }).first();
+      if (!(await arrive.isVisible().catch(() => false))) {
+        await page.locator("li", { hasText: name }).first().getByRole("button").first().click();
+      }
+      await arrive.click();
       await page.waitForTimeout(500);
-      await page.locator("li", { hasText: name }).first().getByRole("button").first().click();
+      if (!(await page.getByRole("button", { name: "Seat", exact: true }).isVisible().catch(() => false))) {
+        await page.locator("li", { hasText: name }).first().getByRole("button").first().click();
+      }
       await page.getByRole("button", { name: "Seat", exact: true }).click();
       const seatAt = page.getByRole("button", { name: /^Seat (at|anyway)/ }).first();
       const label = (await seatAt.innerText()).trim();

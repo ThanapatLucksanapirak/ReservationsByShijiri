@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, GroupedList, Icon, ListRow, MockBadge, Sheet } from "@/components/ui";
+import { Button, GroupedList, Icon, ListRow, Sheet } from "@/components/ui";
 import { formatParty, formatTime } from "@/lib/client";
 import type { PublicReservation } from "@/lib/domain/types";
 import { buildIcs, downloadIcs, googleCalendarUrl, type IcsEvent } from "./ics";
@@ -38,7 +38,6 @@ export function ReservationCard({ r, header }: { r: PublicReservation; header?: 
           <span className="flex min-w-0 flex-1 flex-col py-2.5">
             <span className="flex flex-wrap items-center gap-2 text-body text-text-primary">
               {r.location.name}
-              {r.location.isMock ? <MockBadge>Demo</MockBadge> : null}
             </span>
             <span className="text-subhead text-text-secondary [overflow-wrap:anywhere]">{r.location.address}</span>
           </span>

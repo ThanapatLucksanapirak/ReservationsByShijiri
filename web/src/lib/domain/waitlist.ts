@@ -87,6 +87,17 @@ function place(
   return best;
 }
 
+/**
+ * W3: the parties ahead that actually compete with a party of `partySize`:
+ * those that could sit at one of the tables (or combinations) this party could
+ * use. Two 2-tops ahead of a party of 6 do not make it wait.
+ */
+export function competingAhead(cfg: LocationConfig, ahead: readonly WaitlistEntry[], partySize: number): WaitlistEntry[] {
+  const mine = new Set(fittingUnits(cfg, partySize, "walk_in").flatMap((u) => u.tableIds));
+  if (mine.size === 0) return [];
+  return ahead.filter((w) => fittingUnits(cfg, w.partySize, "walk_in").some((u) => u.tableIds.some((id) => mine.has(id))));
+}
+
 export interface WaitQuoteQuery {
   partySize: number;
   now: ISODateTime;
@@ -102,13 +113,16 @@ export function quoteWait(cfg: LocationConfig, state: EngineState, q: WaitQuoteQ
   const index = q.forEntryId ? queue.findIndex((w) => w.id === q.forEntryId) : -1;
   const ahead = index >= 0 ? queue.slice(0, index) : q.forEntryId ? [] : queue;
 
+  // Every party ahead is placed (the floor fills in queue order), but only the
+  // ones competing for this party's tables are counted as "ahead" (W3).
   for (const entry of ahead) place(cfg, busy, entry.partySize, nowMs);
   const mine = place(cfg, busy, q.partySize, nowMs);
+  const competing = competingAhead(cfg, ahead, q.partySize).length;
 
   if (!mine) {
     return {
       partySize: q.partySize,
-      partiesAhead: ahead.length,
+      partiesAhead: competing,
       minLow: 0,
       minHigh: 0,
       estimatedSeatAt: null,
@@ -123,7 +137,9 @@ export function quoteWait(cfg: LocationConfig, state: EngineState, q: WaitQuoteQ
   let minHigh = canSeatNow ? 0 : minLow + QUOTE_RANGE_MIN;
   let estimatedSeatAt = mine.start;
   const aheadText =
-    ahead.length === 0 ? "no parties ahead" : `${ahead.length} ${ahead.length === 1 ? "party" : "parties"} ahead`;
+    competing === 0
+      ? "no parties ahead for these tables"
+      : `${competing} ${competing === 1 ? "party" : "parties"} ahead for these tables`;
   let basis = canSeatNow
     ? `${mine.unit.label} is free now for a full turn (${aheadText}).`
     : `${mine.unit.label} is expected to be free at ${formatTime(mine.start, tz)}, after current tables and upcoming reservations (${aheadText}).`;
@@ -147,7 +163,7 @@ export function quoteWait(cfg: LocationConfig, state: EngineState, q: WaitQuoteQ
   }
   return {
     partySize: q.partySize,
-    partiesAhead: ahead.length,
+    partiesAhead: competing,
     minLow,
     minHigh,
     estimatedSeatAt: new Date(estimatedSeatAt).toISOString(),

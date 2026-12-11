@@ -436,7 +436,7 @@ export function FloorSection({ locationId }: { locationId: ID }) {
                           )}
                         >
                           <span className="tabular truncate px-0.5 text-footnote font-bold leading-tight @3xl:text-subhead">{t.name}</span>
-                          <span className="tabular truncate px-0.5 text-[11px] leading-tight text-text-secondary">{seatsText(t)}</span>
+                          <span className="tabular truncate px-0.5 text-[11px] leading-tight text-text-secondary">seats {seatsText(t)}</span>
                         </button>
                         {isSel && (
                           <span
@@ -468,7 +468,6 @@ export function FloorSection({ locationId }: { locationId: ID }) {
               </p>
               <p className="px-1 text-footnote text-text-secondary">
                 Drag a table to move it; drag the blue dot to resize. With a keyboard, Tab to a table and use the arrow keys (Shift moves 5).
-                Hosts see this exact layout.
               </p>
               {overlaps.length > 0 && (
                 <Banner tone="warning" title="Tables overlap">

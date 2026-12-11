@@ -1,0 +1,125 @@
+/* Counter: shared tokens and components.
+   One family (Albert Sans, self-hosted). Albert Sans ships proportional figures and no tnum feature,
+   so "Counter Figures" is a digits-only build of the same font with equal advances (see README). */
+
+@font-face { font-family: "Counter Figures"; src: url(fonts/counter-figures-400.woff2) format("woff2"); font-weight: 400; unicode-range: U+0030-0039; }
+@font-face { font-family: "Counter Figures"; src: url(fonts/counter-figures-500.woff2) format("woff2"); font-weight: 500; unicode-range: U+0030-0039; }
+@font-face { font-family: "Counter Figures"; src: url(fonts/counter-figures-600.woff2) format("woff2"); font-weight: 600; unicode-range: U+0030-0039; }
+@font-face { font-family: "Albert Sans"; src: url(fonts/albert-sans-400.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Albert Sans"; src: url(fonts/albert-sans-500.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "Albert Sans"; src: url(fonts/albert-sans-600.woff2) format("woff2"); font-weight: 600; }
+
+:root {
+  --font: "Albert Sans", system-ui, sans-serif;
+  --num: "Counter Figures", "Albert Sans", system-ui, sans-serif;
+
+  --stone: #EFEEE9;
+  --surface: #FAFAF7;
+  --raised: #FFFFFF;
+  --ash: #D9CBB5;
+  --area: #E5E3DC;      /* chosen area, a step darker than stone */
+  --text: #1E201C;
+  --text-2: #565A52;
+  --text-3: #676B62;
+  --rule: #D6D5CE;
+  --control: #82867D;
+  --moss: #3F5A35;
+  --on-moss: #FAFAF7;
+  --moss-tint: #E2E8DA;
+  --late: #8A5600;
+  --over: #B42318;
+  --allergy: #93306A;
+  --info: #2E5E85;
+  --shadow: 0 8px 24px rgb(30 32 28 / .10);
+
+  --r: 4px;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+}
+
+[data-theme="dark"] {
+  --stone: #161715;
+  --surface: #1F211E;
+  --raised: #292B27;
+  --ash: #4A4337;
+  --area: #1B1C1A;
+  --text: #ECEDE7;
+  --text-2: #A9ADA3;
+  --text-3: #8A8E85;
+  --rule: #33352F;
+  --control: #676B62;
+  --moss: #9DB88A;
+  --on-moss: #161715;
+  --moss-tint: #283224;
+  --late: #E3B04B;
+  --over: #F28B7E;
+  --allergy: #E39BC2;
+  --info: #8DBBE0;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font);
+  font-size: 16px; line-height: 24px;
+  color: var(--text); background: var(--stone);
+  -webkit-font-smoothing: antialiased;
+  font-kerning: normal;
+}
+::selection { background: var(--moss-tint); color: var(--text); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+
+.num, time, .t { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-2); }
+.faint { color: var(--text-3); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Wordmark slot: live text until the owner supplies a mark. Never a drawn logo. */
+.wordmark { font-weight: 600; font-size: 17px; line-height: 22px; letter-spacing: .02em; color: var(--text); text-decoration: none; }
+
+/* Buttons: one shape. Primary is the only filled colour. Press is opacity, never scale. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 16px; border-radius: var(--r);
+  font-size: 15px; line-height: 20px; font-weight: 500; white-space: nowrap;
+  border: 1px solid var(--control); background: transparent; color: var(--text);
+  transition: opacity 150ms var(--ease), background-color 150ms var(--ease);
+  text-decoration: none;
+}
+.btn:active { opacity: .7; }
+.btn--primary { background: var(--moss); border-color: var(--moss); color: var(--on-moss); }
+.btn--plain { border-color: transparent; padding: 0 8px; }
+.btn--block { width: 100%; height: 48px; font-size: 16px; }
+.btn--sm { height: 36px; padding: 0 12px; font-size: 14px; }
+.icon-btn { width: 44px; height: 44px; padding: 0; border-color: transparent; }
+.icon-btn svg { width: 20px; height: 20px; }
+
+.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* State glyphs: drawn shapes, always beside a word. */
+.g { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: -3px; }
+.state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.state--late { color: var(--late); }
+.state--over { color: var(--over); }
+.state--allergy { color: var(--allergy); }
+.state--info { color: var(--info); }
+
+/* Fields */
+.field { display: grid; gap: 6px; }
+.field label { font-size: 14px; line-height: 18px; font-weight: 500; color: var(--text-2); }
+.input {
+  height: 48px; padding: 0 12px; border: 1px solid var(--control); border-radius: var(--r);
+  background: var(--surface); font-size: 16px; width: 100%;
+}
+textarea.input { height: auto; min-height: 76px; padding: 12px; line-height: 24px; resize: none; }
+
+.rule { height: 1px; background: var(--rule); border: 0; margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}

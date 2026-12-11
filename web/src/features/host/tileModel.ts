@@ -152,7 +152,16 @@ export function tileModel(
     const late = minutesLate(next, ctx.nowMs);
     const isLate = late >= snap.config.bookingRules.lateAlertMin;
     const who = surname(guestName(nextGuest));
-    const sub = next.status === "arrived" ? `${who} · here` : isLate ? `${who} · ${late} min late` : who;
+    // Not due yet: say how long the table is free (too short for a turn, so not "Open").
+    const freeMin = Math.round((ms(next.startsAt) - ctx.nowMs) / MINUTE_MS);
+    const sub =
+      next.status === "arrived"
+        ? `${who} · here`
+        : isLate
+          ? `${who} · ${late} min late`
+          : freeMin > 0
+            ? `${who} · free ${compactDuration(freeMin)}`
+            : who;
     const flags = guestFlags(nextGuest, next);
     if (isLate) flags.unshift("late");
     return {
@@ -179,7 +188,13 @@ export function tileModel(
   // open (or reserved_soon without a loaded reservation)
   const freeUntil = sameDay(state?.freeUntil) ? ms(state!.freeUntil!) : null;
   const minutesFree = freeUntil === null ? null : Math.max(0, Math.round((freeUntil - ctx.nowMs) / MINUTE_MS));
-  const sub = freeUntil === null ? "all night" : `until ${formatTime(freeUntil, tz).replace(/ [AP]M$/, "")} · ${compactDuration(minutesFree ?? 0)}`;
+  const heldAfter = state?.freeUntilKind === "hold";
+  const sub =
+    freeUntil === null
+      ? "all night"
+      : heldAfter
+        ? `until ${formatTime(freeUntil, tz).replace(/ [AP]M$/, "")} · held after`
+        : `until ${formatTime(freeUntil, tz).replace(/ [AP]M$/, "")} · ${compactDuration(minutesFree ?? 0)}`;
   return {
     ...base(
       table,
@@ -189,7 +204,9 @@ export function tileModel(
       status === "reserved_soon" ? "Reserved soon" : "Open",
       sub,
       `${prefix}, ${status === "reserved_soon" ? "reserved soon" : "open"}, ` +
-        (freeUntil === null ? "free all night" : `free until ${formatTime(freeUntil, tz)}, ${spokenDuration(minutesFree ?? 0)}`),
+        (freeUntil === null
+          ? "free all night"
+          : `free until ${formatTime(freeUntil, tz)}, ${spokenDuration(minutesFree ?? 0)}${heldAfter ? ", held after that" : ""}`),
     ),
     flags: next ? guestFlags(nextGuest, next) : [],
   };

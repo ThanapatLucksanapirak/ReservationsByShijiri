@@ -104,6 +104,10 @@ export interface BookingRules {
   overTurnAlertMin: number;
   conflictLookaheadMin: number;
   waitlistNotifyGraceMin: number;
+  /** Arrived but not seated for this long: "Nguyen · 2 · waiting 15 min. T3 is ready." Default 10. */
+  arrivedWaitAlertMin: number;
+  /** A walk-in within this many minutes of a full turn is offered "Seat at T6 · finish by 8:00". Default 15. */
+  nearFitMin: number;
 }
 
 export type PaymentKind = "none" | "card_hold" | "deposit";
@@ -294,6 +298,8 @@ export interface TableState {
   nextReservationAt: ISODateTime | null;
   /** Start of the next lock / hold on this table after now. null = nothing else today. */
   freeUntil: ISODateTime | null;
+  /** What starts at freeUntil: a booking or a hold ("Open until 8:00 · held after"). */
+  freeUntilKind?: "reservation" | "hold" | null;
   holdId: ID | null;
 }
 
@@ -343,7 +349,13 @@ export type AlertKind =
   | "over_turn"
   | "upcoming_conflict"
   | "hold_released"
-  | "waitlist_no_response";
+  | "waitlist_no_response"
+  /** Arrived and not seated for arrivedWaitAlertMin. */
+  | "guest_waiting"
+  /** VIP or allergy arriving within 30 min. */
+  | "heads_up"
+  /** A table that is free now fits a waiting party for the full turn. */
+  | "waitlist_fit";
 
 export interface Alert {
   id: ID;
@@ -671,7 +683,9 @@ export type ReservationAction =
   | "undo"
   | "update"
   | "charge_fee"
-  | "waive_fee";
+  | "waive_fee"
+  /** S7: the host told the kitchen about this party's allergy; recorded in the history only. */
+  | "kitchen_told";
 
 export interface ReservationPatch {
   startsAt?: ISODateTime;
@@ -681,6 +695,11 @@ export interface ReservationPatch {
   dietary?: string;
   occasion?: Occasion;
   overridePacing?: boolean;
+  /**
+   * Staff only (X2): when no table or combination fits the new size / time, save the change
+   * anyway with NO table; the host picks one at the stand (seat mode allows any free tables).
+   */
+  withoutTable?: boolean;
 }
 
 /** PATCH /api/reservations/[id] */
@@ -707,7 +726,8 @@ export interface WalkInBody {
 
 /** PATCH /api/visits/[id] */
 export interface VisitActionBody {
-  action: "finish" | "move" | "extend";
+  /** unseat: undo a walk-in seat. reopen: undo "Clear table" (within 15 min). */
+  action: "finish" | "move" | "extend" | "unseat" | "reopen";
   tableIds?: ID[];
   minutes?: number;
   /** move: accept a table that is needed before this party's expected end. */

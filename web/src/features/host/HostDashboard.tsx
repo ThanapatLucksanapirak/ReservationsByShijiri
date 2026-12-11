@@ -21,9 +21,11 @@ import {
   useStaffSnapshot,
   useTableSuggestions,
   visitName,
+  useStaffRole,
 } from "@/lib/client";
 import { ReservationDetail, TableDetail } from "./Detail";
 import { FloorView, type FloorSeatDecor } from "./FloorView";
+import { WalkInPanel } from "@/features/waitlist";
 import { HostHeader } from "./HostHeader";
 import { HostProvider, type Detail, type HostContextValue, type SeatRequest } from "./HostContext";
 import { Legend, LegendKeyButton } from "./Legend";
@@ -34,6 +36,7 @@ import { Timeline } from "./Timeline";
 import { floorLayout } from "./floorLayout";
 import { surname } from "./format";
 import { candidatesForTable, findCandidate, seatBarState, type SeatBarState } from "./seatModel";
+import { allergyText } from "./tileModel";
 import type { TimelineBlock } from "./timelineModel";
 import { useActionRunner } from "./useActionRunner";
 
@@ -151,9 +154,16 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
   const [seat, setSeat] = useState<SeatSession | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "no_show" | "cancel"; id: ID } | null>(null);
   const [chargeFee, setChargeFee] = useState(false);
+  // A6: fees need a manager. Hosts see who can charge instead of a checkbox.
+  const { role } = useStaffRole();
+  const canChargeRole = role !== "host";
   const [editId, setEditId] = useState<ID | null>(null);
   const [guestId, setGuestId] = useState<ID | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  // Walk-in (host-admin.md 1.9): rail push on iPad, popover by the button on laptop; never a modal.
+  const [walkIn, setWalkIn] = useState(false);
+  const [walkInSize, setWalkInSize] = useState<number | null>(null);
+  const [walkInPick, setWalkInPick] = useState<string | null>(null);
   const detailOrigin = useRef<HTMLElement | null>(null);
   const detailOriginSel = useRef<string | null>(null);
   const seatOrigin = useRef<HTMLElement | null>(null);
@@ -226,7 +236,7 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
           title: `${name} is here.`,
           description: "Seat them when the table is ready.",
           tone: "success",
-          action: { label: "Undo", onClick: () => void undo(out) },
+          action: { label: "Undo", kind: "undo", onClick: () => void undo(out) },
         });
     },
     [runner, toast, nameOf, undo],
@@ -236,7 +246,23 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
     async (v: Visit) => {
       const label = tableLabel(snap, v.tableIds);
       const out = await runner.run(`clear:${v.id}`, () => actions.visit.finish(v.id));
-      if (out) toast.success(`${label} is clear.`, `${visitName(snap, v)} finished.`);
+      if (out) {
+        toast({
+          title: `${label} is clear.`,
+          description: `${visitName(snap, v)} finished.`,
+          tone: "success",
+          duration: 8000,
+          action: {
+            label: "Undo",
+            kind: "undo",
+            onClick: () =>
+              void runner.run(`reopen:${v.id}`, async () => {
+                await actions.visit.reopen(v.id);
+                toast.info(`${visitName(snap, v)} is back at ${label}.`);
+              }),
+          },
+        });
+      }
     },
     [runner, toast, snap],
   );
@@ -248,6 +274,22 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
     },
     [runner, toast, snap, tz],
   );
+
+  // ---------------------------------------------------------------- walk-in
+  const openWalkIn = useCallback(() => {
+    setSeat(null);
+    setWalkIn(true);
+    setWalkInSize(null);
+    setWalkInPick(null);
+    setView("floor");
+    if (stacked) setPane("list");
+  }, [stacked, setView]);
+  const closeWalkIn = useCallback(() => {
+    setWalkIn(false);
+    setWalkInSize(null);
+    setWalkInPick(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-walkin-button]")?.focus());
+  }, []);
 
   // ---------------------------------------------------------------- seat mode
   const startSeat = useCallback(
@@ -314,10 +356,38 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
           }
         : null,
       formatClock: (iso) => formatTime(iso, tz),
+      finishLabel:
+        seat.intent === "move-booking" ? null : formatTime(new Date(nowMs + sugg.data.durationMin * 60_000).toISOString(), tz),
     });
-  }, [seat, sugg.data, picked, tappedId, snap, tz]);
+  }, [seat, sugg.data, picked, tappedId, snap, tz, nowMs]);
 
+  // S7: the party's allergy goes on the seat bar, at seat time.
+  const seatAllergy = useMemo(() => {
+    if (!seat) return null;
+    const r = seat.reservationId ? (snap.reservations.find((x) => x.id === seat.reservationId) ?? null) : null;
+    const v = seat.visitId ? (snap.visits.find((x) => x.id === seat.visitId) ?? null) : null;
+    const resv = r ?? (v?.reservationId ? (snap.reservations.find((x) => x.id === v.reservationId) ?? null) : null);
+    const guestId = resv?.guestId ?? v?.guestId ?? null;
+    const allergy = allergyText(guestById(snap, guestId), resv);
+    if (!allergy) return null;
+    const told = !!resv && snap.audit.some((a) => a.entityId === resv.id && a.action === "reservation.kitchen_told");
+    return { text: allergy, told };
+  }, [seat, snap]);
+
+  const walkSugg = useTableSuggestions(locationId, walkIn && !seat ? walkInSize : null, { enabled: walkIn && !seat && !!walkInSize });
   const seatDecor: FloorSeatDecor | null = useMemo(() => {
+    if (!seat && walkIn && walkSugg.data) {
+      // Walk-in: the floor shows the same rank rings as seat mode.
+      const badges = new Map<ID, number>();
+      const ringed = new Set<ID>();
+      const ranked = walkSugg.data.candidates.length ? walkSugg.data.candidates : walkSugg.data.all.slice(0, 3);
+      ranked.forEach((c, i) => {
+        if (!badges.has(c.tableIds[0])) badges.set(c.tableIds[0], i + 1);
+        c.tableIds.forEach((id) => ringed.add(id));
+      });
+      const pickedC = walkInPick ? walkSugg.data.all.find((c) => [...c.tableIds].sort().join("+") === walkInPick) : ranked[0];
+      return { badges, ringed, picked: new Set<ID>(pickedC?.tableIds ?? []) };
+    }
     if (!seat) return null;
     const badges = new Map<ID, number>();
     const ringed = new Set<ID>();
@@ -327,7 +397,7 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
     });
     const pickedIds = new Set<ID>(barState?.tableIds ?? []);
     return { badges, ringed, picked: pickedIds };
-  }, [seat, top, barState]);
+  }, [seat, top, barState, walkIn, walkSugg.data, walkInPick]);
 
   const alternatives = useMemo(() => {
     if (!seat || !barState) return [];
@@ -414,7 +484,7 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
         toast({
           title: `${who} seated at ${label}.`,
           tone: "success",
-          action: { label: "Undo", onClick: () => void undoSeat(id, who, label) },
+          action: { label: "Undo", kind: "undo", onClick: () => void undoSeat(id, who, label) },
         });
       } else toast.success(`${who} moved to ${label}.`);
       endSeat(false);
@@ -472,6 +542,11 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
         endSeat(true);
         return;
       }
+      if (walkIn) {
+        e.preventDefault();
+        closeWalkIn();
+        return;
+      }
       if (detail && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"))) {
         e.preventDefault();
         closeDetail();
@@ -479,7 +554,21 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [seat, detail, endSeat, closeDetail]);
+  }, [seat, detail, endSeat, closeDetail, walkIn, closeWalkIn]);
+
+  // "W" opens the walk-in (spec 5.4), not while typing or under a dialog.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== "w" || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog], [role=menu]")) return;
+      if (!isToday || walkIn) return;
+      e.preventDefault();
+      openWalkIn();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isToday, walkIn, openWalkIn]);
 
   // ---------------------------------------------------------------- selection links
   const { selectedTableIds, highlightIds } = useMemo(() => {
@@ -535,8 +624,8 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
     const kind = confirm.kind;
     const out = await runner.run(`${kind}:${r.id}`, () =>
       kind === "no_show"
-        ? actions.reservation.noShow(r.id, { chargeFee: chargeFee || undefined })
-        : actions.reservation.cancel(r.id, { chargeFee: chargeFee || undefined }),
+        ? actions.reservation.noShow(r.id, { chargeFee: (canChargeRole && chargeFee) || undefined })
+        : actions.reservation.cancel(r.id, { chargeFee: (canChargeRole && chargeFee) || undefined }),
     );
     setConfirm(null);
     if (out)
@@ -544,7 +633,7 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
         title: kind === "no_show" ? `${name} marked as a no-show.` : `${name}'s reservation cancelled.`,
         description: out.outcome.message,
         tone: "success",
-        action: { label: "Undo", onClick: () => void undo(out.reservation) },
+        action: { label: "Undo", kind: "undo", onClick: () => void undo(out.reservation) },
       });
   }
 
@@ -576,13 +665,30 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
 
   const onFloorTable = (tableId: ID, el: HTMLElement) => {
     if (seat) onSeatTableClick(tableId);
-    else openDetail({ kind: "table", id: tableId }, el);
+    else if (walkIn && walkSugg.data) {
+      // Walk-in open: a tap on a suggested table picks it in the walk-in panel.
+      const c = candidatesForTable(walkSugg.data.all, tableId)[0];
+      if (c) setWalkInPick([...c.tableIds].sort().join("+"));
+      else toast.info(`${tableLabel(snap, [tableId])} can't take this party now.`);
+    } else openDetail({ kind: "table", id: tableId }, el);
   };
   const onBlock = (b: TimelineBlock, el: HTMLElement) => {
     if (b.reservationId) openDetail({ kind: "reservation", id: b.reservationId }, el);
     else openDetail({ kind: "table", id: b.tableId }, el);
   };
 
+  const walkInNode = walkIn ? (
+    <WalkInPanel
+      locationId={locationId}
+      onClose={closeWalkIn}
+      onPartySize={(n) => {
+        setWalkInSize(n);
+        setWalkInPick(null);
+      }}
+      pickedKey={walkInPick}
+      onPickedKey={setWalkInPick}
+    />
+  ) : null;
   const docked = wide && !!detail && !stacked;
   const detailNode = detail ? (
     detail.kind === "reservation" ? (
@@ -634,6 +740,9 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
           onQuery={setQuery}
           onNewReservation={() => setNewOpen(true)}
           live={reconnecting ? "reconnecting" : "live"}
+          walkInOpen={walkIn}
+          onWalkIn={() => (walkIn ? closeWalkIn() : openWalkIn())}
+          walkInPopover={walkIn && wide ? walkInNode : null}
         />
 
         {stacked && (
@@ -695,7 +804,7 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
                 )}
               </div>
 
-              <div className="relative min-h-0 flex-1 min-[1000px]:[container-type:size]">
+              <div data-toast-anchor="" className="relative min-h-0 flex-1 min-[1000px]:[container-type:size]">
                 {view === "floor" ? (
                   stacked ? (
                     // Phone / narrow: keep tiles readable (min 600px wide floor) and scroll sideways inside the panel.
@@ -738,6 +847,8 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
                     pending={runner.isPending("seat")}
                     alternatives={alternatives}
                     error={seat.error}
+                    allergy={seatAllergy?.text ?? null}
+                    kitchenTold={seatAllergy?.told ?? false}
                     onPick={pickTables}
                     onCancel={() => endSeat(true)}
                     onConfirm={() => void confirmSeat()}
@@ -763,7 +874,7 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
               aria-label={detail && !docked ? "Details" : "Reservations and waitlist"}
               className="flex min-h-[480px] min-w-0 flex-col bg-bg-elevated min-[1000px]:min-h-0 min-[1000px]:shadow-[inset_1px_0_0_var(--separator)]"
             >
-              {detail && !docked ? detailNode : <Rail tab={railTab} onTab={setRailTab} query={query} />}
+              {walkIn && !wide ? walkInNode : detail && !docked ? detailNode : <Rail tab={railTab} onTab={setRailTab} query={query} />}
             </aside>
           )}
 
@@ -790,17 +901,20 @@ function HostLoaded({ snap, locationId, reconnecting }: { snap: StaffSnapshot; l
             ? `Mark ${confirmRes ? nameOf(confirmRes) : ""} as a no-show?`
             : `Cancel ${confirmRes ? nameOf(confirmRes) : ""}'s reservation?`
         }
-        description={chargeFee ? outcomeCharge : outcomeNoCharge}
+        description={canChargeRole && chargeFee ? outcomeCharge : outcomeNoCharge}
         confirmLabel={confirm?.kind === "no_show" ? "Mark no-show" : "Cancel reservation"}
         cancelLabel="Keep"
       >
-        {canCharge && confirmRes && (
+        {canCharge && confirmRes && canChargeRole && (
           <Checkbox
-            label={`Charge mock fee (${formatMoney(confirmRes.payment.amountCents)})`}
-            description="Off by default. Test mode: no real card is charged."
+            label={`Charge the fee (${formatMoney(confirmRes.payment.amountCents)})`}
+            description="Off by default."
             checked={chargeFee}
             onChange={(e) => setChargeFee(e.target.checked)}
           />
+        )}
+        {canCharge && confirmRes && !canChargeRole && (
+          <p className="text-subhead text-text-secondary">A manager can charge the fee later.</p>
         )}
       </ConfirmDialog>
 

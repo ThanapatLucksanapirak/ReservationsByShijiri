@@ -67,8 +67,10 @@ describe("text helpers", () => {
     expect(confirmationDay("2026-12-19", "2026-12-10")).toBe("Saturday, December 19");
   });
   it("writes the confirmation headline (usability-13)", () => {
-    expect(confirmationHeadline("Ana")).toBe("You're all set, Ana.");
-    expect(confirmationHeadline("  ")).toBe("You're all set.");
+    expect(confirmationHeadline("Aiko", "Friday")).toBe("Your table is set for Friday, Aiko.");
+    expect(confirmationHeadline("Aiko", "tonight")).toBe("Your table is set for tonight, Aiko.");
+    expect(confirmationHeadline("Ana")).toBe("Your table is set, Ana.");
+    expect(confirmationHeadline("  ", "tomorrow")).toBe("Your table is set for tomorrow.");
   });
   it("matches the sell-out note to the count (usability-07)", () => {
     expect(sellOutNote(1, "2026-12-10", "2026-12-10")).toBe("1 time left today");
@@ -93,6 +95,14 @@ describe("text helpers", () => {
       "Free cancellation until Thursday, December 10 at 6:00 PM.",
     );
     expect(freeCancelReminder(hold, until, "America/New_York", false)).toBe(
+      "Free cancellation ended Thursday, December 10 at 6:00 PM.",
+    );
+    // G1: booked after the window had already closed -> no past date, just the deal.
+    expect(freeCancelReminder(hold, until, "America/New_York", false, "2026-12-11T01:00:00.000Z")).toBe(
+      "This booking is inside 24 hours, so the $25 per guest fee applies if you cancel or don't arrive.",
+    );
+    // Booked earlier, window since closed -> still names the ended date.
+    expect(freeCancelReminder(hold, until, "America/New_York", false, "2026-12-01T01:00:00.000Z")).toBe(
       "Free cancellation ended Thursday, December 10 at 6:00 PM.",
     );
   });

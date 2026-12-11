@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hold your table at Shijiri Demo</title>
+<meta name="theme-color" content="#F7F3EC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="menu-card.css">
+<style>
+  .summary { display: grid; gap: 4px; margin-top: 8px; }
+  .summary p { font-size: 16px; line-height: 24px; color: var(--ink-2); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stack { display: grid; gap: 16px; }
+  .policy { font-size: 16px; line-height: 25px; }
+</style>
+</head>
+<body class="guest">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+</svg>
+
+<div class="g-app">
+  <div class="demo">Demo&nbsp;·&nbsp;no real booking or payment</div>
+  <header class="g-head">
+    <a class="btn btn--icon back" href="guest-when.html" aria-label="Back to seatings"><svg class="i i--20"><use href="#i-back"/></svg></a>
+    <span class="wordmark">Shijiri</span>
+    <span class="step">2 of 3</span>
+  </header>
+
+  <main class="g-main">
+    <h1 class="g-title">Friday, December 18</h1>
+    <div class="summary">
+      <p class="num">8:45 seating · 2 guests · about 3 hours</p>
+      <p>Shijiri Demo · <a class="link" href="guest-when.html">Change</a></p>
+    </div>
+
+    <section class="g-sec" style="margin-top: 24px; border-top: 1px solid var(--rule)" aria-labelledby="you-l">
+      <div class="g-sec__head"><h2 class="g-sec__label" id="you-l">Your details</h2></div>
+      <div class="stack">
+        <div class="two">
+          <div class="field"><label for="fn">First name</label><input class="input" id="fn" value="Aiko" autocomplete="given-name"></div>
+          <div class="field"><label for="ln">Last name</label><input class="input" id="ln" value="Tanaka" autocomplete="family-name"></div>
+        </div>
+        <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" value="aiko.tanaka@example.com" autocomplete="email"></div>
+        <div class="field">
+          <label for="ph">Mobile</label>
+          <input class="input num" id="ph" type="tel" value="(212) 555-0148" autocomplete="tel">
+          <p class="hint">We text you on Thursday to reconfirm.</p>
+        </div>
+        <div class="field">
+          <label for="nt">Allergies or an occasion</label>
+          <textarea class="input" id="nt">My sister doesn’t eat pork.</textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="g-sec" aria-labelledby="card-l">
+      <div class="g-sec__head"><h2 class="g-sec__label" id="card-l">Holding your table</h2></div>
+      <p class="policy">We hold your table with a card. Cancel by Thursday at 8:45&nbsp;pm at no charge, or pass the reservation to a friend.</p>
+      <table class="fees num">
+        <tr><th scope="row">Until Thu, Dec 17, 8:45 pm</th><td>No charge</td></tr>
+        <tr><th scope="row">After that, or if you don’t come</th><td>$25 a guest<br><span class="faint">$50 for 2</span></td></tr>
+      </table>
+
+      <div class="field" style="margin-top: 24px">
+        <span class="label" id="cf-l">Card</span>
+        <div class="card-field" role="group" aria-labelledby="cf-l">
+          <span>Card number</span><span>MM / YY</span><span>CVC</span>
+        </div>
+        <p class="hint">Square keeps the card; we never see the number. In this demo, use Square’s sandbox test card.</p>
+      </div>
+
+      <label class="check" style="margin-top: 24px">
+        <input type="checkbox" checked>
+        <span>I agree to the card hold and the fees above.</span>
+      </label>
+    </section>
+  </main>
+
+  <div class="g-bar">
+    <div class="g-bar__in">
+      <p class="g-bar__sum">Nothing is charged today</p>
+      <a class="btn btn--primary btn--block" href="guest-confirmed.html">Hold my table</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

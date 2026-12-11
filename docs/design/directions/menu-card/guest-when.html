@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reserve dinner at Shijiri Demo</title>
+<meta name="theme-color" content="#F7F3EC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="menu-card.css">
+</head>
+<body class="guest">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+</svg>
+
+<div class="g-app">
+  <div class="demo">Demo&nbsp;·&nbsp;no real booking or payment</div>
+  <header class="g-head">
+    <span class="wordmark">Shijiri</span>
+    <span class="step">1 of 3</span>
+  </header>
+
+  <main class="g-main">
+    <header class="plate">
+      <h1 class="plate__name">Shijiri Demo</h1>
+      <p class="plate__fact">123 Example Street, Demo City</p>
+      <p class="plate__lede">Dinner takes about 3 hours. We seat from 5:30 to 9:00, Tuesday to Sunday, and serve lunch on weekends.</p>
+    </header>
+
+    <section class="g-sec" style="border-top: 1px solid var(--rule)" aria-labelledby="guests-l">
+      <div class="row-between">
+        <div>
+          <h2 class="g-sec__label" id="guests-l">Guests</h2>
+          <p class="hint" style="margin-top: 2px">For 7 or more, please call us.</p>
+        </div>
+        <div class="stepper">
+          <button type="button" aria-label="One fewer guest"><svg class="i"><use href="#i-minus"/></svg></button>
+          <output class="num" aria-live="polite">2</output>
+          <button type="button" aria-label="One more guest"><svg class="i"><use href="#i-plus"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="g-sec" aria-labelledby="date-l">
+      <div class="g-sec__head">
+        <h2 class="g-sec__label" id="date-l">December <span class="g-sec__aside">· New York time</span></h2>
+        <span class="mnav"><button type="button" disabled aria-label="November, past"><svg class="i"><use href="#i-prev"/></svg></button><button type="button" disabled aria-label="January, opens December 15"><svg class="i"><use href="#i-next"/></svg></button></span>
+      </div>
+      <div class="cal" role="group" aria-labelledby="date-l">
+        <span class="cal__dow">Sun</span><span class="cal__dow">Mon</span><span class="cal__dow">Tue</span><span class="cal__dow">Wed</span><span class="cal__dow">Thu</span><span class="cal__dow">Fri</span><span class="cal__dow">Sat</span>
+        <button class="past" disabled>6</button><button class="past" disabled>7</button><button class="past" disabled>8</button><button class="past" disabled>9</button><button class="past" disabled>10</button>
+        <button class="full" disabled aria-label="Today, Friday 11, fully committed">11</button>
+        <button class="full" disabled aria-label="Saturday 12, fully committed">12</button>
+        <button>13</button><button disabled aria-label="Monday 14, closed">14</button><button>15</button><button>16</button><button>17</button>
+        <button aria-pressed="true" aria-label="Friday 18, selected">18</button>
+        <button class="full" disabled aria-label="Saturday 19, fully committed">19</button>
+        <button>20</button><button disabled aria-label="Monday 21, closed">21</button><button>22</button><button>23</button><button>24</button><button>25</button><button>26</button>
+      </div>
+      <div class="cal-notes">
+        <p class="hint">Struck dates are fully booked. We are closed on Mondays.</p>
+        <p style="font-size: 15px; line-height: 22px; color: var(--ink-2)">January opens on Tuesday, December&nbsp;15 at&nbsp;10:00.</p>
+      </div>
+    </section>
+
+    <section class="g-sec" aria-labelledby="seat-l">
+      <div class="g-sec__head">
+        <h2 class="g-sec__label" id="seat-l">Seatings, Friday 18</h2>
+        <span class="g-sec__aside">2 guests</span>
+      </div>
+
+      <svg class="sline" viewBox="0 0 342 60" role="img" aria-label="The evening runs from 5 pm to midnight. The 8:45 seating is chosen and lasts about 3 hours, until 11:45.">
+        <text x="4" y="14">5 pm</text>
+        <text x="338" y="14" text-anchor="end">Midnight</text>
+        <line class="base" x1="4" y1="30.5" x2="338" y2="30.5"/>
+        <line class="tick" x1="27.9" y1="30" x2="27.9" y2="37"/>
+        <line class="tick" x1="51.7" y1="30" x2="51.7" y2="37"/>
+        <line class="tick tick--off" x1="75.6" y1="30" x2="75.6" y2="37"/>
+        <line class="tick tick--off" x1="159.1" y1="30" x2="159.1" y2="37"/>
+        <line class="tick" x1="182.9" y1="30" x2="182.9" y2="37"/>
+        <line class="tick" x1="194.9" y1="30" x2="194.9" y2="37"/>
+        <line class="span" x1="182.9" y1="30.5" x2="326.1" y2="30.5"/>
+        <text class="t-on" x="182.9" y="15" text-anchor="middle">8:45</text>
+        <circle class="pin" cx="182.9" cy="30.5" r="5"/>
+        <text class="t-span" x="254.5" y="54" text-anchor="middle">About 3 hours</text>
+      </svg>
+
+      <div class="seatings" role="radiogroup" aria-labelledby="seat-l">
+        <label class="seat"><input type="radio" name="s"><span class="seat__dot"></span><span class="seat__time">5:30</span><span class="seat__note">Two tables left</span></label>
+        <label class="seat"><input type="radio" name="s"><span class="seat__dot"></span><span class="seat__time">6:00</span><span class="seat__note">Last table</span></label>
+        <div class="seat is-taken"><span class="seat__dot"></span><span class="seat__time">6:30</span><span class="seat__note">Taken · <a class="link" href="#">Join the waitlist</a></span></div>
+        <div class="seat is-taken"><span class="seat__dot"></span><span class="seat__time">8:15</span><span class="seat__note">Taken · <a class="link" href="#">Join the waitlist</a></span></div>
+        <label class="seat is-on"><input type="radio" name="s" checked><span class="seat__dot"></span><span class="seat__time">8:45</span><span class="seat__note">Until about 11:45</span></label>
+        <label class="seat"><input type="radio" name="s"><span class="seat__dot"></span><span class="seat__time">9:00</span><span class="seat__note">Last table</span></label>
+      </div>
+    </section>
+  </main>
+
+  <div class="g-bar">
+    <div class="g-bar__in">
+      <p class="g-bar__sum">Friday, December 18 · 8:45 <span>· 2 guests</span></p>
+      <a class="btn btn--primary btn--block" href="guest-reserve.html">Continue</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

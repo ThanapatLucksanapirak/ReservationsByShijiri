@@ -145,13 +145,10 @@ export function WhenPicker({
 
       {callUs ? (
         <Card padding="lg" as="section" aria-labelledby={`${idPrefix}-big`}>
+          {/* G5: said once. */}
           <h2 id={`${idPrefix}-big`} className="text-headline text-text-primary">
-            For {max + 1} or more, let&apos;s plan it together.
+            For {max + 1} or more guests, please call us.
           </h2>
-          <p className="mt-1 text-subhead text-text-secondary">
-            Larger parties need a little arranging. For parties of {max + 1} or more, please call us and we&apos;ll
-            take care of everything.
-          </p>
           <div className="mt-4 flex flex-col gap-2">
             <Button href={telHref(location.phone)} size="lg" fullWidth leading={<Icon name="phone" size={18} />}>
               <span className="tabular">Call {location.phone}</span>

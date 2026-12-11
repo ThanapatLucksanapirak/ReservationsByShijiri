@@ -1,6 +1,7 @@
 /**
  * Live table states + status transition tables. PURE.
  */
+import { turnMinutes } from "./scoring";
 import { MINUTE_MS, ms } from "./time";
 import type {
   EngineState,
@@ -16,26 +17,52 @@ import type {
 /** A hold shows on the floor ("held") from this long before it starts. */
 export const HOLD_VISIBLE_AHEAD_MIN = 6 * 60;
 
+/** Statuses of a booking that still owns its table (not seated, not released, not a no-show). */
+const UNRESOLVED: readonly ReservationStatus[] = ["booked", "confirmed", "arrived"];
+
+/**
+ * Minutes a table must be free for to count as "open": the shortest turn of any party
+ * that fits it (its smallest party, turns grow with size) plus the reset buffer.
+ * A gap shorter than this cannot take a party, so it is not offered as open.
+ */
+export function shortestUsefulGapMin(cfg: LocationConfig, minSeats: number): number {
+  return turnMinutes(cfg.turnTimeRules, Math.max(1, minSeats)) + Math.max(0, cfg.bookingRules.bufferMin);
+}
+
 /**
  * One state per table of the location (in config order):
  *   inactive      table switched off
  *   seated        a party is there, within its turn
  *   over_time     a party is there past its expected end (minutesRemaining < 0)
- *   held          an unreleased hold is running or starts within 6 h
- *   reserved_soon the next reservation lock starts within conflictLookaheadMin
- *                 (or already started and the party has not been seated)
- *   open          otherwise
+ *   held          an unreleased hold is running now, or starts within 6 h and the
+ *                 gap before it is shorter than the shortest useful turn
+ *   reserved_soon a booking owns the table now (started, not yet seated / released /
+ *                 marked no-show: late bookings keep their table however late), or the
+ *                 next booking starts before the shortest turn that fits the table
+ *                 could finish ("free until X")
+ *   open          free now for at least the shortest turn that fits the table. When a
+ *                 hold comes after, freeUntilKind is "hold" ("Open until 8:00 · held after").
  */
 export function deriveTableStates(cfg: LocationConfig, state: EngineState, now: ISODateTime | number): TableState[] {
   const nowMs = ms(now);
   const locationId = cfg.location.id;
-  const lookaheadMs = cfg.bookingRules.conflictLookaheadMin * MINUTE_MS;
+  const byId = new Map(state.reservations.map((r) => [r.id, r] as const));
   const seatedReservations = new Set(
     state.reservations.filter((r) => r.locationId === locationId && r.status === "seated").map((r) => r.id),
   );
+  // A started lock whose booking is still unresolved keeps the table, past its end time too.
+  const stillOwned = (reservationId: string, startsAt: string) => {
+    const r = byId.get(reservationId);
+    return !!r && UNRESOLVED.includes(r.status) && ms(startsAt) <= nowMs;
+  };
   const visits = state.visits.filter((v) => v.locationId === locationId && v.status === "seated");
   const locks = state.reservationTables
-    .filter((l) => l.locationId === locationId && !seatedReservations.has(l.reservationId) && ms(l.endsAt) > nowMs)
+    .filter(
+      (l) =>
+        l.locationId === locationId &&
+        !seatedReservations.has(l.reservationId) &&
+        (ms(l.endsAt) > nowMs || stillOwned(l.reservationId, l.startsAt)),
+    )
     .sort((a, b) => ms(a.startsAt) - ms(b.startsAt));
   const holds = state.holds
     .filter((h) => h.locationId === locationId && !h.releasedAt && ms(h.endsAt) > nowMs)
@@ -47,11 +74,14 @@ export function deriveTableStates(cfg: LocationConfig, state: EngineState, now: 
     const hold = holds.find((h) => h.tableId === table.id) ?? null;
 
     // Next thing that needs the table after now.
-    const upcoming: number[] = [];
     const futureLock = locks.find((l) => l.tableId === table.id && ms(l.startsAt) > nowMs);
-    if (futureLock) upcoming.push(ms(futureLock.startsAt));
-    if (hold && ms(hold.startsAt) > nowMs) upcoming.push(ms(hold.startsAt));
-    const freeUntil = upcoming.length ? new Date(Math.min(...upcoming)).toISOString() : null;
+    const lockAt = futureLock ? ms(futureLock.startsAt) : null;
+    const holdAt = hold && ms(hold.startsAt) > nowMs ? ms(hold.startsAt) : null;
+    const firstAt = [lockAt, holdAt].filter((x): x is number => x !== null);
+    const freeUntilMs = firstAt.length ? Math.min(...firstAt) : null;
+    const freeUntil = freeUntilMs === null ? null : new Date(freeUntilMs).toISOString();
+    const freeUntilKind: TableState["freeUntilKind"] =
+      freeUntilMs === null ? null : holdAt !== null && holdAt === freeUntilMs ? "hold" : "reservation";
 
     const base: TableState = {
       tableId: table.id,
@@ -61,6 +91,7 @@ export function deriveTableStates(cfg: LocationConfig, state: EngineState, now: 
       nextReservationId: nextLock?.reservationId ?? null,
       nextReservationAt: nextLock?.startsAt ?? null,
       freeUntil,
+      freeUntilKind,
       holdId: hold?.id ?? null,
     };
     if (!table.active) return { ...base, status: "inactive" };
@@ -68,14 +99,18 @@ export function deriveTableStates(cfg: LocationConfig, state: EngineState, now: 
       const remaining = Math.ceil((ms(visit.expectedEndAt) - nowMs) / MINUTE_MS);
       return { ...base, status: remaining < 0 ? "over_time" : "seated", minutesRemaining: remaining };
     }
-    if (hold && ms(hold.startsAt) - nowMs <= HOLD_VISIBLE_AHEAD_MIN * MINUTE_MS) {
-      // A reservation due before the hold still wins the "reserved soon" colour.
-      if (!(nextLock && ms(nextLock.startsAt) - nowMs <= lookaheadMs && ms(nextLock.startsAt) < ms(hold.startsAt))) {
-        return { ...base, status: "held" };
-      }
+    // A hold that is already running.
+    if (hold && ms(hold.startsAt) <= nowMs) return { ...base, status: "held" };
+    // A booking that owns the table now (due, late or arrived and not seated).
+    if (nextLock && ms(nextLock.startsAt) <= nowMs) return { ...base, status: "reserved_soon" };
+    // Free now: open only when the gap can take the shortest turn that fits this table.
+    const gapOk =
+      freeUntilMs === null || freeUntilMs - nowMs >= shortestUsefulGapMin(cfg, table.minSeats) * MINUTE_MS;
+    if (gapOk) return base;
+    if (freeUntilKind === "hold" && hold && ms(hold.startsAt) - nowMs <= HOLD_VISIBLE_AHEAD_MIN * MINUTE_MS) {
+      return { ...base, status: "held" };
     }
-    if (nextLock && ms(nextLock.startsAt) - nowMs <= lookaheadMs) return { ...base, status: "reserved_soon" };
-    return base;
+    return { ...base, status: "reserved_soon" };
   });
 }
 
@@ -95,6 +130,7 @@ export const RESERVATION_TRANSITIONS: Record<ReservationAction, readonly Reserva
   update: ["booked", "confirmed", "arrived", "seated"],
   charge_fee: ["cancelled", "no_show"],
   waive_fee: ["cancelled", "no_show"],
+  kitchen_told: ["booked", "confirmed", "arrived", "seated"],
 };
 
 export function canReservationAction(status: ReservationStatus, action: ReservationAction): boolean {

@@ -38,12 +38,15 @@ export function ChannelIcon({ channel, size = 20 }: { channel: OutboxMessage["ch
 
 const recipient = (m: OutboxMessage) => (m.channel === "sms" ? formatPhone(m.to) : m.to);
 
-/** Body text with the guest links (/r/<token>, /w/<token>) made clickable. */
+/**
+ * Body text with the guest links made clickable. Texts carry absolute links
+ * (https://…/r/<token>); in this demo they open the same path on this app.
+ */
 export function LinkedText({ text }: { text: string }): ReactNode {
-  const parts = text.split(/(\/[rw]\/[A-Za-z0-9_-]+)/g);
+  const parts = text.split(/((?:https?:\/\/[^\s/]+)?\/[rw]\/[A-Za-z0-9_-]+)/g);
   return parts.map((p, i) =>
-    /^\/[rw]\/[A-Za-z0-9_-]+$/.test(p) ? (
-      <Link key={i} href={p} className="font-medium text-accent underline underline-offset-2">
+    /^(?:https?:\/\/[^\s/]+)?\/[rw]\/[A-Za-z0-9_-]+$/.test(p) ? (
+      <Link key={i} href={p.replace(/^https?:\/\/[^\s/]+/, "")} className="font-medium text-accent underline underline-offset-2 [overflow-wrap:anywhere]">
         {p}
       </Link>
     ) : (
@@ -55,7 +58,7 @@ export function LinkedText({ text }: { text: string }): ReactNode {
 function StatusBadge({ m }: { m: OutboxMessage }) {
   return m.status === "mock_sent" ? (
     <Badge tone="green" size="sm" leading={<Icon name="check" size={12} />}>
-      Sent (mock)
+      Sent
     </Badge>
   ) : (
     <Badge tone="neutral" size="sm" leading={<Icon name="x-circle" size={12} />}>
@@ -87,7 +90,7 @@ export function Outbox({ snap }: { snap: StaffSnapshot }) {
     <section id="outbox" aria-labelledby="ops-outbox" className="flex scroll-mt-24 flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3 px-1">
         <h2 id="ops-outbox" className="text-title-3 text-text-primary">
-          Mock outbox <span className="tabular text-subhead font-normal text-text-secondary">{all.length}</span>
+          Outbox <span className="tabular text-subhead font-normal text-text-secondary">{all.length}</span>
         </h2>
       </div>
       <Banner tone="mock" title="Nothing is actually sent in this demo.">
@@ -136,7 +139,7 @@ export function Outbox({ snap }: { snap: StaffSnapshot }) {
               <button
                 type="button"
                 onClick={() => setOpenId(m.id)}
-                aria-label={`${m.channel === "sms" ? "SMS" : "Email"}: ${OUTBOX_KIND_LABEL[m.kind]} to ${recipient(m)}, ${m.status === "mock_sent" ? "sent (mock)" : "not sent, no consent"}, ${formatTime(m.createdAt, tz)}. Open preview`}
+                aria-label={`${m.channel === "sms" ? "SMS" : "Email"}: ${OUTBOX_KIND_LABEL[m.kind]} to ${recipient(m)}, ${m.status === "mock_sent" ? "sent" : "not sent, no consent"}, ${formatTime(m.createdAt, tz)}. Open preview`}
                 className="flex min-h-[var(--row-min)] w-full items-start gap-3 px-4 py-2.5 text-left transition-colors duration-[var(--duration-fast)] hover:bg-[var(--group-hover)] focus-visible:-outline-offset-2"
               >
                 <span className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[9px]", m.channel === "sms" ? "bg-status-available-bg text-status-available-text" : "bg-accent-tint text-accent")}>
@@ -170,7 +173,7 @@ export function Outbox({ snap }: { snap: StaffSnapshot }) {
         open={!!open}
         onClose={() => setOpenId(null)}
         title={open ? OUTBOX_KIND_LABEL[open.kind] : "Message"}
-        description={open ? `${open.channel === "sms" ? "Text message" : "Email"} preview · mock, not sent` : undefined}
+        description={open ? `${open.channel === "sms" ? "Text message" : "Email"} preview` : undefined}
         size="md"
       >
         {open && <MessagePreview m={open} tz={tz} locationName={snap.config.location.name} />}
@@ -202,7 +205,7 @@ function MessagePreview({ m, tz, locationName }: { m: OutboxMessage; tz: string;
       <div className="overflow-hidden rounded-md bg-bg-elevated ring-1 ring-separator">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-separator px-4 py-3 text-subhead">
           <dt className="text-text-secondary">From</dt>
-          <dd className="text-text-primary">{locationName} (mock)</dd>
+          <dd className="text-text-primary">{locationName}</dd>
           <dt className="text-text-secondary">To</dt>
           <dd className="text-text-primary [overflow-wrap:anywhere]">{m.to}</dd>
           <dt className="text-text-secondary">Date</dt>

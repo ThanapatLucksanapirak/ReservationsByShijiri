@@ -20,6 +20,7 @@ import {
   tableById,
   tableLabel,
   tableStateFor,
+  useStaffRole,
   visitName,
 } from "@/lib/client";
 import { useToast } from "@/components/ui";
@@ -32,11 +33,14 @@ import { allergyText, seatsText } from "./tileModel";
 
 export function DetailShell({
   title,
+  label,
   docked,
   onClose,
   children,
 }: {
   title: string;
+  /** Accessible name for the region when the bar title is generic ("Reservation"). */
+  label?: string;
   docked: boolean;
   onClose: () => void;
   children: ReactNode;
@@ -49,7 +53,7 @@ export function DetailShell({
     if (!inSeatBar) closeRef.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <section aria-label={`${title} details`} className="flex h-full min-h-0 flex-col" data-detail="">
+    <section aria-label={`${label ?? title} details`} className="flex h-full min-h-0 flex-col" data-detail="">
       <div className="hairline-b flex min-h-[52px] shrink-0 items-center gap-1 px-1.5">
         <IconButton
           ref={closeRef}
@@ -88,6 +92,73 @@ function HeadsUp({ className, icon, children }: { className: string; icon: Param
     <div className={cn("flex items-start gap-2 rounded-[10px] px-3 py-2 text-subhead font-semibold", className)}>
       <Icon name={icon} size={16} strokeWidth={2} className="mt-0.5" />
       <span>{children}</span>
+    </div>
+  );
+}
+
+/**
+ * S7/H13: what the stand needs to know about a party, once. The allergy line
+ * carries a one-tap "Kitchen told" that is recorded in the reservation history.
+ */
+function GuestHeadsUp({ r, guestId, showNotes, showHistory }: { r: Reservation | null; guestId: ID | null; showNotes?: boolean; showHistory?: boolean }) {
+  const h = useHost();
+  const { snap, tz, runner } = h;
+  const toast = useToast();
+  const g = guestById(snap, guestId);
+  const allergy = allergyText(g, r);
+  const vip = g?.tags.some((t) => t.toUpperCase() === "VIP");
+  const occasion = r ? occasionLabel(r.occasion) : null;
+  const told = r
+    ? snap.audit
+        .filter((a) => a.entityId === r.id && a.action === "reservation.kitchen_told")
+        .sort((a, b) => ms(b.at) - ms(a.at))[0] ?? null
+    : null;
+  const notes = showNotes && r?.notes ? r.notes : null;
+  const returning = showHistory && g && g.visitCount > 1;
+  const noShows = showHistory && g && g.noShowCount > 0;
+  if (!allergy && !vip && !occasion && !notes && !returning && !noShows) return null;
+  async function tellKitchen() {
+    if (!r) return;
+    const ok = await runner.run(`kitchen:${r.id}`, () => actions.reservation.kitchenTold(r.id));
+    if (ok) toast.success("Kitchen told.", `Noted in ${guestName(g)}'s history.`);
+  }
+  return (
+    <div className="mt-3 flex flex-col gap-1.5" aria-label="Heads-up" data-heads-up="">
+      {allergy && (
+        <div className={cn("flex items-center gap-2 rounded-[10px] py-1.5 pl-3 pr-1.5 text-subhead font-semibold", roleClasses["alert-allergy"])}>
+          <Icon name="leaf" size={16} strokeWidth={2} />
+          <span className="min-w-0 flex-1">
+            {allergy}
+            {told ? null : <span className="font-normal"> · tell the kitchen</span>}
+          </span>
+          {r && told ? (
+            <span className="tabular inline-flex min-h-11 items-center gap-1 px-2 text-footnote font-medium">
+              <Icon name="check" size={14} strokeWidth={2.4} /> Kitchen told {formatTime(told.at, tz)}
+            </span>
+          ) : r ? (
+            <Button variant="gray" size="sm" loading={runner.isPending(`kitchen:${r.id}`)} onClick={() => void tellKitchen()}>
+              Kitchen told
+            </Button>
+          ) : null}
+        </div>
+      )}
+      {vip && <HeadsUp className={roleClasses["alert-vip"]} icon="star">VIP{g?.notes ? ` · ${g.notes}` : ""}</HeadsUp>}
+      {occasion && <HeadsUp className="bg-accent-tint text-accent" icon="sparkle">{occasion}</HeadsUp>}
+      {notes && (
+        <HeadsUp className="bg-fill text-text-primary" icon="message">
+          <span className="whitespace-pre-wrap font-normal">{notes}</span>
+        </HeadsUp>
+      )}
+      {returning && (
+        <HeadsUp className="bg-fill text-text-primary" icon="user">
+          Returning guest · {g.visitCount} visits
+        </HeadsUp>
+      )}
+      {noShows && (
+        <HeadsUp className={roleClasses["alert-late"]} icon="alert">
+          {g.noShowCount} {g.noShowCount === 1 ? "no-show" : "no-shows"} before
+        </HeadsUp>
+      )}
     </div>
   );
 }
@@ -143,6 +214,7 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
   const h = useHost();
   const { snap, tz, isToday, nowMs, clockReady, runner } = h;
   const toast = useToast();
+  const { role } = useStaffRole();
   const r = snap.reservations.find((x) => x.id === id) ?? null;
   if (!r) {
     return (
@@ -156,8 +228,6 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
   const visit: Visit | null = snap.visits.find((v) => v.reservationId === r.id && v.status === "seated") ?? null;
   const vState = visit ? tableStateFor(snap, visit.tableIds[0]) : null;
   const allergy = allergyText(g, r);
-  const vip = g?.tags.some((t) => t.toUpperCase() === "VIP");
-  const occasion = occasionLabel(r.occasion);
   const late = isToday && clockReady ? minutesLate(r, nowMs) : 0;
   const table = r.tableIds.length ? tableLabel(snap, r.tableIds) : "No table yet";
   const upcoming = r.status === "booked" || r.status === "confirmed" || r.status === "arrived";
@@ -169,14 +239,15 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
     const res = await runner.run(`fee:${r!.id}`, () =>
       kind === "charge" ? actions.reservation.chargeFee(r!.id) : actions.reservation.waiveFee(r!.id),
     );
-    if (res) toast.success(kind === "charge" ? `Mock fee charged for ${name}.` : `Fee waived for ${name}.`);
+    if (res) toast.success(kind === "charge" ? `Fee charged for ${name}.` : `Fee waived for ${name}.`);
   }
+  const canChargeRole = role !== "host";
 
   const statusKind: StatusKind = late >= snap.config.bookingRules.lateAlertMin ? "late" : (r.status as StatusKind);
 
   return (
-    <DetailShell title={name} docked={docked} onClose={onClose}>
-      {/* 1. header */}
+    <DetailShell title="Reservation" label={`${name}, reservation`} docked={docked} onClose={onClose}>
+      {/* 1. header (the name appears once, here) */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {g ? (
@@ -197,29 +268,13 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <StatusPill kind={statusKind} label={statusKind === "late" ? `${late} min late` : undefined} />
-            <GuestTags guestId={r.guestId} max={4} />
+            <GuestTags guestId={r.guestId} max={4} omitAllergy />
           </div>
         </div>
       </div>
 
-      {/* 2. heads-up */}
-      {(allergy || vip || occasion || (g && g.visitCount > 1) || (g && g.noShowCount > 0)) && (
-        <div className="mt-3 flex flex-col gap-1.5" aria-label="Heads-up">
-          {allergy && <HeadsUp className={roleClasses["alert-allergy"]} icon="leaf">{allergy}. Let the kitchen know.</HeadsUp>}
-          {vip && <HeadsUp className={roleClasses["alert-vip"]} icon="star">VIP{g?.notes ? ` · ${g.notes}` : ""}</HeadsUp>}
-          {occasion && <HeadsUp className="bg-accent-tint text-accent" icon="sparkle">{occasion}</HeadsUp>}
-          {g && g.visitCount > 1 && (
-            <HeadsUp className="bg-fill text-text-primary" icon="user">
-              Returning guest · {g.visitCount} visits
-            </HeadsUp>
-          )}
-          {g && g.noShowCount > 0 && (
-            <HeadsUp className={roleClasses["alert-late"]} icon="alert">
-              {g.noShowCount} {g.noShowCount === 1 ? "no-show" : "no-shows"} before
-            </HeadsUp>
-          )}
-        </div>
-      )}
+      {/* 2. heads-up: allergy (with Kitchen told), VIP, occasion, history. */}
+      <GuestHeadsUp r={r} guestId={r.guestId} showHistory />
 
       {/* 3. actions: the primary follows the state (not arrived -> Arrived; arrived -> Seat). */}
       <div className="mt-4 flex flex-wrap gap-2" data-detail-actions="">
@@ -300,9 +355,10 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
       )}
 
       {/* 4. notes */}
-      {(r.notes || r.dietary) && (
+      {/* The allergy is already in the heads-up; it is not repeated here. */}
+      {(r.notes || (r.dietary && r.dietary !== allergy)) && (
         <Section title="Guest's notes for this visit">
-          {r.dietary && <p className="font-semibold">{r.dietary}</p>}
+          {r.dietary && r.dietary !== allergy && <p className="font-semibold">{r.dietary}</p>}
           {r.notes && <p className="whitespace-pre-wrap">{r.notes}</p>}
         </Section>
       )}
@@ -317,7 +373,7 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
       )}
 
       {/* 5. payment (mock) */}
-      <Section title="Payment · mock (Square not connected)">
+      <Section title="Payment">
         {pay.kind === "none" ? (
           <p className="text-text-secondary">No card or deposit for this booking.</p>
         ) : (
@@ -329,15 +385,22 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
             </Row>
             <Row label="Card">{pay.cardLabel ?? "None"}</Row>
             <Row label="Status">{paymentStatusText(pay.status)}</Row>
-            {freeUntil && upcoming && <Row label="Free cancel until">{formatDateTime(freeUntil, tz)}</Row>}
-            {pay.mockRef && <Row label="Mock reference">{pay.mockRef}</Row>}
+            {freeUntil && upcoming && (
+              <Row label={ms(freeUntil) <= nowMs ? "Free cancel ended" : "Free cancel until"}>{formatDateTime(freeUntil, tz)}</Row>
+            )}
+            {pay.mockRef && <Row label="Reference">{pay.mockRef}</Row>}
             {pay.feePending && (
               <div className="mt-2 rounded-[10px] bg-alert-late-bg px-3 py-2 text-alert-late-text">
-                <p className="font-semibold">The guest cancelled inside the window. Charge or waive the {formatMoney(pay.amountCents)} fee (mock).</p>
+                <p className="font-semibold">
+                  The guest cancelled inside the window.{" "}
+                  {canChargeRole ? `Charge or waive the ${formatMoney(pay.amountCents)} fee.` : "A manager can charge the fee later."}
+                </p>
                 <div className="mt-2 flex gap-2">
-                  <Button variant="destructive" size="sm" loading={runner.isPending(`fee:${r.id}`)} onClick={() => void fee("charge")}>
-                    Charge mock fee
-                  </Button>
+                  {canChargeRole && (
+                    <Button variant="destructive" size="sm" loading={runner.isPending(`fee:${r.id}`)} onClick={() => void fee("charge")}>
+                      Charge fee
+                    </Button>
+                  )}
                   <Button variant="gray" size="sm" disabled={runner.isPending(`fee:${r.id}`)} onClick={() => void fee("waive")}>
                     Waive
                   </Button>
@@ -348,7 +411,9 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
         )}
         {r.policyConsent && (
           <details className="mt-2 text-footnote text-text-secondary">
-            <summary className="min-h-11 py-2.5">Policy agreed {formatDateTime(r.policyConsent.agreedAt, tz)} · v{r.policyConsent.policyVersion}</summary>
+            <summary className="min-h-11 py-2.5">
+              Policy agreed {formatDateTime(r.policyConsent.agreedAt, tz)} · {policyVersionLabel(r.policyConsent.policyVersion)}
+            </summary>
             <p className="pb-1">{r.policyConsent.text}</p>
           </details>
         )}
@@ -380,6 +445,13 @@ export function ReservationDetail({ id, docked, onClose }: { id: ID; docked: boo
       )}
     </DetailShell>
   );
+}
+
+/** "hold-v1" -> "card hold policy, version 1"; anything else is shown as "policy <id>". */
+export function policyVersionLabel(v: string): string {
+  const m = /^(hold|deposit)-v(\d+)$/.exec(v);
+  if (!m) return `policy ${v}`;
+  return `${m[1] === "hold" ? "card hold" : "deposit"} policy, version ${m[2]}`;
 }
 
 function paymentStatusText(s: string): string {
@@ -468,6 +540,12 @@ export function TableDetail({ id, docked, onClose }: { id: ID; docked: boolean; 
               name
             )}
           </p>
+          <GuestHeadsUp r={visitRes} guestId={visit.guestId ?? visitRes?.guestId ?? null} showNotes />
+          {(visit.guestId ?? visitRes?.guestId) ? (
+            <div className="mt-1.5">
+              <GuestTags guestId={(visit.guestId ?? visitRes?.guestId)!} max={4} omitAllergy />
+            </div>
+          ) : null}
           <Row label="Party">{visit.partySize}</Row>
           <Row label="Seated">{formatTime(visit.seatedAt, tz)}</Row>
           <Row label="Expected to leave">{formatTime(visit.expectedEndAt, tz)}</Row>

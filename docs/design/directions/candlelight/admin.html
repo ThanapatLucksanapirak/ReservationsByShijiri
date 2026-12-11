@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor and tables: Shijiri Demo settings</title>
+<meta name="theme-color" content="#F3EEE5">
+<link rel="stylesheet" href="candlelight.css">
+<style>
+  body { font-size: 15px; line-height: 22px; }
+  .app { display: grid; grid-template-columns: 232px 1fr 344px; min-height: 100vh; }
+
+  /* nav */
+  .nav { border-right: 1px solid var(--rule); padding: var(--s5) var(--s4) var(--s5) var(--s5); display: flex; flex-direction: column; }
+  .nav .brand { font-weight: 500; font-size: 15px; line-height: 20px; letter-spacing: 0.02em; }
+  .nav .loc { margin-top: var(--s5); }
+  .nav .loc b { display: block; font-weight: 500; font-size: 16px; }
+  .nav .loc span { color: var(--text-3); font-size: 14px; }
+  .nav ul { list-style: none; margin: 0; padding: 0; }
+  .nav h2 { font-size: 14px; line-height: 18px; color: var(--text-3); margin: var(--s6) 0 var(--s2); font-weight: 400; }
+  .nav a {
+    display: flex; align-items: center; height: 36px; padding: 0 var(--s3); margin-left: calc(-1 * var(--s3));
+    border-radius: var(--r-ctl); border: 1px solid transparent; color: var(--text-2); text-decoration: none; font-size: 15px;
+  }
+  .nav a:hover { color: var(--text); }
+  .nav a[aria-current="page"] { border-color: var(--select); color: var(--text); font-weight: 500; }
+  .nav .foot { margin-top: auto; font-size: 14px; line-height: 20px; color: var(--text-3); }
+
+  /* main */
+  .main { padding: var(--s6) var(--s6) var(--s5); }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s5); }
+  h1 { font-size: 30px; line-height: 34px; letter-spacing: -0.01em; }
+  .head p { margin-top: var(--s1); color: var(--text-2); font-size: 15px; }
+  .add { display: flex; align-items: center; gap: var(--s2); }
+  .add span { color: var(--text-3); font-size: 14px; margin-right: var(--s1); }
+  .add .btn { height: 36px; font-size: 14px; padding: 0 var(--s3); }
+
+  .tools { display: flex; justify-content: space-between; align-items: center; margin-top: var(--s5); }
+  .tools p { color: var(--text-2); font-size: 14px; }
+  .tools b { font-weight: 500; color: var(--text); }
+  .canvas { margin-top: var(--s3); background: var(--surface); border: 1px solid var(--rule); padding: 16px; }
+  .room { position: relative; width: 732px; height: 572px; margin: 0 auto; }
+  .area { position: absolute; border: 1px dashed var(--rule-strong); }
+  .area > span { position: absolute; left: 19px; top: 12px; font-size: 14px; line-height: 18px; color: var(--text-3); }
+  .door { position: absolute; bottom: -1px; height: 2px; background: var(--surface); }
+  .door-l { position: absolute; font-size: 14px; color: var(--text-3); }
+  .t {
+    position: absolute; border: 1px solid var(--text); border-radius: var(--r-ctl); background: var(--surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .t b { font-weight: 500; font-size: 15px; line-height: 20px; }
+  .t span { font-size: 14px; line-height: 18px; color: var(--text-3); }
+  .t--round { border-radius: 50%; }
+  .t[aria-selected="true"] { outline: 1px solid var(--select); outline-offset: 4px; }
+  .h { position: absolute; width: 8px; height: 8px; background: var(--surface); border: 1px solid var(--select); }
+  .join { position: absolute; height: 1px; background: var(--rule-strong); }
+
+  .below { display: flex; justify-content: space-between; gap: var(--s5); margin-top: var(--s3); font-size: 14px; line-height: 20px; color: var(--text-2); }
+  .below b { font-weight: 500; color: var(--text); }
+
+  /* inspector */
+  .insp { border-left: 1px solid var(--rule); background: var(--surface); padding: var(--s6) var(--s5) var(--s5); display: flex; flex-direction: column; }
+  .insp h2 { font-size: 20px; line-height: 26px; font-weight: 500; }
+  .insp .sub { color: var(--text-2); font-size: 14px; margin-top: 2px; }
+  .f { margin-top: var(--s5); }
+  .f > label, .f > .lab { display: block; font-size: 14px; line-height: 18px; font-weight: 500; margin-bottom: var(--s2); }
+  .in { height: 44px; border: 1px solid var(--rule-strong); border-radius: var(--r-ctl); padding: 0 var(--s3); display: flex; align-items: center; background: var(--bg); font-size: 15px; justify-content: space-between; }
+  .in svg { width: 10px; height: 10px; stroke: var(--text-2); fill: none; stroke-width: 1.5; }
+  .pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--s2); align-items: center; }
+  .pair .to { color: var(--text-3); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s1); }
+  .seg button { height: 40px; border-radius: var(--r-ctl); border: 1px solid var(--rule); font-size: 14px; color: var(--text-2); }
+  .seg button[aria-pressed="true"] { border-color: var(--select); color: var(--text); font-weight: 500; }
+  .sw { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s3) 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .sw p { font-size: 15px; }
+  .sw p small { display: block; font-size: 14px; color: var(--text-3); line-height: 20px; }
+  .toggle { flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--text); position: relative; }
+  .toggle::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); }
+  .combo { margin: 0; padding: 0; list-style: none; }
+  .combo li { display: flex; justify-content: space-between; padding: var(--s2) 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .combo li span { color: var(--text-2); }
+  .insp .acts { margin-top: auto; padding-top: var(--s5); }
+  .insp .state { font-size: 14px; line-height: 20px; color: var(--text-2); margin-bottom: var(--s3); }
+  .insp .row { display: flex; align-items: center; justify-content: space-between; }
+  .insp .btn { height: 44px; font-size: 15px; }
+  .insp .rm { color: var(--over); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav" aria-label="Settings">
+    <span class="brand">Shijiri</span>
+    <div class="loc"><b>Shijiri Demo</b><span>New York · 30 seats</span></div>
+    <ul style="margin-top:var(--s5)">
+      <li><a href="host-floor.html">Host stand</a></li>
+      <li><a href="guest-when.html">Guest booking page</a></li>
+    </ul>
+    <h2>Location settings</h2>
+    <ul>
+      <li><a href="#">Details</a></li>
+      <li><a href="#">Hours and services</a></li>
+      <li><a href="#" aria-current="page">Floor and tables</a></li>
+      <li><a href="#">Turn times</a></li>
+      <li><a href="#">Booking rules</a></li>
+      <li><a href="#">Card holds and deposits</a></li>
+      <li><a href="#">Staff</a></li>
+    </ul>
+    <p class="foot">Demo data. Resets when the server restarts.</p>
+  </nav>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1 class="display">Floor and tables</h1>
+        <p>The host stand draws the room from this plan, at these positions.</p>
+      </div>
+    </div>
+    <div class="tools">
+      <div class="add">
+        <span>Add</span>
+        <button class="btn btn--line">Two-top</button>
+        <button class="btn btn--line">Four-top</button>
+        <button class="btn btn--line">Round</button>
+        <button class="btn btn--line">Combine tables</button>
+      </div>
+      <p class="num"><b>30 seats</b> at 10 tables</p>
+    </div>
+
+    <div class="canvas">
+      <div class="room" role="application" aria-label="Floor plan editor. Select a table, then use the arrow keys to move it.">
+        <div class="area" style="left:0;top:0;width:556px;height:572px"><span>Dining room</span><i class="door" style="left:24px;width:96px"></i></div>
+        <span class="door-l" style="left:28px;top:542px">Entrance</span>
+        <div class="area" style="left:576px;top:0;width:156px;height:380px"><span>Patio</span></div>
+
+        <!-- combination joins -->
+        <span class="join" style="left:140px;top:106px;width:8px"></span>
+        <span class="join" style="left:180px;top:274px;width:8px"></span>
+
+        <div class="t" style="left:20px;top:44px;width:120px;height:124px"><b>T1</b><span class="num">1–2</span></div>
+        <div class="t" style="left:148px;top:44px;width:120px;height:124px"><b>T2</b><span class="num">1–2</span></div>
+        <div class="t" style="left:292px;top:44px;width:120px;height:124px"><b>T3</b><span class="num">1–2</span></div>
+        <div class="t" style="left:416px;top:44px;width:120px;height:124px"><b>T4</b><span class="num">1–2</span></div>
+        <div class="t" style="left:20px;top:208px;width:160px;height:132px"><b>T5</b><span class="num">2–4</span></div>
+        <div class="t" style="left:188px;top:208px;width:160px;height:132px"><b>T6</b><span class="num">2–4</span></div>
+        <div class="t" style="left:356px;top:208px;width:160px;height:132px"><b>T7</b><span class="num">2–4</span></div>
+        <div class="t" aria-selected="true" style="left:276px;top:384px;width:240px;height:140px"><b>T8</b><span class="num">4–6</span></div>
+        <span class="h" style="left:267px;top:375px"></span><span class="h" style="left:517px;top:375px"></span>
+        <span class="h" style="left:267px;top:525px"></span><span class="h" style="left:517px;top:525px"></span>
+        <div class="t t--round" style="left:592px;top:44px;width:124px;height:124px"><b>P1</b><span class="num">1–2</span></div>
+        <div class="t t--round" style="left:592px;top:224px;width:124px;height:124px"><b>P2</b><span class="num">1–2</span></div>
+      </div>
+    </div>
+    <div class="below">
+      <p class="num">Combinations: <span style="white-space:nowrap">T1 + T2, 3–4</span> · <span style="white-space:nowrap">T5 + T6, 5–8</span> · <span style="white-space:nowrap">T6 + T7, 5–8</span> · <span style="white-space:nowrap">T7 + T8, 7–10</span> · <span style="white-space:nowrap">P1 + P2, 3–4</span> · <span style="white-space:nowrap">T5 + T6 + T7, 9–12 (staff only)</span></p>
+      <p style="white-space:nowrap">Arrow keys move the selected table.</p>
+    </div>
+  </main>
+
+  <aside class="insp" aria-label="Selected table">
+    <h2>T8</h2>
+    <p class="sub">Dining room · rectangle</p>
+
+    <div class="f">
+      <span class="lab">Seats</span>
+      <div class="pair">
+        <div class="in num">4</div><span class="to">to</span><div class="in num">6</div>
+      </div>
+    </div>
+    <div class="f">
+      <label>Area</label>
+      <div class="in">Dining room <svg viewBox="0 0 10 10"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg></div>
+    </div>
+    <div class="f">
+      <span class="lab">Shape</span>
+      <div class="seg"><button aria-pressed="false">Square</button><button aria-pressed="true">Rectangle</button><button aria-pressed="false">Round</button></div>
+    </div>
+    <div class="f sw">
+      <p>Bookable online<small>Guests can be given T8 from the booking page.</small></p>
+      <span class="toggle" role="switch" aria-checked="true" aria-label="Bookable online"></span>
+    </div>
+    <div class="f">
+      <span class="lab">Combines with</span>
+      <ul class="combo">
+        <li>T7 + T8 <span class="num">7 to 10 guests</span></li>
+      </ul>
+    </div>
+
+    <div class="acts">
+      <p class="state">You moved T8. Not saved yet.</p>
+      <div class="row">
+        <button class="btn btn--primary">Save changes</button>
+        <a class="rm" href="#">Remove T8</a>
+      </div>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

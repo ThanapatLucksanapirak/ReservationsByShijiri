@@ -2,10 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import { Button, Checkbox, ConfirmDialog, Icon, useToast, type IconName } from "@/components/ui";
-import { actions, formatMoney, formatTime, isApiError, reservationById, tableLabel, visitById } from "@/lib/client";
+import { actions, formatMoney, formatTime, isApiError, reservationById, tableLabel, useStaffRole, visitById } from "@/lib/client";
 import type { Alert, AlertKind, ISODateTime, StaffSnapshot } from "@/lib/domain/types";
 import { cn } from "@/lib/ui/cn";
-import { ALERT_KIND_LABEL, liveAlertText, ruleHint, tableNeed } from "./engine";
+import { ALERT_KIND_LABEL, liveAlertText, readyTableFor, ruleHint, tableNeed, walkedAway } from "./engine";
 import { runTick } from "./tick";
 
 // ------------------------------------------------------------------ look
@@ -23,6 +23,9 @@ export const KIND_ICON: Record<AlertKind, IconName> = {
   upcoming_conflict: "table",
   waitlist_no_response: "bell",
   hold_released: "lock",
+  guest_waiting: "user",
+  heads_up: "star",
+  waitlist_fit: "table",
 };
 
 export function SeverityTile({ alert, size = 36 }: { alert: Pick<Alert, "severity" | "kind">; size?: number }) {
@@ -51,7 +54,12 @@ interface ActionSpec {
 }
 
 /** The single action map for every alert kind (cards and the alerts sheet share it). */
-function useAlertActions(alert: Alert, snap: StaffSnapshot, openNoShow: () => void): { list: ActionSpec[]; note?: string } {
+function useAlertActions(
+  alert: Alert,
+  snap: StaffSnapshot,
+  now: ISODateTime,
+  openNoShow: () => void,
+): { list: ActionSpec[]; note?: string } {
   const toast = useToast();
   const r = reservationById(snap, alert.reservationId);
   const v = visitById(snap, alert.visitId);
@@ -76,7 +84,7 @@ function useAlertActions(alert: Alert, snap: StaffSnapshot, openNoShow: () => vo
       toast({
         title: `${guestLast(snap, r.guestId) ?? "Party"} marked arrived.`,
         tone: "success",
-        action: { label: "Undo", onClick: () => void actions.reservation.undo(r.id).catch(() => undefined) },
+        action: { label: "Undo", kind: "undo", onClick: () => void actions.reservation.undo(r.id).catch(() => undefined) },
       });
     },
   });
@@ -104,7 +112,12 @@ function useAlertActions(alert: Alert, snap: StaffSnapshot, openNoShow: () => vo
                 variant: "filled",
                 run: async () => {
                   await actions.visit.finish(v.id);
-                  toast({ title: `${tableLabel(snap, v.tableIds)} cleared.`, tone: "success" });
+                  toast({
+                    title: `${tableLabel(snap, v.tableIds)} is clear.`,
+                    tone: "success",
+                    duration: 8000,
+                    action: { label: "Undo", kind: "undo", onClick: () => void actions.visit.reopen(v.id).catch(() => undefined) },
+                  });
                 },
               },
               {
@@ -124,34 +137,75 @@ function useAlertActions(alert: Alert, snap: StaffSnapshot, openNoShow: () => vo
         list: [dismiss],
         note: alert.tableId ? `Clear ${tableLabel(snap, [alert.tableId])} or move the booking on the floor.` : undefined,
       };
-    case "waitlist_no_response":
+    case "waitlist_no_response": {
+      if (!w || !(w.status === "notified" || w.status === "waiting")) return { list: [dismiss] };
+      // W8: past twice the reply window the likely truth is "they walked away": offer that first.
+      const gone = walkedAway(snap, w, now);
+      const remove: ActionSpec = {
+        id: "remove",
+        label: gone ? "Remove · walked away" : "Remove",
+        variant: gone ? "filled" : "plain",
+        run: async () => {
+          await actions.waitlist.leave(w.id, "no_response");
+          toast({
+            title: `${w.name} removed from the waitlist.`,
+            tone: "info",
+            action: { label: "Undo", kind: "undo", onClick: () => void actions.waitlist.requeue(w.id).catch(() => undefined) },
+          });
+        },
+      };
+      const renotify: ActionSpec = {
+        id: "renotify",
+        label: "Notify again",
+        variant: gone ? "gray" : "filled",
+        run: async () => {
+          // notify is allowed from "waiting" only: requeue first, then notify (a fresh reply window).
+          if (w.status === "notified") await actions.waitlist.requeue(w.id);
+          await actions.waitlist.notify(w.id);
+          toast({ title: `${w.name} notified again.`, tone: "success" });
+        },
+      };
+      return { list: gone ? [remove, renotify] : [renotify, remove] };
+    }
+    case "guest_waiting": {
+      if (!r || r.status !== "arrived") return { list: [dismiss] };
+      const ready = readyTableFor(snap, r, now);
+      if (!ready) return { list: [dismiss], note: "Seat them from the floor when a table frees." };
       return {
-        list: w && (w.status === "notified" || w.status === "waiting")
+        list: [
+          {
+            id: "seat",
+            label: `Seat at ${ready.label}`,
+            variant: "filled",
+            run: async () => {
+              await actions.reservation.seat(r.id, { tableIds: ready.tableIds });
+              toast({
+                title: `${guestLast(snap, r.guestId) ?? "Party"} seated at ${ready.label}.`,
+                tone: "success",
+                action: { label: "Undo", kind: "undo", onClick: () => void actions.reservation.undo(r.id).catch(() => undefined) },
+              });
+            },
+          },
+          dismiss,
+        ],
+      };
+    }
+    case "heads_up":
+      return { list: [{ ...dismiss, id: "gotit", label: "Got it", variant: "gray" }] };
+    case "waitlist_fit":
+      return {
+        list: w && w.status === "waiting"
           ? [
               {
-                id: "renotify",
-                label: "Notify again",
+                id: "notify",
+                label: "Notify",
                 variant: "filled",
                 run: async () => {
-                  // notify is allowed from "waiting" only: requeue first, then notify (a fresh reply window).
-                  if (w.status === "notified") await actions.waitlist.requeue(w.id);
                   await actions.waitlist.notify(w.id);
-                  toast({ title: `${w.name} notified again (mock SMS).`, tone: "success" });
+                  toast({ title: `${w.name} told their table is ready.`, tone: "success" });
                 },
               },
-              {
-                id: "remove",
-                label: "Remove",
-                variant: "plain",
-                run: async () => {
-                  await actions.waitlist.leave(w.id, "no_response");
-                  toast({
-                    title: `${w.name} removed from the waitlist.`,
-                    tone: "info",
-                    action: { label: "Undo", onClick: () => void actions.waitlist.requeue(w.id).catch(() => undefined) },
-                  });
-                },
-              },
+              dismiss,
             ]
           : [dismiss],
       };
@@ -183,11 +237,14 @@ export function AlertCard({ alert, snap, now, variant = "card", headingLevel = "
   const [busy, setBusy] = useState<string | null>(null);
   const [noShowOpen, setNoShowOpen] = useState(false);
   const [chargeFee, setChargeFee] = useState(false);
+  // A6: only a manager or owner sees the charge option; hosts are told who can.
+  const { role } = useStaffRole();
+  const canChargeRole = role !== "host";
   const r = reservationById(snap, alert.reservationId);
   const v = visitById(snap, alert.visitId);
   const need = alert.kind === "over_turn" && v ? tableNeed({ ...snap, now }, v, Date.parse(now)) : undefined;
   const text = liveAlertText(alert, snap, now, need);
-  const { list, note } = useAlertActions(alert, snap, () => {
+  const { list, note } = useAlertActions(alert, snap, now, () => {
     setChargeFee(false);
     setNoShowOpen(true);
   });
@@ -212,13 +269,13 @@ export function AlertCard({ alert, snap, now, variant = "card", headingLevel = "
     if (!r) return;
     setBusy("noshow");
     try {
-      const res = await actions.reservation.noShow(r.id, { chargeFee });
+      const res = await actions.reservation.noShow(r.id, { chargeFee: canChargeRole && chargeFee });
       setNoShowOpen(false);
       toast({
         title: `${guestLast(snap, r.guestId) ?? "Party"} marked as a no-show.`,
-        description: chargeFee ? res.outcome?.message : "No fee charged.",
+        description: canChargeRole && chargeFee ? res.outcome?.message : "No fee charged.",
         tone: "info",
-        action: { label: "Undo", onClick: () => void actions.reservation.undo(r.id).catch(() => undefined) },
+        action: { label: "Undo", kind: "undo", onClick: () => void actions.reservation.undo(r.id).catch(() => undefined) },
       });
       void runTick({ fresh: true });
     } catch (e) {
@@ -241,16 +298,18 @@ export function AlertCard({ alert, snap, now, variant = "card", headingLevel = "
       destructive
       title={`Mark ${guestLast(snap, r.guestId) ?? "this party"} as a no-show?`}
       description={`Party of ${r.partySize} at ${formatTime(r.startsAt, snap.config.location.timeZone)}. Their table is freed. You can undo this.`}
-      confirmLabel={chargeFee && fee ? `Mark no-show · charge ${formatMoney(fee.amountCents)}` : "Mark no-show"}
+      confirmLabel={canChargeRole && chargeFee && fee ? `Mark no-show · charge ${formatMoney(fee.amountCents)}` : "Mark no-show"}
       cancelLabel="Not yet"
     >
-      {fee ? (
+      {fee && canChargeRole ? (
         <Checkbox
-          label={`Charge the mock ${fee.kind === "deposit" ? "deposit" : "no-show fee"} (${formatMoney(fee.amountCents)})`}
-          description="Off by default. Demo only: nothing is really charged."
+          label={`Charge the ${fee.kind === "deposit" ? "deposit" : "no-show fee"} (${formatMoney(fee.amountCents)})`}
+          description="Off by default."
           checked={chargeFee}
           onChange={(e) => setChargeFee(e.target.checked)}
         />
+      ) : fee ? (
+        <p className="text-subhead text-text-secondary">A manager can charge the fee later.</p>
       ) : (
         <p className="text-subhead text-text-secondary">No card on file, so there is no fee.</p>
       )}
@@ -262,7 +321,7 @@ export function AlertCard({ alert, snap, now, variant = "card", headingLevel = "
     // unless it is the only action.
     const main = list.find((a) => a.id !== "dismiss" && a.id !== "wait") ?? list[0] ?? null;
     return (
-      <article aria-label={`${meta.word}: ${text.title}`} className="flex min-h-11 items-center gap-2">
+      <article aria-label={`${meta.word}: ${text.title}`} className="flex min-h-11 items-center gap-2 py-0.5">
         <SeverityTile alert={alert} size={28} />
         <button
           type="button"
@@ -270,7 +329,7 @@ export function AlertCard({ alert, snap, now, variant = "card", headingLevel = "
           aria-label={`${text.title.replace(/\.$/, "")}. ${meta.word}, ${ALERT_KIND_LABEL[alert.kind]}. Show details`}
           className="flex min-h-11 min-w-0 flex-1 items-center rounded-[8px] text-left outline-none focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-focus-ring"
         >
-          <span className="truncate text-subhead font-semibold text-text-primary">{text.title}</span>
+          <span className="line-clamp-2 text-subhead font-semibold text-text-primary [overflow-wrap:anywhere]">{text.title}</span>
         </button>
         {active && main && (
           <Button

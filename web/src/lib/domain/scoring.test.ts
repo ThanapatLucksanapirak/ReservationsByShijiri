@@ -208,6 +208,27 @@ describe("findCandidates: walk-in mode", () => {
     addHold(state, { table: "P2", start: at("20:00"), end: at("23:00") });
     const p2 = findCandidates(cfg, state, walkIn(2)).find((c) => c.label === "P2")!;
     expect(p2).toMatchObject({ fitsFullTurn: true, freeUntil: at("20:00"), minutesAvailable: 140 });
+    // The reason names the hold, not a plain "Free until".
+    expect(p2.reasons).toContain("Free until 8:00 PM, then held");
+  });
+
+  it("a table whose hold starts inside the party's turn is never offered, not even as a short stay (H2)", () => {
+    const state = emptyState();
+    addHold(state, { table: "P2", start: at("19:00"), end: at("23:00") }); // 80 min away, turn is 2 h
+    addBooking(state, { tables: ["P1"], start: at("19:00"), minutes: 120 }); // same gap, but a booking
+    const loose = findCandidates(cfg, state, walkIn(2, true)).map((c) => c.label);
+    expect(loose).not.toContain("P2");
+    expect(loose).toContain("P1"); // a booking may still be squeezed in knowingly
+    expect(findCandidates(cfg, state, walkIn(2)).map((c) => c.label)).not.toContain("P2");
+  });
+
+  it("a late booking keeps its table: never a candidate until seated, released or no-show (H3)", () => {
+    const state = emptyState();
+    const late = addBooking(state, { tables: ["T4"], start: at("15:00"), minutes: 120, status: "confirmed" }); // ended 17:00
+    expect(findCandidates(cfg, state, walkIn(2, true)).map((c) => c.label)).not.toContain("T4");
+    late.status = "no_show";
+    state.reservationTables = state.reservationTables.filter((l) => l.reservationId !== late.id);
+    expect(findCandidates(cfg, state, walkIn(2, true)).map((c) => c.label)).toContain("T4");
   });
 
   it("flags the reservation's own tables as assigned and lists them first", () => {

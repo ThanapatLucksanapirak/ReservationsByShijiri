@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addBooking, addHold, addVisit, addWaiting, at, emptyState, makeConfig, onlyTables } from "@/lib/server/testkit";
-import { QUOTE_MAX_MIN, activeQueue, quoteWait } from "./waitlist";
+import { QUOTE_MAX_MIN, activeQueue, competingAhead, quoteWait } from "./waitlist";
 
 const NOW = at("17:40");
 const oneTable = makeConfig((c) => onlyTables(c, ["T1"]));
@@ -83,7 +83,24 @@ describe("quoteWait", () => {
     const state = emptyState();
     addWaiting(state, { party: 6, joinedAt: at("17:30") }); // takes the 6-top
     const q = quoteWait(cfg, state, { partySize: 2, now: NOW });
-    expect(q).toMatchObject({ partiesAhead: 1, canSeatNow: true });
+    // W3: the 6 can't use a 2-top, so it is not "ahead" of a party of 2.
+    expect(q).toMatchObject({ partiesAhead: 0, canSeatNow: true });
+    // ...but a party of 4 that could take the 6-top's place does count for a 6.
+    addWaiting(state, { party: 4, joinedAt: at("17:31") });
+    expect(quoteWait(cfg, state, { partySize: 6, now: NOW }).partiesAhead).toBe(2);
+    expect(quoteWait(cfg, state, { partySize: 2, now: NOW }).partiesAhead).toBe(0);
+  });
+
+  it("W3: counts only the parties that compete for this party's tables", () => {
+    const cfg = makeConfig((c) => onlyTables(c, ["T1", "T2", "T8"]));
+    const state = emptyState();
+    addWaiting(state, { party: 2, joinedAt: at("17:20") });
+    addWaiting(state, { party: 2, joinedAt: at("17:25") });
+    addWaiting(state, { party: 5, joinedAt: at("17:30") });
+    const big = quoteWait(cfg, state, { partySize: 5, now: NOW });
+    expect(big.partiesAhead).toBe(1);
+    expect(big.basis).toContain("1 party ahead for these tables");
+    expect(competingAhead(cfg, state.waitlist, 2).length).toBe(2);
   });
 
   it("two free tables and one party ahead: still seat now", () => {

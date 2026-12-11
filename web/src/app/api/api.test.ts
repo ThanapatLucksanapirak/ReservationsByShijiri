@@ -248,7 +248,8 @@ describe("staff API", () => {
 
   it("POST /api/demo/clock advance changes tableStates; GET reads the clock", async () => {
     const before = (await state()).body;
-    const t7 = (s: StaffSnapshot) => s.tableStates.find((t) => t.tableId === "tbl_t7")!.status;
+    // T6 is free until 8:00: open at 5:40 (2 h 20 m >= the 2 h shortest turn), not at 6:10.
+    const t7 = (s: StaffSnapshot) => s.tableStates.find((t) => t.tableId === "tbl_t6")!.status;
     expect(t7(before)).toBe("open");
     const moved = await json<{ clock: { now: string }; version: number }>(postClock(send("POST", "/api/demo/clock", { advanceMin: 30 })));
     expect(moved.status).toBe(200);

@@ -11,8 +11,11 @@ import {
   guestWaitView,
   leftCopy,
   minutesSince,
+  finishByMs,
   formatQuote,
+  isNearFit,
   quoteRangeText,
+  walkInDefaultName,
   shortLine,
   splitWaitlist,
   waitedInfo,
@@ -48,7 +51,10 @@ describe("elapsed and over-quote", () => {
 
   it("builds the waited line from the STORED quote", () => {
     const w = waitedInfo(entry(), t0);
-    expect(w).toEqual({ waitedMin: 20, overQuote: false, text: "waited 20 min · quoted 20–30" });
+    expect(w).toEqual({ waitedMin: 20, overQuote: false, text: "quoted 20–30 · ~10 min left" });
+    // W7: the host line says what is left, like the guest page.
+    expect(waitedInfo(entry({ joinedAt: at("17:28") }), t0).text).toBe("quoted 20–30 · ~8–18 left");
+    expect(waitedInfo(entry({ joinedAt: at("17:10") }), t0).text).toBe("waited 30 min · quoted 20–30");
   });
 
   it("flags over quote only past the high end", () => {
@@ -60,6 +66,7 @@ describe("elapsed and over-quote", () => {
   it("handles a zero quote and a single-value quote", () => {
     expect(waitedInfo(entry({ quotedMinLow: 0, quotedMinHigh: 0 }), t0).text).toBe("waited 20 min · quoted now");
     expect(waitedInfo(entry({ quotedMinLow: 15, quotedMinHigh: 15 }), t0).text).toBe("waited 20 min · quoted 15");
+    expect(waitedInfo(entry({ quotedMinLow: 25, quotedMinHigh: 25 }), t0).text).toBe("quoted 25 · ~5 min left");
     expect(quoteRangeText(20, 30)).toBe("20–30 min");
     expect(quoteRangeText(0, 0)).toBe("now");
   });
@@ -76,13 +83,15 @@ describe("elapsed and over-quote", () => {
     expect(formatQuote(30, 45, { capped: true }).capped).toBe(true);
     expect(formatQuote(120, 120).capped).toBe(true);
     expect(waitedInfo(entry({ quotedMinLow: 230, quotedMinHigh: 245 }), t0).text).toBe("waited 20 min · quoted 2 h+");
-    expect(waitedInfo(entry({ quotedMinLow: 70, quotedMinHigh: 85 }), t0).text).toBe("waited 20 min · quoted 1 h 10 min – 1 h 25 min");
+    expect(waitedInfo(entry({ quotedMinLow: 70, quotedMinHigh: 85 }), t0).text).toBe("quoted 1 h 10 min – 1 h 25 min · ~50–65 left");
   });
 
   it("grace countdown after notify", () => {
     expect(graceInfo(at("17:36"), t0, 10)).toMatchObject({ sinceMin: 4, leftMin: 6, expired: false, text: "4 of 10 min" });
     expect(graceInfo(at("17:30"), t0, 10)).toMatchObject({ expired: true, text: "Grace over" });
-    expect(graceInfo(at("17:27"), t0, 10)).toMatchObject({ expired: true, text: "Grace over · 3 min late" });
+    expect(graceInfo(at("17:27"), t0, 10)).toMatchObject({ expired: true, walkedAway: false, text: "Grace over · 3 min late" });
+    // W8: past twice the reply window the row offers "Remove · walked away".
+    expect(graceInfo(at("17:20"), t0, 10).walkedAway).toBe(true);
   });
 });
 
@@ -146,6 +155,26 @@ describe("walk-in result classification", () => {
 
   it("candidate key is the sorted table set", () => {
     expect(candidateKey({ tableIds: ["tbl_t6", "tbl_t5"] })).toBe("tbl_t5+tbl_t6");
+  });
+});
+
+describe("walk-in near fit (W2) and default name (H12)", () => {
+  it("a short table within nearFitMin of the full turn is a near fit; 0 turns it off", () => {
+    const t6 = cand({ fitsFullTurn: false, minutesAvailable: 139, freeUntil: at("20:00") });
+    expect(isNearFit(t6, 150, 15)).toBe(true); // 11 min short
+    expect(isNearFit(t6, 150, 10)).toBe(false);
+    expect(isNearFit(t6, 150, 0)).toBe(false);
+    expect(isNearFit(cand({ fitsFullTurn: false, minutesAvailable: 50 }), 150, 15)).toBe(false);
+    expect(isNearFit(cand({}), 150, 15)).toBe(false); // a full fit is not a "near" fit
+  });
+  it("finish by = next booking minus the buffer", () => {
+    const t6 = cand({ fitsFullTurn: false, minutesAvailable: 139, freeUntil: at("20:00") });
+    expect(finishByMs(t6, 0)).toBe(Date.parse(at("20:00")));
+    expect(finishByMs(t6, 15)).toBe(Date.parse(at("19:45")));
+    expect(finishByMs(cand({}), 0)).toBeNull();
+  });
+  it("names a walk-in by size and table", () => {
+    expect(walkInDefaultName(2, "T6")).toBe("Walk-in · 2 · T6");
   });
 });
 

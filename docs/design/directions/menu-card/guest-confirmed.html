@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your table at Shijiri Demo, Friday December 18</title>
+<meta name="theme-color" content="#F7F3EC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="menu-card.css">
+<style>
+  .after { margin-top: 24px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+  .acts { margin-top: 24px; display: grid; gap: 12px; }
+  .acts__links { display: flex; justify-content: center; gap: 24px; font-size: 15px; line-height: 44px; }
+  .g-main { padding-bottom: 48px; }
+</style>
+</head>
+<body class="guest">
+<div class="g-app">
+  <div class="demo">Demo&nbsp;·&nbsp;no real booking or payment</div>
+  <header class="g-head">
+    <span class="wordmark">Shijiri</span>
+  </header>
+
+  <main class="g-main">
+    <h1 class="g-title">Your table is set for Friday, Aiko.</h1>
+    <p class="g-lede">We emailed the details, and we text you on Thursday to reconfirm.</p>
+
+    <article class="keep" aria-label="Reservation card">
+      <div class="keep__top">
+        <span class="wordmark">Shijiri Demo</span>
+        <span class="keep__code num">SHJ-N9XD</span>
+      </div>
+
+      <p class="keep__date">Friday,<br>December 18</p>
+      <p class="keep__time num">8:45 pm <span>· 2 guests</span></p>
+
+      <svg class="sline" viewBox="0 0 294 52" style="margin-top: 20px" role="img" aria-label="Seated at 8:45 for about 3 hours, until 11:45.">
+        <text x="4" y="14">5 pm</text>
+        <text x="290" y="14" text-anchor="end">Midnight</text>
+        <line class="base" x1="4" y1="28.5" x2="290" y2="28.5"/>
+        <line class="span" x1="157.2" y1="28.5" x2="279.8" y2="28.5"/>
+        <circle class="pin" cx="157.2" cy="28.5" r="5"/>
+        <text class="t-span" x="218.5" y="48" text-anchor="middle">About 3 hours</text>
+      </svg>
+
+      <dl>
+        <div><dt>Name</dt><dd>Aiko Tanaka</dd></div>
+        <div><dt>Address</dt><dd>123 Example Street<br>Demo City<span class="sub"><a class="link" href="#">Directions</a></span></dd></div>
+        <div><dt>Card</dt><dd>Held, not charged</dd></div>
+        <div><dt>Notes</dt><dd>My sister doesn’t eat pork.</dd></div>
+      </dl>
+    </article>
+
+    <p class="after">Cancel by Thursday, December 17 at 8:45&nbsp;pm at no charge, or pass the reservation to a friend.</p>
+
+    <div class="acts">
+      <a class="btn btn--block" href="#">Add to calendar</a>
+      <div class="acts__links">
+        <a class="link" href="#">Change or cancel</a>
+        <a class="link" href="#">Pass to a friend</a>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

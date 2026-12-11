@@ -180,6 +180,11 @@ export interface CandidateQuery {
   busy?: BusyMap;
 }
 
+/** True when a hold on one of the tables starts exactly at `at`. */
+function holdStartsAt(busy: BusyMap, tableIds: readonly ID[], at: number): boolean {
+  return tableIds.some((id) => (busy.get(id) ?? []).some((b) => b.kind === "hold" && b.start === at));
+}
+
 function sameSet(a: readonly ID[], b: readonly ID[]): boolean {
   return a.length === b.length && a.every((x) => b.includes(x));
 }
@@ -222,6 +227,8 @@ export function findCandidates(cfg: LocationConfig, state: EngineState, q: Candi
       // Occupied at the start itself: never a candidate.
       if (conflict.start <= start) continue;
       if (!q.allowShort) continue;
+      // A hold is a promise to someone else: never offered as a short stay (H2).
+      if (conflict.kind === "hold") continue;
       fitsFullTurn = false;
       freeUntilMs = conflict.start;
     } else {
@@ -247,6 +254,8 @@ export function findCandidates(cfg: LocationConfig, state: EngineState, q: Candi
       reasons.push(`Only ${minutesAvailable} min: needed at ${formatTime(freeUntilMs as number, tz)}`);
     } else if (freeUntilMs === null) {
       reasons.push("Free for the rest of the day");
+    } else if (holdStartsAt(busy, unit.tableIds, freeUntilMs)) {
+      reasons.push(`Free until ${formatTime(freeUntilMs, tz)}, then held`);
     } else {
       reasons.push(`Free until ${formatTime(freeUntilMs, tz)}`);
     }

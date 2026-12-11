@@ -154,6 +154,10 @@ export const reservationActions = {
   async waiveFee(id: ID): Promise<Reservation> {
     return (await reservationPatch(id, { action: "waive_fee" })).reservation;
   },
+  /** S7: record "Kitchen told" in the reservation's history. */
+  async kitchenTold(id: ID): Promise<Reservation> {
+    return (await reservationPatch(id, { action: "kitchen_told" })).reservation;
+  },
 };
 
 export const walkInActions = {
@@ -170,6 +174,10 @@ export const visitActions = {
     visitPatch(id, { action: "move", tableIds, ...opts }),
   /** Push the expected end back by N minutes (from now when already over time). */
   extend: (id: ID, minutes: number): Promise<Visit> => visitPatch(id, { action: "extend", minutes }),
+  /** Undo a walk-in seat (the visit is removed). */
+  unseat: (id: ID): Promise<Visit> => visitPatch(id, { action: "unseat" }),
+  /** Undo "Clear table" within 15 minutes. */
+  reopen: (id: ID): Promise<Visit> => visitPatch(id, { action: "reopen" }),
 };
 
 export const waitlistActions = {

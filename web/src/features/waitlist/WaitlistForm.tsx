@@ -92,7 +92,7 @@ export function WaitlistForm({
         toast.success(`${saved.name} is on the list`, `Quoted ${quoteRangeText(saved.quotedMinLow, saved.quotedMinHigh)}.`);
         showMockHint(
           saved.phone
-            ? `Mock text to ${saved.name} with their live waitlist link.`
+            ? `Text to ${saved.name} with their live waitlist link.`
             : `${saved.name} has no phone: share the guest view link from their row.`,
         );
       } else {
@@ -202,7 +202,7 @@ export function WaitlistForm({
       />
       <Checkbox
         label="Text me when the table is ready"
-        description={hasPhone ? "Ask the guest first. Mock text only." : "Add a phone number to text them."}
+        description={hasPhone ? "Ask the guest first." : "Add a phone number to text them."}
         checked={consent && hasPhone}
         disabled={!hasPhone}
         onChange={(e) => setConsent(e.target.checked)}

@@ -7,9 +7,12 @@ export const dynamic = "force-dynamic";
 
 /**
  * PATCH /api/reservations/[id]
- * { action: confirm|arrive|seat|move|finish|no_show|cancel|undo|update|charge_fee|waive_fee,
+ * { action: confirm|arrive|seat|move|finish|no_show|cancel|undo|update|charge_fee|waive_fee|kitchen_told,
  *   tableIds?, chargeFee?, allowShort?, patch? }
  * -> { reservation, visit?, outcome? }
+ * update: patch { startsAt?, partySize?, ..., overridePacing?, withoutTable? }. A size / time no
+ * table fits answers 409 SLOT_TAKEN (reason no_table / party_too_large); the host may then send
+ * withoutTable: true to save it with no table and pick one at seating (X2).
  */
 export async function PATCH(req: Request, ctx: RouteContext<"id">) {
   return handle(async () => {

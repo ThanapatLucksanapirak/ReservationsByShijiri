@@ -2,8 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Banner, Button, Card, EmptyState, GroupedList, ListRow, MockBadge, Skeleton } from "@/components/ui";
-import { formatLocalDate, formatLocalTime, formatParty, useAvailability, usePublicLocations } from "@/lib/client";
+import { Banner, Button, Card, EmptyState, GroupedList, ListRow, Skeleton } from "@/components/ui";
+import { formatLocalDate, formatLocalTime, formatParty, useAvailability, useClockReady, useNow, usePublicLocations } from "@/lib/client";
 import { hasErrors } from "@/lib/domain/validation";
 import type { AvailabilityResult, PublicLocation } from "@/lib/domain/types";
 import { Confirmation } from "./Confirmation";
@@ -11,7 +11,7 @@ import { DetailsStep } from "./DetailsStep";
 import { EMPTY_DETAILS, validateDetails, type DetailsErrors, type DetailsForm } from "./details";
 import { ActionBar, LiveRegion, StepHeader } from "./parts";
 import { ReserveStep } from "./ReserveStep";
-import { formatTurn } from "./text";
+import { cancelWindowNote, formatTurn } from "./text";
 import {
   backLabel,
   bookHref,
@@ -226,7 +226,6 @@ export function BookFlow() {
   const locationAside = (
     <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-subhead text-text-secondary">
       <span className="font-semibold text-text-primary">{location.name}</span>
-      {location.isMock ? <MockBadge>Demo</MockBadge> : null}
       <Button
         variant="plain"
         size="sm"
@@ -346,7 +345,6 @@ function WhereStep({
               title={
                 <span className="flex flex-wrap items-center gap-2 font-semibold">
                   {l.name}
-                  {l.isMock ? <MockBadge>Demo</MockBadge> : null}
                 </span>
               }
               subtitle={l.address}
@@ -395,6 +393,17 @@ function WhenStep({
   const duration = avail?.slots[0]?.durationMin ?? avail?.alternatives[0]?.slots[0]?.durationMin;
   const callUs = value.party > location.maxOnlinePartySize || !!avail?.callUs;
   const selected = avail?.slots.find((s) => s.localTime === value.time && s.available);
+  const now = useNow();
+  const clockReady = useClockReady();
+  // G6: the cancellation terms sit beside the chosen time, before any typing.
+  const windowNote = selected
+    ? cancelWindowNote({
+        rule: avail?.paymentRule ?? null,
+        startsAt: selected.startsAt,
+        timeZone: location.timeZone,
+        nowMs: clockReady ? now.getTime() : null,
+      })
+    : null;
 
   const onAvailability = useCallback((r: AvailabilityResult | undefined) => setAvail(r), []);
   const onAutoDateSettled = useCallback(() => setAutoSettled(true), []);
@@ -435,6 +444,7 @@ function WhenStep({
                   {formatLocalDate(value.date)} · {selected.label}
                 </span>{" "}
                 · {formatParty(value.party)}
+                {windowNote ? <span className="block text-footnote">{windowNote}</span> : null}
               </>
             ) : (
               "Choose a time to continue"

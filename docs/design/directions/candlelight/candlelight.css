@@ -1,0 +1,152 @@
+/* Candlelight: shared tokens and components for the static comps.
+   Dark is the evening (dinner guests, host at service). Light is the day (lunch, admin).
+   Fonts: Bodoni Moda (display, 24px and up only) + Jost (UI). Both SIL OFL, Google Fonts. */
+
+@import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&family=Jost:wght@400;500&display=swap");
+
+:root {
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --font-ui: "Jost", "Futura", "Avenir Next", system-ui, sans-serif;
+
+  /* spacing, 4px base */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+
+  /* radii: 0 for the engraved surfaces (photo slot, card), 6 for controls */
+  --r-plane: 0;
+  --r-ctl: 6px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-guest: 320ms;
+  --t-host: 170ms;
+}
+
+/* ---------- Evening (default) ---------- */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14110D;
+  --surface: #1D1914;
+  --raised: #27221B;
+  --text: #EFE7D8;      /* 15.3:1 on bg */
+  --text-2: #B9AE9B;    /*  8.6:1 */
+  --text-3: #968A77;    /*  5.6:1 */
+  --rule: #352E25;
+  --rule-strong: #6F6452;
+  --brass: #C9A66B;     /* fill, selection, pin */
+  --brass-pressed: #B08E55;
+  --select: #C9A66B;    /* 1px selection outline */
+  --primary-bg: #C9A66B;
+  --primary-fg: #14110D; /* 8.2:1 on brass */
+  --late: #E8935A;
+  --over: #F2766B;
+  --allergy: #E59AB0;
+  --info: #9CC0D0;
+  --hatch: rgba(239, 231, 216, 0.10);
+}
+
+/* ---------- Day ---------- */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F3EEE5;
+  --surface: #FBF8F2;
+  --raised: #EAE3D6;
+  --text: #1B1712;      /* 15.4:1 */
+  --text-2: #5E5547;    /*  6.3:1 */
+  --text-3: #716656;    /*  4.9:1 */
+  --rule: #DDD4C5;
+  --rule-strong: #8A7F6D;
+  --brass: #7A5A22;     /* brass as text and line */
+  --brass-pressed: #5F4519;
+  --select: #7A5A22;
+  --primary-bg: #1B1712; /* ink button by day */
+  --primary-fg: #F3EEE5;
+  --late: #8E4A12;
+  --over: #A3241A;
+  --allergy: #8C2F5E;
+  --info: #2F5F73;
+  --hatch: rgba(27, 23, 18, 0.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 26px;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "kern" 1;
+}
+::selection { background: var(--brass); color: var(--primary-fg); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+p { margin: 0; }
+h1, h2, h3 { margin: 0; font-weight: 400; }
+
+.num { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
+.display { font-family: var(--font-display); font-weight: 400; font-optical-sizing: auto; }
+.t2 { color: var(--text-2); }
+.t3 { color: var(--text-3); }
+.brass-text { color: var(--brass); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Controls ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  height: 52px; padding: 0 var(--s5);
+  border-radius: var(--r-ctl);
+  font-size: 17px; font-weight: 500; letter-spacing: 0.01em;
+  transition: background-color var(--t-host) var(--ease-out), border-color var(--t-host) var(--ease-out);
+  white-space: nowrap; text-decoration: none;
+}
+.btn--primary { background: var(--primary-bg); color: var(--primary-fg); }
+.btn--primary:hover { background: var(--brass-pressed); }
+.btn--line { border: 1px solid var(--rule-strong); color: var(--text); }
+.btn--line:hover { border-color: var(--text-2); }
+.btn--block { width: 100%; }
+.link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+/* ---------- The service line ---------- */
+.sline { position: relative; height: 44px; }
+.sline__rule { position: absolute; left: 0; right: 0; top: 14px; height: 1px; background: var(--rule-strong); }
+.sline__seat {
+  position: absolute; top: 10px; width: 9px; height: 9px; margin-left: -4.5px;
+  border-radius: 50%; border: 1px solid var(--text-2); background: var(--bg);
+}
+.sline__pin {
+  position: absolute; top: 8px; width: 13px; height: 13px; margin-left: -6.5px;
+  border-radius: 50%; background: var(--brass);
+}
+.sline__span {
+  position: absolute; top: 14px; height: 1px; background: var(--brass);
+  transform-origin: left center;
+}
+.sline__tick { position: absolute; white-space: nowrap; top: 26px; font-size: 14px; line-height: 18px; color: var(--text-3); transform: translateX(-50%); }
+.sline__tick--end { transform: translateX(-100%); }
+.sline__tick--start { transform: none; }
+
+/* ---------- Host glyphs: filled 16px ---------- */
+.g { width: 16px; height: 16px; flex: none; fill: currentColor; display: inline-block; vertical-align: -3px; }
+.late { color: var(--late); }
+.over { color: var(--over); }
+.allergy { color: var(--allergy); }
+.info { color: var(--info); }
+
+/* ---------- Motion ---------- */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.fade-in { animation: fade-in 400ms var(--ease-out) both; }
+.page-in { animation: fade-in var(--t-guest) var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0ms !important; animation-delay: 0ms !important; transition-duration: 0ms !important; }
+}

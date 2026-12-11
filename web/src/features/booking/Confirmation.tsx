@@ -4,18 +4,20 @@ import Link from "next/link";
 import { useEffect, type RefObject } from "react";
 import { Banner, Button, EmptyState, Icon, Skeleton } from "@/components/ui";
 import { isApiError, usePublicReservation } from "@/lib/client";
+import { localDateOf } from "@/lib/domain/time";
 import { TelLink } from "./parts";
 import { AddToCalendar, ReservationCard } from "./ReservationCard";
-import { confirmationHeadline, dateTimeLong, freeCancelReminder } from "./text";
+import { confirmationDay, confirmationHeadline, dateTimeLong, freeCancelReminder } from "./text";
 
-/** Step 5: "You're all set, Aiko." then "Friday, December 11 at 7:00 PM". */
+/** Step 5: "Your table is set for Friday, Aiko." then "Friday, December 11 at 7:00 PM". */
 export function Confirmation({
   token,
   headingRef,
+  today = null,
 }: {
   token: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  /** Location "today" (kept for callers; the headline now carries the full date). */
+  /** Location "today": the headline says "tonight" / "tomorrow" / "Friday". */
   today?: string | null;
 }) {
   const { data: r, error, refresh } = usePublicReservation(token);
@@ -68,13 +70,15 @@ export function Confirmation({
   }
 
   const tz = r.location.timeZone;
+  // Only say something when it carries information (an occasion we know about).
   const line =
     r.occasion === "birthday"
-      ? "We look forward to celebrating with you."
+      ? "We've noted the birthday."
       : r.occasion === "anniversary"
-        ? "We look forward to marking the occasion with you."
-        : "We look forward to welcoming you.";
-  const reminder = freeCancelReminder(r.payment, r.freeCancelUntil, tz, r.canCancelFree);
+        ? "We've noted the anniversary."
+        : null;
+  const reminder = freeCancelReminder(r.payment, r.freeCancelUntil, tz, r.canCancelFree, r.createdAt);
+  const day = confirmationDay(localDateOf(r.startsAt, tz), today);
 
   return (
     <div className="flex flex-col gap-8">
@@ -83,13 +87,13 @@ export function Confirmation({
           <Icon name="check-circle" size={32} label="Confirmed" />
         </span>
         <h1 ref={headingRef} tabIndex={-1} className="text-title-1 font-brand text-text-primary outline-none">
-          {confirmationHeadline(r.guest.firstName)}{" "}
+          {confirmationHeadline(r.guest.firstName, day)}{" "}
           <span className="tabular mt-1 block text-title-3 font-normal text-text-secondary">
             {dateTimeLong(r.startsAt, tz)}
           </span>
         </h1>
         <div aria-hidden="true" className="mb-3 mt-4 h-px w-8 bg-brand-accent opacity-60" />
-        <p className="text-body text-text-secondary">{line}</p>
+        {line ? <p className="text-body text-text-secondary">{line}</p> : null}
       </div>
 
       <ReservationCard r={r} />

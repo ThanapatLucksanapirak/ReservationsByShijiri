@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host: Friday dinner, Shijiri Demo</title>
+<meta name="theme-color" content="#14110D">
+<link rel="stylesheet" href="candlelight.css">
+<style>
+  body { font-size: 16px; line-height: 22px; height: 100vh; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 64px 1fr; height: 100vh; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    display: flex; align-items: center; gap: var(--s5);
+    padding: 0 var(--s5); border-bottom: 1px solid var(--rule);
+  }
+  .brand { display: flex; align-items: center; gap: var(--s3); font-size: 15px; line-height: 20px; }
+  .brand b { font-weight: 500; letter-spacing: 0.02em; }
+  .loc { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); height: 44px; }
+  .loc svg { width: 10px; height: 10px; stroke: var(--text-2); fill: none; stroke-width: 1.5; }
+  .service { display: flex; align-items: baseline; gap: var(--s3); margin-left: var(--s3); }
+  .service h1 { font-size: 24px; line-height: 28px; }
+  .service .now { font-size: 18px; line-height: 22px; color: var(--text-2); }
+  .top .acts { margin-left: auto; display: flex; gap: var(--s2); }
+  .top .btn { height: 44px; font-size: 16px; padding: 0 var(--s4); }
+
+  .main { display: grid; grid-template-columns: 1fr 392px; min-height: 0; }
+
+  /* ---------- floor ---------- */
+  .floor { display: grid; grid-template-rows: 56px 1fr auto; min-height: 0; }
+  .floor__head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--s5); }
+  .seg { display: flex; gap: var(--s1); }
+  .seg button { height: 44px; padding: 0 var(--s3); border-radius: var(--r-ctl); border: 1px solid transparent; font-size: 16px; color: var(--text-2); }
+  .seg button[aria-pressed="true"] { border-color: var(--select); color: var(--text); }
+  .counts { font-size: 15px; color: var(--text-2); }
+  .counts b { font-weight: 500; color: var(--text); }
+
+  .room { position: relative; width: 732px; height: 572px; margin: var(--s2) var(--s5) 0; }
+  .area { position: absolute; border: 1px solid var(--rule); }
+  .area > span { position: absolute; left: 19px; top: 12px; font-size: 14px; line-height: 18px; color: var(--text-3); }
+  .door { position: absolute; bottom: -1px; height: 1px; background: var(--bg); }
+  .door-l { position: absolute; font-size: 14px; color: var(--text-3); }
+
+  .t {
+    position: absolute; border: 1px solid var(--text-2); border-radius: var(--r-ctl);
+    padding: 10px 12px; display: flex; flex-direction: column;
+    transition: background-color var(--t-host) var(--ease-out), border-color var(--t-host) var(--ease-out);
+  }
+  .t__hd { display: flex; justify-content: space-between; align-items: flex-start; }
+  .t__n { font-size: 18px; line-height: 20px; font-weight: 500; }
+  .t__cap { font-size: 14px; line-height: 18px; color: var(--text-3); }
+  .t__ft { margin-top: auto; }
+  .t__big { font-size: 22px; line-height: 24px; font-weight: 500; }
+  .t__big small { font-size: 14px; font-weight: 400; color: var(--text-2); margin-left: 4px; }
+  .t__st { display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; font-weight: 500; }
+  .t__ln { font-size: 14px; line-height: 18px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t--seated { background: var(--raised); border-color: var(--raised); }
+  .t--over { background: var(--raised); border-color: var(--over); }
+  .t--late { border-style: solid; border-color: var(--late); }
+  .t--held { border-style: dashed; border-color: var(--rule-strong);
+    background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 9px); }
+  .t--round { border-radius: 50%; align-items: center; text-align: center; justify-content: center; padding: 0; }
+  .t--round .t__ft { margin-top: 6px; display: flex; flex-direction: column; align-items: center; }
+  .t--round .t__st { justify-content: center; }
+
+  .arc { width: 26px; height: 26px; margin: -3px -4px 0 0; }
+  .arc circle { fill: none; stroke-width: 2.5; }
+  .arc .bg { stroke: var(--rule-strong); }
+  .arc .fg { stroke: var(--brass); stroke-linecap: butt; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  [data-theme="light"] .arc .fg { stroke: #9A7631; }
+  [data-theme="light"] .arc .bg { stroke: #D3C9B8; }
+  .t--over .arc .fg, [data-theme="light"] .t--over .arc .fg { stroke: var(--over); }
+
+  .night { padding: var(--s3) var(--s5) var(--s4); border-top: 1px solid var(--rule); margin-top: var(--s3); }
+  .night .sline { height: 52px; }
+  .now-line { position: absolute; top: -8px; height: 32px; width: 1px; background: var(--brass); }
+  .arr { position: absolute; top: 10px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--text-2); }
+  .arr-l { position: absolute; top: -10px; font-size: 14px; line-height: 18px; color: var(--text-2); transform: translateX(-50%); }
+  .now-l { position: absolute; top: 28px; font-size: 14px; line-height: 18px; color: var(--brass); transform: translateX(-50%); font-weight: 500; }
+
+  /* ---------- rail ---------- */
+  .rail { background: var(--surface); border-left: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; }
+  .rail h2 { font-size: 16px; line-height: 22px; font-weight: 500; display: flex; justify-content: space-between; }
+  .rail h2 span { color: var(--text-3); font-weight: 400; }
+  .needs { padding: var(--s4) var(--s5) var(--s4); border-bottom: 1px solid var(--rule); }
+  .alert { margin-top: var(--s3); padding: var(--s3) var(--s4) var(--s4); background: var(--raised); border-radius: var(--r-ctl); }
+  .alert__t { display: flex; gap: var(--s2); align-items: flex-start; font-weight: 500; font-size: 16px; line-height: 22px; }
+  .alert__t .g { margin-top: 3px; }
+  .alert p { margin: var(--s1) 0 0 24px; font-size: 15px; line-height: 21px; color: var(--text-2); }
+  .alert .row { display: flex; gap: var(--s2); margin: var(--s3) 0 0 24px; }
+  .alert .btn { height: 44px; font-size: 15px; padding: 0 var(--s3); }
+
+  .tabs { display: flex; gap: var(--s1); padding: var(--s3) var(--s4) var(--s1); }
+  .tabs button { height: 44px; padding: 0 var(--s3); border-radius: var(--r-ctl); border: 1px solid transparent; font-size: 16px; color: var(--text-2); }
+  .tabs button b { font-weight: 500; margin-left: 4px; color: var(--text-3); }
+  .tabs button[aria-pressed="true"] { border-color: var(--select); color: var(--text); }
+  .tabs button[aria-pressed="true"] b { color: var(--text-2); }
+
+  .list { list-style: none; margin: 0; padding: 0 var(--s5); overflow: hidden; }
+  .r { display: grid; grid-template-columns: 52px 1fr auto; gap: var(--s3); padding: 10px 0; border-top: 1px solid var(--rule); align-items: start; }
+  .r:first-child { border-top: 0; }
+  .r__time { font-size: 18px; line-height: 22px; font-weight: 500; }
+  .r__name { font-size: 16px; line-height: 22px; font-weight: 500; }
+  .r__name span { font-weight: 400; color: var(--text-2); }
+  .r__tags { display: flex; flex-wrap: wrap; gap: 2px var(--s3); margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  .r__tags span { display: inline-flex; align-items: center; gap: 5px; }
+  .r__tags .g { vertical-align: 0; width: 14px; height: 14px; }
+  .r .btn { height: 44px; min-width: 64px; font-size: 15px; padding: 0 var(--s3); }
+</style>
+</head>
+<body>
+<!-- filled 16px glyphs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <mask id="m-clock"><rect width="16" height="16" fill="#fff"/><path d="M8 4v4.4l2.8 1.8" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round"/></mask>
+    <mask id="m-warn"><rect width="16" height="16" fill="#fff"/><path d="M8 6v3.6" stroke="#000" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12" r="1" fill="#000"/></mask>
+  </defs>
+  <symbol id="g-late" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" mask="url(#m-clock)"/></symbol>
+  <symbol id="g-over" viewBox="0 0 16 16"><path d="M8 1.2 15.2 14.3H.8z" mask="url(#m-warn)"/></symbol>
+  <symbol id="g-allergy" viewBox="0 0 16 16"><path d="M8 1.2S3 6.8 3 10.2a5 5 0 0 0 10 0C13 6.8 8 1.2 8 1.2z"/></symbol>
+  <symbol id="g-vip" viewBox="0 0 16 16"><path d="M8 1.5 14.5 8 8 14.5 1.5 8z"/></symbol>
+  <symbol id="g-notified" viewBox="0 0 16 16"><path d="M1.5 2.5h13v9H7l-3.5 3v-3h-2z"/></symbol>
+  <symbol id="g-partial" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z"/></symbol>
+  <symbol id="g-booked" viewBox="0 0 16 16"><path d="M3.5 1.5h9v13L8 11.2 3.5 14.5z"/></symbol>
+  <symbol id="g-open" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="g-held" viewBox="0 0 16 16"><path d="M3 7V5a5 5 0 0 1 10 0v2h1v8H2V7zm2.2 0h5.6V5a2.8 2.8 0 0 0-5.6 0z"/></symbol>
+  <symbol id="g-occasion" viewBox="0 0 16 16"><path d="M8 .8l1.9 5.3L15.2 8l-5.3 1.9L8 15.2 6.1 9.9.8 8l5.3-1.9z"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <b>Shijiri</b>
+      <button class="loc">Shijiri Demo <svg viewBox="0 0 10 10"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg></button>
+    </div>
+    <div class="service">
+      <h1 class="display">Friday dinner</h1>
+      <span class="now num">7:10 pm</span>
+    </div>
+    <div class="acts">
+      <button class="btn btn--line">Menu</button>
+      <button class="btn btn--line">New reservation</button>
+      <button class="btn btn--primary">Walk-in</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <section class="floor" aria-label="Floor">
+      <div class="floor__head">
+        <div class="seg" role="group" aria-label="View">
+          <button aria-pressed="true">Floor</button>
+          <button aria-pressed="false">Timeline</button>
+        </div>
+        <p class="counts num"><b>16</b> guests seated · <b>15</b> due · <b>3</b> parties waiting</p>
+      </div>
+
+      <div class="room">
+        <div class="area" style="left:0;top:0;width:556px;height:572px"><span>Dining room</span>
+          <i class="door" style="left:24px;width:96px"></i>
+        </div>
+        <span class="door-l" style="left:28px;top:542px">Entrance</span>
+        <div class="area" style="left:576px;top:0;width:156px;height:380px"><span>Patio</span></div>
+
+        <!-- T1: late -->
+        <div class="t t--late" style="left:20px;top:44px;width:120px;height:124px">
+          <div class="t__hd"><span class="t__n">T1</span><svg class="g late" aria-hidden="true"><use href="#g-late"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num late">10<small class="late">min late</small></div>
+            <div class="t__ln num">Brown · 7:00</div>
+          </div>
+        </div>
+        <!-- T2: over turn, dessert -->
+        <div class="t t--over" style="left:148px;top:44px;width:120px;height:124px">
+          <div class="t__hd"><span class="t__n">T2</span>
+            <svg class="arc" viewBox="0 0 26 26"><circle class="bg" cx="13" cy="13" r="10"/><circle class="fg" cx="13" cy="13" r="10" stroke-dasharray="62.8 62.8"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num over">10<small class="over">min over</small></div>
+            <div class="t__ln">Kim · dessert</div>
+          </div>
+        </div>
+        <!-- T3: seated -->
+        <div class="t t--seated" style="left:292px;top:44px;width:120px;height:124px">
+          <div class="t__hd"><span class="t__n">T3</span>
+            <svg class="arc" viewBox="0 0 26 26"><circle class="bg" cx="13" cy="13" r="10"/><circle class="fg" cx="13" cy="13" r="10" stroke-dasharray="41.9 62.8"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num">40<small>min left</small></div>
+            <div class="t__ln">Nguyen · 2</div>
+          </div>
+        </div>
+        <!-- T4: late, grace over -->
+        <div class="t t--late" style="left:416px;top:44px;width:120px;height:124px">
+          <div class="t__hd"><span class="t__n">T4</span><svg class="g late" aria-hidden="true"><use href="#g-late"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num late">25<small class="late">min late</small></div>
+            <div class="t__ln num">Clark · 6:45</div>
+          </div>
+        </div>
+        <!-- T5: seated -->
+        <div class="t t--seated" style="left:20px;top:208px;width:160px;height:132px">
+          <div class="t__hd"><span class="t__n">T5</span>
+            <svg class="arc" viewBox="0 0 26 26"><circle class="bg" cx="13" cy="13" r="10"/><circle class="fg" cx="13" cy="13" r="10" stroke-dasharray="48 62.8"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num">35<small>min left</small></div>
+            <div class="t__ln num">Rossi · 4 · next 8:00</div>
+          </div>
+        </div>
+        <!-- T6: booked soon, not open -->
+        <div class="t" style="left:188px;top:208px;width:160px;height:132px">
+          <div class="t__hd"><span class="t__n">T6</span><svg class="g t2" aria-hidden="true"><use href="#g-booked"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num">8:00<small>booked</small></div>
+            <div class="t__ln num">Reyes · 5 · with T5</div>
+          </div>
+        </div>
+        <!-- T7: seated, allergy -->
+        <div class="t t--seated" style="left:356px;top:208px;width:160px;height:132px">
+          <div class="t__hd"><span class="t__n">T7</span>
+            <svg class="arc" viewBox="0 0 26 26"><circle class="bg" cx="13" cy="13" r="10"/><circle class="fg" cx="13" cy="13" r="10" stroke-dasharray="12.6 62.8"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num">2 h<small>left</small></div>
+            <div class="t__ln"><span class="allergy" style="display:inline-flex;gap:5px;align-items:center"><svg class="g" style="width:14px;height:14px;vertical-align:0"><use href="#g-allergy"/></svg>Shellfish</span> · Lopez</div>
+          </div>
+        </div>
+        <!-- T8: partially seated -->
+        <div class="t t--seated" style="left:276px;top:384px;width:240px;height:140px">
+          <div class="t__hd"><span class="t__n">T8</span>
+            <svg class="arc" viewBox="0 0 26 26"><circle class="bg" cx="13" cy="13" r="10"/><circle class="fg" cx="13" cy="13" r="10" stroke-dasharray="1.8 62.8"/></svg></div>
+          <div class="t__ft">
+            <div class="t__big num">2 h 55<small>left</small></div>
+            <div class="t__st" style="font-weight:400;font-size:14px;color:var(--text-2);margin-top:2px"><svg class="g" style="color:var(--text)"><use href="#g-partial"/></svg><span class="num">4 of 6 here · Patel · birthday</span></div>
+          </div>
+        </div>
+
+        <!-- Patio -->
+        <div class="t t--round" style="left:592px;top:44px;width:124px;height:124px;border-color:var(--info)">
+          <span class="t__n">P1</span>
+          <div class="t__ft">
+            <div class="t__st info"><svg class="g"><use href="#g-notified"/></svg>Notified</div>
+            <div class="t__ln num">Quinn · 2</div>
+          </div>
+        </div>
+        <div class="t t--round t--held" style="left:592px;top:224px;width:124px;height:124px">
+          <span class="t__n">P2</span>
+          <div class="t__ft">
+            <div class="t__st t2"><svg class="g"><use href="#g-held"/></svg><span class="num">Held 8:00</span></div>
+            <div class="t__ln">Owner’s guests</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="night" aria-label="Tonight, 5 pm to 11 pm">
+        <div class="sline">
+          <div class="sline__rule"></div>
+          <span class="arr" style="left:41.67%"></span><span class="arr-l num" style="left:41.67%">2</span>
+          <span class="arr" style="left:50%"></span><span class="arr-l num" style="left:50%">5</span>
+          <span class="arr" style="left:58.33%"></span><span class="arr-l num" style="left:58.33%">2</span>
+          <span class="now-line" style="left:36.11%"></span>
+          <span class="now-l num" style="left:36.11%">7:10</span>
+          <span class="sline__tick sline__tick--start num" style="left:0">5 pm</span>
+          <span class="sline__tick num" style="left:16.67%">6</span>
+          <span class="sline__tick num" style="left:50%">8</span>
+          <span class="sline__tick num" style="left:66.67%">9</span>
+          <span class="sline__tick num" style="left:83.33%">10</span>
+          <span class="sline__tick sline__tick--end num" style="left:100%">11 pm</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="rail" aria-label="Service">
+      <section class="needs" aria-label="Needs you">
+        <h2>Needs you <span class="num">2</span></h2>
+        <div class="alert">
+          <div class="alert__t late"><svg class="g"><use href="#g-late"/></svg><span style="color:var(--text)" class="num">Clark · 2 · 25 min late</span></div>
+          <p class="num">T4 was held 20 min, until 7:05. Harper, 2, has waited 40 min and fits T4.</p>
+          <div class="row"><button class="btn btn--line">Seat Harper at T4</button><button class="btn btn--line">Mark no-show</button></div>
+        </div>
+        <div class="alert">
+          <div class="alert__t"><svg class="g"><use href="#g-vip"/></svg><span class="num">Martin (VIP) arrives in 20 min · T2 is still on dessert.</span></div>
+          <p class="num">Kim’s party is 10 min over.</p>
+          <div class="row"><button class="btn btn--line">Choose another table</button></div>
+        </div>
+      </section>
+
+      <div class="tabs" role="group" aria-label="Lists">
+        <button aria-pressed="true">Arriving<b class="num">6</b></button>
+        <button aria-pressed="false">Waiting<b class="num">3</b></button>
+        <button aria-pressed="false">Seated<b class="num">5</b></button>
+      </div>
+      <ul class="list">
+        <li class="r">
+          <span class="r__time num late">6:45</span>
+          <div><div class="r__name">Clark <span class="num">· 2 · T4</span></div>
+            <div class="r__tags"><span class="late"><svg class="g"><use href="#g-late"/></svg>25 min late</span><span>In Needs you</span></div></div>
+          <span></span>
+        </li>
+        <li class="r">
+          <span class="r__time num">7:00</span>
+          <div><div class="r__name">Patel <span class="num">· 2 more · T8</span></div>
+            <div class="r__tags"><span><svg class="g"><use href="#g-partial"/></svg>4 of 6 here</span><span><svg class="g"><use href="#g-occasion"/></svg>Birthday</span></div></div>
+          <button class="btn btn--line">Seat 2</button>
+        </li>
+        <li class="r">
+          <span class="r__time num">7:00</span>
+          <div><div class="r__name">Brown <span class="num">· 2 · T1</span></div>
+            <div class="r__tags"><span class="late"><svg class="g"><use href="#g-late"/></svg>10 min late</span><span>Regular</span></div></div>
+          <button class="btn btn--line">Seat</button>
+        </li>
+        <li class="r">
+          <span class="r__time num">7:30</span>
+          <div><div class="r__name">Martin <span class="num">· 2 · T2</span></div>
+            <div class="r__tags"><span><svg class="g"><use href="#g-vip"/></svg>VIP</span><span><svg class="g"><use href="#g-occasion"/></svg>Anniversary</span></div></div>
+          <span></span>
+        </li>
+        <li class="r">
+          <span class="r__time num">8:00</span>
+          <div><div class="r__name">Reyes <span class="num">· 5 · T5 + T6</span></div>
+            <div class="r__tags"><span>Regular</span></div></div>
+          <span></span>
+        </li>
+        <li class="r">
+          <span class="r__time num">8:30</span>
+          <div><div class="r__name">Walker <span class="num">· 2 · T3</span></div></div>
+          <span></span>
+        </li>
+      </ul>
+    </aside>
+  </div>
+</div>
+<script>
+  const th = new URLSearchParams(location.search).get("theme");
+  if (th) document.documentElement.dataset.theme = th;
+</script>
+</body>
+</html>

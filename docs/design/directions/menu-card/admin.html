@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor and tables: Shijiri Demo settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="menu-card.css">
+<style>
+  .admin { display: grid; grid-template-columns: 248px 1fr; min-height: calc(100vh - 24px); }
+
+  .side { border-right: 1px solid var(--rule); padding: 28px 16px 24px; display: flex; flex-direction: column; }
+  .side .wordmark { padding: 0 12px; }
+  .locsw { margin-top: 24px; padding: 10px 12px; border: 1px solid var(--rule-strong); border-radius: var(--r); display: grid; grid-template-columns: 1fr auto; align-items: center; background: none; text-align: left; }
+  .locsw b { color: var(--ink); font-weight: 500; font-size: 15px; line-height: 20px; display: block; }
+  .locsw span { font-size: 13px; line-height: 18px; color: var(--ink-3); }
+  .nav { margin-top: 24px; display: grid; gap: 2px; }
+  .nav a { display: block; padding: 0 12px; height: 38px; line-height: 38px; font-size: 15px; color: var(--ink-2); text-decoration: none; border-radius: var(--r); }
+  .nav a:hover { color: var(--ink); }
+  .nav a[aria-current] { color: var(--ink); font-weight: 500; background: var(--seat-fill); }
+  .nav__label + .nav { margin-top: 0; }
+  .nav__label { padding: 0 12px; margin-top: 28px; margin-bottom: 4px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+  .side__foot { margin-top: auto; padding: 16px 12px 0; border-top: 1px solid var(--rule); font-size: 13px; line-height: 18px; color: var(--ink-3); }
+
+  .main { padding: 36px 48px 48px; min-width: 0; }
+  .phead { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  .phead h1 { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 34px; letter-spacing: -.005em; }
+  .phead p { margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+  .tools { display: flex; align-items: center; gap: 8px; }
+  .tools .label { font-size: 13px; color: var(--ink-3); font-weight: 400; margin-right: 4px; }
+  .tools .vr { width: 1px; height: 24px; background: var(--rule); margin: 0 8px; }
+
+  .work { margin-top: 24px; display: grid; grid-template-columns: 1fr 292px; gap: 32px; align-items: start; }
+
+  .canvas {
+    position: relative; height: 508px;
+    background-color: var(--sheet);
+    background-image: radial-gradient(circle, var(--rule) 1px, transparent 1.2px);
+    background-size: 24px 24px; background-position: 12px 12px;
+    border: 1px solid var(--rule); border-radius: var(--r);
+  }
+  .canvas__in { position: absolute; left: 20px; top: 20px; width: 724px; height: 464px; }
+  .area { position: absolute; top: 0; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ink-3); background: var(--sheet); padding-right: 6px; }
+  .divider { position: absolute; left: 564px; top: 0; bottom: 8px; width: 1px; background: var(--rule-strong); opacity: .5; }
+  .t { position: absolute; display: grid; place-content: center; text-align: center; gap: 2px; border: 1px solid var(--rule-strong); border-radius: var(--r); background: var(--sheet); }
+  .t--round { border-radius: 50%; }
+  .t b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  .t span { font-size: 13px; line-height: 16px; color: var(--ink-3); }
+  .t.is-sel { border: 2px solid var(--ink); }
+  .h { position: absolute; width: 9px; height: 9px; background: var(--sheet); border: 1.5px solid var(--ink); }
+  .combo { position: absolute; height: 0; border-top: 1px dashed var(--ink-3); }
+  .canvas__hint { margin-top: 10px; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+
+  .insp { border-left: 1px solid var(--rule); padding-left: 32px; display: grid; gap: 20px; }
+  .insp h2 { font-size: 20px; line-height: 24px; font-weight: 600; }
+  .insp h2 + p { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .op .input { height: 40px; font-size: 15px; }
+  .op .field label, .op .label { font-size: 13px; line-height: 18px; }
+  .select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--rule-strong); border-radius: var(--r); }
+  .seg label { height: 38px; display: grid; place-items: center; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+  .seg label + label { border-left: 1px solid var(--rule-strong); }
+  .seg input { position: absolute; opacity: 0; }
+  .seg label:has(input:checked) { color: var(--ink); font-weight: 500; background: var(--seat-fill); }
+  .op .check { font-size: 15px; }
+  .combos { border-top: 1px solid var(--rule); }
+  .combos li { display: flex; justify-content: space-between; align-items: center; height: 40px; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .combos li span { color: var(--ink-2); font-size: 13px; }
+  .insp__acts { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; }
+  .danger { color: var(--over); font-size: 14px; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+  .list { margin-top: 40px; }
+  .list h2 { font-size: 15px; line-height: 20px; font-weight: 500; margin-bottom: 12px; }
+  table.tl { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 20px; }
+  .tl th { text-align: left; font-weight: 400; font-size: 13px; color: var(--ink-3); padding: 8px 16px 8px 0; border-bottom: 1px solid var(--rule); }
+  .tl td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--rule); }
+  .tl td:first-child { font-weight: 600; width: 80px; }
+  .tl tr.is-sel td { background: var(--seat-fill); }
+  .tl tr.is-sel td:first-child { padding-left: 8px; }
+</style>
+</head>
+<body class="op">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+</svg>
+<div class="demo"><b>Demo</b>&nbsp;·&nbsp;mock data, nothing is saved</div>
+
+<div class="admin">
+  <aside class="side">
+    <span class="wordmark">Shijiri</span>
+    <button class="locsw" type="button">
+      <span><b>Shijiri Demo</b><span>Demo City · New York time</span></span>
+      <svg class="i"><use href="#i-down"/></svg>
+    </button>
+
+    <p class="nav__label">Location</p>
+    <nav class="nav" aria-label="Location settings">
+      <a href="#">Details</a>
+      <a href="#">Hours and seatings</a>
+      <a href="#">Turn times</a>
+      <a href="#">Booking rules</a>
+      <a href="#">Card holds and fees</a>
+      <a href="#" aria-current="page">Floor and tables</a>
+    </nav>
+
+    <p class="nav__label">Group</p>
+    <nav class="nav" aria-label="Group">
+      <a href="#">Locations</a>
+      <a href="#">Staff</a>
+      <a href="host-floor.html">Host stand</a>
+      <a href="guest-when.html">Guest booking page</a>
+    </nav>
+
+    <p class="side__foot num">Demo clock · Friday, 7:07 pm</p>
+  </aside>
+
+  <main class="main">
+    <div class="phead">
+      <div>
+        <h1>Floor and tables</h1>
+        <p class="num">10 tables, 30 seats, 6 combinations. The host stand draws this plan as you see it.</p>
+      </div>
+      <div class="tools">
+        <span class="label">Add</span>
+        <button class="btn btn--sm">2-top</button>
+        <button class="btn btn--sm">4-top</button>
+        <button class="btn btn--sm">6-top</button>
+        <button class="btn btn--sm">Round</button>
+        <span class="vr"></span>
+        <button class="btn btn--sm">Combine tables</button>
+      </div>
+    </div>
+
+    <div class="work">
+      <div>
+        <div class="canvas" role="application" aria-label="Floor plan editor">
+          <div class="canvas__in">
+            <span class="area" style="left: 0">Dining room</span>
+            <span class="area" style="left: 596px">Patio</span>
+            <span class="divider"></span>
+
+            <div class="t" style="left: 0; top: 28px; width: 120px; height: 124px"><b>T1</b><span class="num">1–2</span></div>
+            <div class="t" style="left: 136px; top: 28px; width: 120px; height: 124px"><b>T2</b><span class="num">1–2</span></div>
+            <div class="t" style="left: 272px; top: 28px; width: 120px; height: 124px"><b>T3</b><span class="num">1–2</span></div>
+            <div class="t" style="left: 408px; top: 28px; width: 120px; height: 124px"><b>T4</b><span class="num">1–2</span></div>
+            <div class="t" style="left: 0; top: 180px; width: 168px; height: 124px"><b>T5</b><span class="num">2–4</span></div>
+            <div class="t" style="left: 180px; top: 180px; width: 168px; height: 124px"><b>T6</b><span class="num">2–4</span></div>
+            <div class="t" style="left: 360px; top: 180px; width: 168px; height: 124px"><b>T7</b><span class="num">2–4</span></div>
+
+            <div class="t is-sel" style="left: 276px; top: 332px; width: 252px; height: 124px" tabindex="0" aria-label="T8, 4 to 6 seats, selected"><b>T8</b><span class="num">4–6</span></div>
+            <span class="h" style="left: 271px; top: 327px"></span>
+            <span class="h" style="left: 523px; top: 327px"></span>
+            <span class="h" style="left: 271px; top: 451px"></span>
+            <span class="h" style="left: 523px; top: 451px"></span>
+
+            <div class="t t--round" style="left: 596px; top: 28px; width: 124px; height: 124px"><b>P1</b><span class="num">1–2</span></div>
+            <div class="t t--round" style="left: 596px; top: 180px; width: 124px; height: 124px"><b>P2</b><span class="num">1–2</span></div>
+          </div>
+        </div>
+        <p class="canvas__hint">Drag a table to move it, or a corner to resize. With the keyboard, arrow keys move a table 8 px and Shift moves it 40.</p>
+      </div>
+
+      <form class="insp" aria-labelledby="insp-h">
+        <div>
+          <h2 id="insp-h">T8</h2>
+          <p>Dining room · rectangle · 4–6 seats</p>
+        </div>
+        <div class="field"><label for="nm">Name</label><input class="input" id="nm" value="T8"></div>
+        <div class="two">
+          <div class="field"><label for="mn">Fewest guests</label><input class="input num" id="mn" value="4" inputmode="numeric"></div>
+          <div class="field"><label for="mx">Most guests</label><input class="input num" id="mx" value="6" inputmode="numeric"></div>
+        </div>
+        <div class="field">
+          <label for="ar">Area</label>
+          <select class="input select" id="ar"><option>Dining room</option><option>Patio</option></select>
+        </div>
+        <div class="field">
+          <span class="label" id="sh-l">Shape</span>
+          <div class="seg" role="radiogroup" aria-labelledby="sh-l">
+            <label><input type="radio" name="sh">Square</label>
+            <label><input type="radio" name="sh" checked>Rectangle</label>
+            <label><input type="radio" name="sh">Round</label>
+          </div>
+        </div>
+        <label class="check">
+          <input type="checkbox" checked>
+          <span>Guests can book it online<br><span class="hint">Turn off to keep it for walk-ins and the owner’s guests.</span></span>
+        </label>
+        <div class="field">
+          <span class="label">Combines with</span>
+          <ul class="combos">
+            <li>T7 + T8 <span class="num">6–10 guests</span></li>
+          </ul>
+        </div>
+        <div class="insp__acts">
+          <button class="btn btn--primary" type="button">Save T8</button>
+          <button class="danger" type="button">Remove table</button>
+        </div>
+      </form>
+    </div>
+
+    <section class="list" aria-labelledby="list-h">
+      <h2 id="list-h">All tables</h2>
+      <table class="tl num">
+        <thead><tr><th>Table</th><th>Guests</th><th>Area</th><th>Shape</th><th>Online</th><th>Combines with</th></tr></thead>
+        <tbody>
+          <tr><td>T1</td><td>1–2</td><td>Dining room</td><td>Square</td><td>Yes</td><td>T2</td></tr>
+          <tr><td>T2</td><td>1–2</td><td>Dining room</td><td>Square</td><td>Yes</td><td>T1</td></tr>
+          <tr><td>T3</td><td>1–2</td><td>Dining room</td><td>Square</td><td>Yes</td><td>T4</td></tr>
+          <tr><td>T4</td><td>1–2</td><td>Dining room</td><td>Square</td><td>Yes</td><td>T3</td></tr>
+          <tr><td>T5</td><td>2–4</td><td>Dining room</td><td>Rectangle</td><td>Yes</td><td>T6</td></tr>
+          <tr><td>T6</td><td>2–4</td><td>Dining room</td><td>Rectangle</td><td>Yes</td><td>T5, T7</td></tr>
+          <tr><td>T7</td><td>2–4</td><td>Dining room</td><td>Rectangle</td><td>Yes</td><td>T6, T8</td></tr>
+          <tr class="is-sel"><td>T8</td><td>4–6</td><td>Dining room</td><td>Rectangle</td><td>Yes</td><td>T7</td></tr>
+          <tr><td>P1</td><td>1–2</td><td>Patio</td><td>Round</td><td>Yes</td><td>P2</td></tr>
+          <tr><td>P2</td><td>1–2</td><td>Patio</td><td>Round</td><td>Held from 8:00</td><td>P1</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -80,7 +80,7 @@ export function LocationSwitcher({
             {locations.map((location) => (
               <option key={location.id} value={location.id}>
                 {location.name}
-                {location.isMock ? " (mock)" : ""}
+                
               </option>
             ))}
           </select>

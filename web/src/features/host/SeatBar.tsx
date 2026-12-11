@@ -16,6 +16,10 @@ export interface SeatBarProps {
   /** Other predefined entries for the tapped table, or the best suggestion when the pick is blocked. */
   alternatives: TableCandidate[];
   error: string | null;
+  /** S7: "Shellfish allergy" for the party being seated, shown at seat time. */
+  allergy?: string | null;
+  /** The kitchen has already been told (recorded from the detail). */
+  kitchenTold?: boolean;
   onPick: (tableIds: ID[]) => void;
   onCancel: () => void;
   onConfirm: () => void;
@@ -34,6 +38,8 @@ export function SeatBar({
   pending,
   alternatives,
   error,
+  allergy = null,
+  kitchenTold = false,
   onPick,
   onCancel,
   onConfirm,
@@ -50,6 +56,12 @@ export function SeatBar({
     >
       <div className="min-w-0 flex-1">
         <p className="tabular truncate text-headline">{title}</p>
+        {allergy ? (
+          <p className="flex items-center gap-1 truncate text-footnote font-semibold text-alert-allergy-text" data-seat-allergy="">
+            <Icon name="leaf" size={13} strokeWidth={2.2} />
+            <span className="truncate">{allergy} · {kitchenTold ? "kitchen told" : "tell the kitchen"}</span>
+          </p>
+        ) : null}
         <p
           className={cn(
             "line-clamp-2 text-footnote",
@@ -64,7 +76,8 @@ export function SeatBar({
             <>
               {tone === "tight" && !error && <Icon name="alert" size={13} strokeWidth={2.2} className="mr-1 inline align-[-2px]" />}
               {withStop(error ?? state?.reason ?? "")}
-              {!error && " Or tap any table."}
+              {/* S5: say "tap" once; the no-fit line already tells the host to tap a table. */}
+              {!error && state?.targetLabel ? " Or tap another table." : null}
             </>
           )}
         </p>

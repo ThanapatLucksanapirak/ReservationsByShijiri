@@ -3,9 +3,11 @@
  *
  * A restaurant's "day" does not end at midnight when service runs late, and a
  * party seated at 00:30 after a late service still belongs to the evening
- * before. A business day `d` therefore ends at the LATER of local midnight
- * after `d` and the latest closing time of the service periods running on `d`
- * (a period whose closesAt is not after its opensAt closes the next morning).
+ * before. "Tonight" therefore lasts until the LATER of 4:00 AM the next morning
+ * and the latest closing time of the service periods running on `d` plus a
+ * grace hour (a period whose closesAt is not after its opensAt closes the next
+ * morning). Nothing vanishes at midnight: unresolved bookings stay on tonight's
+ * list until the business day ends (E2, D7).
  */
 import { addDays, localDateOf, ms, periodRunsOn, timeToMinutes, zonedToUtc } from "./time";
 import type { ISODateTime, LocalDate, LocalTime, LocationConfig, ServicePeriod } from "./types";
@@ -40,11 +42,16 @@ export function lastSeatingMs(cfg: LocationConfig, date: LocalDate): number | nu
   return best;
 }
 
-/** The instant business day `date` is over: max(local midnight after it, its latest service close). */
+/** The business day never ends before this local time the next morning. */
+export const BUSINESS_DAY_EARLIEST_END: LocalTime = "04:00";
+/** Minutes after the last service closes before the business day may end. */
+export const BUSINESS_DAY_GRACE_MIN = 60;
+
+/** The instant business day `date` is over: max(4:00 AM the next morning, its latest service close + grace). */
 export function businessDayEndMs(cfg: LocationConfig, date: LocalDate): number {
-  const midnight = ms(zonedToUtc(addDays(date, 1), "00:00", cfg.location.timeZone));
+  const earliest = ms(zonedToUtc(addDays(date, 1), BUSINESS_DAY_EARLIEST_END, cfg.location.timeZone));
   const close = serviceCloseMs(cfg, date);
-  return close === null ? midnight : Math.max(midnight, close);
+  return close === null ? earliest : Math.max(earliest, close + BUSINESS_DAY_GRACE_MIN * 60_000);
 }
 
 /** The instant business day `date` starts (= the end of the day before). */

@@ -607,7 +607,7 @@ export function Gallery() {
                 onClick={() =>
                   toast({
                     title: "Marked as no-show",
-                    action: { label: "Undo", onClick: () => toast.success("Undone") },
+                    action: { label: "Undo", kind: "undo", onClick: () => toast.success("Undone") },
                   })
                 }
               >

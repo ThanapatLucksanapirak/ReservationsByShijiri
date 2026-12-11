@@ -11,21 +11,36 @@
  * - a resolve is only emitted for an ACTIVE alert whose condition has cleared.
  * So on a steady state a second evaluation returns [] (nothing to do).
  *
+ * One alert per problem (A1): alerts are keyed by booking or table. A table conflict
+ * replaces the over-turn alerts of the tables it names (one card for a combined
+ * booking), a late / no-show card replaces the conflict of a guest who is not here,
+ * and an escalation (late -> no-show, heads-up -> late) replaces the earlier card.
+ *
  * The engine never marks a no-show, never charges and never moves a party:
  * it only raises / resolves alerts, releases holds and queues mock messages.
  */
+import { addBusy, buildBusy } from "@/lib/domain/busy";
 import { businessDateOf } from "@/lib/domain/businessDay";
+import { guestLink } from "@/lib/domain/links";
+import { findCandidates, turnMinutes } from "@/lib/domain/scoring";
 import { deriveTableStates } from "@/lib/domain/status";
 import { MINUTE_MS, formatTime, ms } from "@/lib/domain/time";
 import type { Alert, ID, Reservation, RuleEffect, Visit } from "@/lib/domain/types";
 import {
   describeConflict,
+  describeGuestWaiting,
+  describeHeadsUp,
   describeHold,
   describeLate,
   describeNoShow,
   describeOverTurn,
   describeWaitlist,
+  describeWaitlistFit,
+  allergyOf,
   guestOf,
+  HEADS_UP_AHEAD_MIN,
+  isVip,
+  readyTableFor,
   tablesOf,
   type AlertText,
   type TableNeed,
@@ -43,6 +58,10 @@ export const alertKeys = {
   waitlist: (entryId: ID) => `waitlist_no_response:${entryId}`,
   hold: (holdId: ID) => `hold_released:${holdId}`,
   runningLateMessage: (reservationId: ID) => `running_late_check:${reservationId}`,
+  guestWaiting: (reservationId: ID) => `guest_waiting:${reservationId}`,
+  headsUp: (reservationId: ID) => `heads_up:${reservationId}`,
+  /** Keyed by the table too: a different table is a new suggestion. */
+  waitlistFit: (entryId: ID, tableIds: readonly ID[]) => `waitlist_fit:${entryId}:${[...tableIds].sort().join("+")}`,
 };
 
 const NOT_HERE_YET = (r: Reservation) => r.status === "booked" || r.status === "confirmed";
@@ -161,6 +180,8 @@ export function evaluateRules(input: RuleInput): RuleEffect[] {
   // no-show, and any active prompt for it auto-resolves below. That caps the
   // flood after a multi-day clock jump without ever dropping today's prompts.
   const today = businessDateOf(cfg, nowMs);
+  /** Bookings with a late / no-show card: it also says when their table is still taken (A1). */
+  const bookingCard = new Set<ID>();
   for (const r of scoped.reservations) {
     if (!NOT_HERE_YET(r)) continue;
     if (businessDateOf(cfg, r.startsAt) < today) continue;
@@ -172,10 +193,12 @@ export function evaluateRules(input: RuleInput): RuleEffect[] {
     const tableId = tablesOf(scoped, r)[0] ?? null;
     if (noShowDue) {
       const key = alertKeys.noShow(r.id);
+      bookingCard.add(r.id);
       raise(key, base("no_show_prompt", "critical", describeNoShow(scoped, r, input.now), { reservationId: r.id, tableId }));
     } else if (late) {
       const key = alertKeys.late(r.id);
       if (fresh || known.has(key)) {
+        bookingCard.add(r.id);
         const raised = raise(key, base("late_arrival", "warning", describeLate(scoped, r, input.now), { reservationId: r.id, tableId }));
         const guest = guestOf(scoped, r.guestId);
         if (raised && r.smsConsent && guest?.phone) {
@@ -191,7 +214,7 @@ export function evaluateRules(input: RuleInput): RuleEffect[] {
               subject: null,
               body:
                 `${loc.name}: Hi ${guest.firstName || "there"}, we're holding your table for ${r.partySize} at ` +
-                `${formatTime(r.startsAt, loc.timeZone)}. Running late? Reply here or call ${loc.phone}. Manage: /r/${r.manageToken}`,
+                `${formatTime(r.startsAt, loc.timeZone)}. Running late? Reply here or call ${loc.phone}. Manage: ${guestLink(`/r/${r.manageToken}`)}`,
               reservationId: r.id,
               waitlistEntryId: null,
               guestId: guest.id,
@@ -202,22 +225,18 @@ export function evaluateRules(input: RuleInput): RuleEffect[] {
     }
   }
 
-  // (e) Over turn: warning only when someone needs the table soon, otherwise info (ambient).
-  const seated = scoped.visits.filter((v) => v.status === "seated");
-  for (const v of seated) {
-    if (nowMs - ms(v.expectedEndAt) < rules.overTurnAlertMin * MINUTE_MS) continue;
-    const need = tableNeed(scoped, v, nowMs);
-    const text = describeOverTurn(scoped, v, input.now, need);
-    const refs = { visitId: v.id, tableId: v.tableIds[0] ?? null, reservationId: v.reservationId };
-    if (need) raise(alertKeys.overTurnNeeded(v.id), base("over_turn", "warning", text, refs));
-    else raise(alertKeys.overTurn(v.id), base("over_turn", "info", text, refs));
-  }
-
   // (f) Upcoming conflict: a booking due within the look-ahead whose table is still taken.
+  // A guest who is late (not here) has the late / no-show card instead: one card per booking.
+  const seated = scoped.visits.filter((v) => v.status === "seated");
   const horizon = nowMs + rules.conflictLookaheadMin * MINUTE_MS;
+  /** Visits named by a conflict card: their over-turn cards are replaced by it. */
+  const inConflict = new Set<ID>();
+  /** Bookings with a conflict card (no separate "waiting at the stand" card). */
+  const conflictFor = new Set<ID>();
   for (const r of scoped.reservations) {
     if (!UPCOMING(r)) continue;
     if (ms(r.startsAt) > horizon || ms(r.endsAt) <= nowMs) continue;
+    if (bookingCard.has(r.id)) continue;
     const tables = scoped.reservationTables.filter((l) => l.reservationId === r.id).map((l) => l.tableId);
     if (tables.length === 0) continue;
     const due = ms(r.startsAt) <= nowMs;
@@ -230,6 +249,8 @@ export function evaluateRules(input: RuleInput): RuleEffect[] {
         (ms(v.expectedEndAt) > ms(r.startsAt) || due),
     );
     if (occupying.length === 0) continue;
+    occupying.forEach((v) => inConflict.add(v.id));
+    conflictFor.add(r.id);
     raise(
       alertKeys.conflict(r.id),
       base("upcoming_conflict", "warning", describeConflict(scoped, r, occupying, input.now), {
@@ -240,11 +261,107 @@ export function evaluateRules(input: RuleInput): RuleEffect[] {
     );
   }
 
+  // (e) Over turn: warning only when someone needs the table soon, otherwise info (ambient).
+  for (const v of seated) {
+    if (nowMs - ms(v.expectedEndAt) < rules.overTurnAlertMin * MINUTE_MS) continue;
+    if (inConflict.has(v.id)) continue; // the conflict card already names this table
+    const need = tableNeed(scoped, v, nowMs);
+    // The late / no-show card of the booking that needs this table already says it is still taken.
+    if (need?.type === "reservation" && bookingCard.has(need.reservation.id)) continue;
+    const text = describeOverTurn(scoped, v, input.now, need);
+    const refs = { visitId: v.id, tableId: v.tableIds[0] ?? null, reservationId: v.reservationId };
+    if (need) raise(alertKeys.overTurnNeeded(v.id), base("over_turn", "warning", text, refs));
+    else raise(alertKeys.overTurn(v.id), base("over_turn", "info", text, refs));
+  }
+
   // (g) Waitlist: notified and not back within the grace period.
   for (const w of scoped.waitlist) {
     if (w.status !== "notified" || !w.notifiedAt) continue;
     if (nowMs - ms(w.notifiedAt) < rules.waitlistNotifyGraceMin * MINUTE_MS) continue;
     raise(alertKeys.waitlist(w.id), base("waitlist_no_response", "warning", describeWaitlist(scoped, w, input.now), { waitlistEntryId: w.id }));
+  }
+
+  // (h) Waiting at the stand (H9): arrived, not seated, for arrivedWaitAlertMin.
+  const waitMin = rules.arrivedWaitAlertMin ?? 10;
+  for (const r of scoped.reservations) {
+    if (r.status !== "arrived" || !r.arrivedAt || conflictFor.has(r.id)) continue;
+    if (businessDateOf(cfg, r.startsAt) < today) continue;
+    if (nowMs - ms(r.arrivedAt) < waitMin * MINUTE_MS) continue;
+    const ready = readyTableFor(scoped, r, input.now);
+    raise(
+      alertKeys.guestWaiting(r.id),
+      base("guest_waiting", "warning", describeGuestWaiting(scoped, r, input.now, ready?.label ?? null), {
+        reservationId: r.id,
+        tableId: ready?.tableIds[0] ?? tablesOf(scoped, r)[0] ?? null,
+      }),
+    );
+  }
+
+  // (i) Heads-up (A3): a VIP or a guest with an allergy due within 30 min. Replaced by the
+  // late card once they are late, and resolved when they arrive.
+  for (const r of scoped.reservations) {
+    if (!NOT_HERE_YET(r)) continue;
+    const start = ms(r.startsAt);
+    if (start - nowMs > HEADS_UP_AHEAD_MIN * MINUTE_MS || nowMs - start >= rules.lateAlertMin * MINUTE_MS) continue;
+    if (!isVip(scoped, r.guestId) && !allergyOf(scoped, r)) continue;
+    raise(
+      alertKeys.headsUp(r.id),
+      base("heads_up", "warning", describeHeadsUp(scoped, r), { reservationId: r.id, tableId: tablesOf(scoped, r)[0] ?? null }),
+    );
+  }
+
+  // (j) Smart waitlist (W5): a table free now for the full turn fits a WAITING party.
+  // Allocated in join order so two parties are never offered the same table.
+  const waiting = scoped.waitlist
+    .filter((w) => w.status === "waiting")
+    .sort((x, y) => ms(x.joinedAt) - ms(y.joinedAt) || x.id.localeCompare(y.id));
+  if (waiting.length > 0) {
+    const busy = buildBusy(cfg, scoped, input.now);
+    const bufferMs = Math.max(0, rules.bufferMin) * MINUTE_MS;
+    // A notified party is on its way: its table is spoken for first, exactly as the
+    // waitlist rows allocate it (allocateFits), so the card and the row name the same table.
+    const notified = scoped.waitlist
+      .filter((w) => w.status === "notified")
+      .sort((x, y) => ms(x.joinedAt) - ms(y.joinedAt) || x.id.localeCompare(y.id));
+    for (const w of notified) {
+      const durationMin = turnMinutes(cfg.turnTimeRules, w.partySize);
+      const best = findCandidates(cfg, scoped, {
+        partySize: w.partySize,
+        startsAt: input.now,
+        durationMin,
+        source: "staff",
+        now: input.now,
+        allowShort: false,
+        busy,
+      })[0];
+      if (best) addBusy(busy, best.tableIds, nowMs, nowMs + durationMin * MINUTE_MS + bufferMs);
+    }
+    for (const w of waiting) {
+      const durationMin = turnMinutes(cfg.turnTimeRules, w.partySize);
+      const fits = findCandidates(cfg, scoped, {
+        partySize: w.partySize,
+        startsAt: input.now,
+        durationMin,
+        source: "staff",
+        now: input.now,
+        allowShort: false,
+        busy,
+      });
+      // Keep the table already suggested while it still fits (no churn of cards).
+      const shown = scoped.alerts.find(
+        (a) => a.kind === "waitlist_fit" && a.status === "active" && a.waitlistEntryId === w.id,
+      );
+      const best = (shown && fits.find((c) => c.tableIds[0] === shown.tableId)) || fits[0];
+      if (!best) continue;
+      addBusy(busy, best.tableIds, nowMs, nowMs + durationMin * MINUTE_MS + bufferMs);
+      raise(
+        alertKeys.waitlistFit(w.id, best.tableIds),
+        base("waitlist_fit", "warning", describeWaitlistFit(scoped, w, best.label, input.now), {
+          waitlistEntryId: w.id,
+          tableId: best.tableIds[0],
+        }),
+      );
+    }
   }
 
   // Auto-resolve: active engine alerts whose condition has cleared (seated, arrived, cancelled, finished, moved, ...).

@@ -377,7 +377,9 @@ describe("reservation lifecycle", () => {
     const seated = s.reservations.find((r) => r.status === "seated" && r.tableIds[0] === tid("T2"))!;
     act(seated.id, "move", { tableIds: [tid("T6")] });
     const snap = buildSnapshot(s, LOC);
-    expect(snap.tableStates.find((t) => t.tableId === tid("T2"))?.status).toBe("open");
+    const t2 = snap.tableStates.find((t) => t.tableId === tid("T2"))!;
+    expect(t2.visitId).toBeNull();
+    expect(["open", "reserved_soon"]).toContain(t2.status);
     expect(snap.tableStates.find((t) => t.tableId === tid("T6"))?.status).toBe("seated");
     expect(snap.visits.find((v) => v.reservationId === seated.id)?.tableIds).toEqual([tid("T6")]);
   });
@@ -417,6 +419,41 @@ describe("modifyReservation", () => {
     expect(cmd.modifyPublicReservation(s, c, { startsAt: at("19:30", addDays(FUTURE, 1)) }).startsAt).toBe(at("19:30", addDays(FUTURE, 1)));
   });
 
+  it("A6: a host-labelled request never charges a fee; a manager's does", () => {
+    const r = s.reservations.find((x) => x.id === "res_4")!; // Clark, late, card on file
+    expectError(() => cmd.reservationAction(s, r.id, { action: "no_show", chargeFee: true, role: "host" }), "VALIDATION");
+    expect(r.status).not.toBe("no_show");
+    expect(cmd.reservationAction(s, r.id, { action: "no_show", chargeFee: true, role: "manager" }).outcome).toMatchObject({ paymentStatus: "fee_charged" });
+  });
+
+  it("S7/H15: Kitchen told is recorded in the reservation history and changes nothing else", () => {
+    const r = s.reservations.find((x) => x.id === "res_6")!;
+    const before = JSON.stringify(r);
+    cmd.reservationAction(s, r.id, { action: "kitchen_told", role: "host" });
+    expect(JSON.stringify(r)).toBe(before);
+    expect(s.audit.at(-1)).toMatchObject({ action: "reservation.kitchen_told", entityId: r.id, summary: expect.stringMatching(/^Kitchen told: /) });
+    cmd.reservationAction(s, "res_2", { action: "kitchen_told" }); // seated parties too
+    const cancelled = s.reservations.find((x) => x.status === "cancelled")!;
+    expectError(() => cmd.reservationAction(s, cancelled.id, { action: "kitchen_told" }), "INVALID_TRANSITION");
+  });
+
+  it("seed history reads like real history (no internal 'Seed:' lines)", () => {
+    expect(s.audit.filter((a) => a.summary.startsWith("Seed"))).toEqual([]);
+  });
+
+  it("G1: inside the cancel window a guest can fix requests and drop guests, not move or grow the booking", () => {
+    const r = cmd.createPublicReservation(s, bookingBody({ startsAt: at("19:00", FUTURE), partySize: 4 })).reservation;
+    cmd.setDemoClock(s, { setTo: at("12:00", FUTURE) });
+    expectError(() => cmd.modifyPublicReservation(s, r, { startsAt: at("20:00", FUTURE) }), "VALIDATION");
+    expectError(() => cmd.modifyPublicReservation(s, r, { partySize: 5 }), "VALIDATION");
+    cmd.modifyPublicReservation(s, r, { dietary: "Shellfish allergy", notes: "Quiet corner" });
+    cmd.modifyPublicReservation(s, r, { partySize: 3 });
+    expect(r).toMatchObject({ partySize: 3, dietary: "Shellfish allergy", notes: "Quiet corner", startsAt: at("19:00", FUTURE) });
+    // Staff can still move it.
+    cmd.reservationAction(s, r.id, { action: "update", patch: { startsAt: at("20:00", FUTURE) } });
+    expect(r.startsAt).toBe(at("20:00", FUTURE));
+  });
+
   it("guests cannot exceed the online maximum or edit staff notes; staff can", () => {
     const r = cmd.createPublicReservation(s, bookingBody({ startsAt: at("19:00", FUTURE) })).reservation;
     expectError(() => cmd.modifyPublicReservation(s, r, { partySize: 9 }), "VALIDATION");
@@ -424,6 +461,21 @@ describe("modifyReservation", () => {
     expect(r.staffNotes).toBe("");
     cmd.reservationAction(s, r.id, { action: "update", patch: { staffNotes: "Regular's cousin", partySize: 9 } });
     expect(r).toMatchObject({ staffNotes: "Regular's cousin", partySize: 9, tableIds: [tid("T7"), tid("T8")] });
+  });
+
+  it("X2: a size no table fits is refused, then saved without a table when the host asks (guests never can)", () => {
+    // Lopez (res_6) 4 -> 6 at 6:30 PM today: T8 is booked at 7:00 and every 6-seat combination is taken.
+    const err = expectError(() => cmd.reservationAction(s, "res_6", { action: "update", patch: { partySize: 6 } }), "SLOT_TAKEN");
+    expect((err.details as { reason?: string }).reason).toBe("no_table");
+    const before = s.reservations.find((r) => r.id === "res_6")!;
+    expect(before.partySize).toBe(4);
+    const r = cmd.reservationAction(s, "res_6", { action: "update", patch: { partySize: 6, withoutTable: true } }).reservation;
+    expect(r).toMatchObject({ partySize: 6, tableIds: [], combinationId: null, durationMin: 180 });
+    expect(s.reservationTables.some((l) => l.reservationId === "res_6")).toBe(false);
+    expect(s.audit.at(-1)?.summary).toContain("no table yet");
+    // A guest can't save a booking without a table.
+    const g = cmd.createPublicReservation(s, bookingBody({ startsAt: at("19:00", FUTURE) })).reservation;
+    expect(() => cmd.modifyReservation(s, g.id, { partySize: 40, withoutTable: true }, { actor: "guest" })).toThrow();
   });
 
   it("cancelled bookings cannot be changed", () => {
@@ -481,6 +533,34 @@ describe("walk-ins and visits", () => {
     expectError(() => cmd.visitAction(s, "vis_1", { action: "extend", minutes: 0 }), "VALIDATION");
   });
 
+  it("undo a walk-in seat (W4): the visit is removed and the table is free again; reservation visits can't be unseated", () => {
+    const visit = cmd.seatWalkIn(s, { locationId: LOC, partySize: 2, tableIds: [tid("T6")], name: "Walk-in · 2 · T6" });
+    cmd.visitAction(s, visit.id, { action: "unseat" });
+    expect(s.visits.some((v) => v.id === visit.id)).toBe(false);
+    expect(buildSnapshot(s, LOC).tableStates.find((t) => t.tableId === tid("T6"))?.status).toBe("open");
+    expectError(() => cmd.visitAction(s, "vis_1", { action: "unseat" }), "VALIDATION");
+  });
+
+  it("undo Clear table (W4): reopen puts the party back, restores the booking and its lock; only within 15 min", () => {
+    cmd.visitAction(s, "vis_1", { action: "finish" });
+    cmd.visitAction(s, "vis_1", { action: "reopen" });
+    expect(s.visits.find((v) => v.id === "vis_1")).toMatchObject({ status: "seated", finishedAt: null });
+    expect(s.reservations.find((r) => r.id === "res_1")).toMatchObject({ status: "seated", finishedAt: null });
+    expect(s.reservationTables.filter((l) => l.reservationId === "res_1").map((l) => l.tableId)).toEqual([tid("T2")]);
+    assertNoOverlappingLocks(s);
+    expectError(() => cmd.visitAction(s, "vis_1", { action: "reopen" }), "INVALID_TRANSITION");
+
+    cmd.visitAction(s, "vis_1", { action: "finish" });
+    cmd.setDemoClock(s, { advanceMin: 16 });
+    expectError(() => cmd.visitAction(s, "vis_1", { action: "reopen" }), "INVALID_TRANSITION");
+  });
+
+  it("reopen refuses when someone else took the table", () => {
+    cmd.visitAction(s, "vis_3", { action: "finish" }); // P1 free
+    cmd.seatWalkIn(s, { locationId: LOC, partySize: 2, tableIds: [tid("P1")] });
+    expectError(() => cmd.visitAction(s, "vis_3", { action: "reopen" }), "TABLE_UNAVAILABLE");
+  });
+
   it("move a walk-in to another table", () => {
     cmd.visitAction(s, "vis_3", { action: "move", tableIds: [tid("T6")] });
     expect(s.visits.find((v) => v.id === "vis_3")?.tableIds).toEqual([tid("T6")]);
@@ -496,6 +576,9 @@ describe("waitlist", () => {
     const sms = s.outbox.at(-1)!;
     expect(sms).toMatchObject({ channel: "sms", kind: "waitlist_joined", status: "mock_sent", to: "+15550104001", waitlistEntryId: entry.id });
     expect(sms.body).toContain(`/w/${entry.token}`);
+    // G8: absolute links, no exclamation marks.
+    expect(sms.body).toMatch(new RegExp(`https://[^\\s/]+/w/${entry.token}`));
+    expect(sms.body).not.toContain("!");
     expect(toPublicWaitlistStatus(s, entry)).toMatchObject({ status: "waiting", partiesAhead: 3, name: "Robin" });
   });
 
@@ -761,13 +844,14 @@ describe("locations and config", () => {
 describe("demo clock and reset", () => {
   it("advancing the clock changes the derived table states", () => {
     const status = (name: string) => buildSnapshot(s, LOC).tableStates.find((t) => t.tableId === tid(name))!;
-    expect(status("T7").status).toBe("open");
+    expect(status("T6").status).toBe("open"); // free until 8:00, 2 h 20 m
+    expect(status("T7").status).toBe("reserved_soon"); // 6:30 is too soon for a 2 h turn
     expect(status("T2")).toMatchObject({ status: "seated", minutesRemaining: 85 });
     const v = s.version;
     const clock = cmd.setDemoClock(s, { advanceMin: 30 });
     expect(clock.now).toBe(at("18:10"));
     expect(s.version).toBe(v + 1);
-    expect(status("T7").status).toBe("reserved_soon"); // 18:30 is now 20 min away
+    expect(status("T6").status).toBe("reserved_soon"); // 8:00 is now 1 h 50 m away
     expect(status("T2")).toMatchObject({ status: "seated", minutesRemaining: 55 });
     expect(status("P1")).toMatchObject({ status: "over_time", minutesRemaining: -35 });
     cmd.setDemoClock(s, { advanceMin: 90 }); // 19:40

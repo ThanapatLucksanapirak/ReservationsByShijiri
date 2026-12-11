@@ -46,7 +46,7 @@ export function StaffSection({ locationId }: { locationId: ID }) {
         </p>
       </section>
 
-      <Group header="Team (mock)">
+      <Group header="Team">
         {MOCK_STAFF.map((p) => (
           <ListRow key={p.email} title={p.name} subtitle={p.email} trailing={<Badge tone={p.role === "host" ? "neutral" : "blue"}>{ROLE_LABEL[p.role]}</Badge>} />
         ))}

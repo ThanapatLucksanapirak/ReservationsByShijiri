@@ -236,6 +236,8 @@ export function validateConfig(cfg: LocationConfig): FieldErrors {
   br("overTurnAlertMin", isNonNegInt(b.overTurnAlertMin), "Over-turn alert must be 0 or more minutes.");
   br("conflictLookaheadMin", isNonNegInt(b.conflictLookaheadMin), "Conflict look-ahead must be 0 or more minutes.");
   br("waitlistNotifyGraceMin", isNonNegInt(b.waitlistNotifyGraceMin), "Waitlist grace must be 0 or more minutes.");
+  br("arrivedWaitAlertMin", isNonNegInt(b.arrivedWaitAlertMin), "Waiting-at-the-stand alert must be 0 or more minutes.");
+  br("nearFitMin", isNonNegInt(b.nearFitMin) && b.nearFitMin <= 60, "Near fit must be 0 to 60 minutes.");
 
   // Payment rules
   cfg.paymentRules.forEach((r, i) => {

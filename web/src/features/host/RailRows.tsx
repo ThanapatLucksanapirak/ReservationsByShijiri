@@ -12,6 +12,7 @@ import { seatRequestFor, useHost } from "./HostContext";
 import { OverflowMenu, type MenuItem } from "./OverflowMenu";
 import { compactDuration, formatCountdown, spokenCountdown } from "./format";
 import { allergyText } from "./tileModel";
+import { missingCard, rowAction } from "./railModel";
 
 const OCCASION: Record<string, string> = {
   birthday: "Birthday",
@@ -26,11 +27,10 @@ export function occasionLabel(o: string): string | null {
   return o && o !== "none" ? (OCCASION[o] ?? null) : null;
 }
 
-/** "Card hold · mock" / "Deposit $120 · mock" / null. */
+/** Payment is only flagged on a row when it matters: "No card" / "No deposit" (H10). */
 export function paymentMarker(r: Reservation): string | null {
-  if (r.payment.kind === "card_hold") return "Card hold · mock";
-  if (r.payment.kind === "deposit") return `Deposit ${formatMoney(r.payment.amountCents)} · mock`;
-  return null;
+  if (!missingCard(r)) return null;
+  return r.payment.kind === "deposit" ? `No deposit (${formatMoney(r.payment.amountCents)})` : "No card";
 }
 
 function Chip({ className, icon, children }: { className: string; icon?: Parameters<typeof Icon>[0]["name"]; children: React.ReactNode }) {
@@ -98,13 +98,15 @@ function RowFrame({ rowId, highlighted, openLabel, onOpen, lead, leadSub, leadCl
 }
 
 /** Overflow items for a reservation (No-show, Cancel, Undo, Move, Edit, Seat when not primary). */
-function useReservationMenu(r: Reservation, primary: "arrive" | "seat" | "clear" | null): MenuItem[] {
+function useReservationMenu(r: Reservation, primary: "seat" | "no_show" | "clear" | null): MenuItem[] {
   const h = useHost();
   const g = guestById(h.snap, r.guestId);
   const name = guestName(g);
   const canSeatNow = h.isToday && (r.status === "booked" || r.status === "confirmed" || r.status === "arrived");
   const visit = r.status === "seated" ? (h.snap.visits.find((v) => v.reservationId === r.id && v.status === "seated") ?? null) : null;
   const items: MenuItem[] = [];
+  if (h.isToday && (r.status === "booked" || r.status === "confirmed"))
+    items.push({ label: "Mark arrived", icon: "check", onSelect: () => h.arrive(r) });
   if (canSeatNow && primary !== "seat")
     items.push({ label: "Seat…", icon: "table", onSelect: () => h.startSeat(seatRequestFor(h.snap, "seat", r, null, name)) });
   if (r.status === "booked" || r.status === "confirmed" || r.status === "seated")
@@ -114,14 +116,18 @@ function useReservationMenu(r: Reservation, primary: "arrive" | "seat" | "clear"
     items.push({ label: r.status === "arrived" ? "Undo arrival" : "Undo", icon: "refresh", onSelect: () => h.undo(r) });
   if (r.status === "booked" || r.status === "confirmed" || r.status === "arrived")
     items.push({ label: "Edit time or party", icon: "edit", onSelect: () => h.openEdit(r) });
-  if (h.isToday && (r.status === "booked" || r.status === "confirmed"))
+  if (h.isToday && (r.status === "booked" || r.status === "confirmed") && primary !== "no_show")
     items.push({ label: "Mark no-show…", icon: "alert", destructive: true, onSelect: () => h.confirmNoShow(r) });
   if (r.status === "booked" || r.status === "confirmed" || r.status === "arrived")
     items.push({ label: "Cancel reservation…", icon: "x-circle", destructive: true, onSelect: () => h.confirmCancel(r) });
   return items;
 }
 
-/** Upcoming row: time + party/table, name + markers, ONE primary action (Arrive -> Seat), overflow. */
+/**
+ * Upcoming row: time + party/table, name + markers, and an action that matches the moment (H8):
+ * Seat (filled, the only filled button in the rail) for parties here or due within 30 min,
+ * "No-show?" past the grace, nothing for later rows (tap the row). Overflow for the rest.
+ */
 export function ReservationRow({ r }: { r: Reservation }) {
   const h = useHost();
   const { snap, tz, nowMs, isToday, clockReady } = h;
@@ -131,18 +137,17 @@ export function ReservationRow({ r }: { r: Reservation }) {
   const isLate =
     late >= snap.config.bookingRules.lateAlertMin || alertsForReservation(snap, r.id).some((a) => a.kind === "late_arrival");
   const hereMin = r.status === "arrived" && r.arrivedAt && clockReady ? Math.max(0, Math.round((nowMs - ms(r.arrivedAt)) / MINUTE_MS)) : null;
-  const primary: "arrive" | "seat" | null = !isToday ? null : r.status === "arrived" ? "seat" : "arrive";
+  const primary = clockReady ? rowAction(r, nowMs, snap.config.bookingRules, isToday) : null;
   const menu = useReservationMenu(r, primary);
   const allergy = allergyText(g, r);
   const hasTags = !!g && g.tags.some((t) => !allergy || !/^allergy/i.test(t.trim()));
   const occasion = occasionLabel(r.occasion);
   const pay = paymentMarker(r);
   const table = r.tableIds.length ? tableLabel(snap, r.tableIds) : "No table";
-  const pendingArrive = h.runner.isPending(`arrive:${r.id}`);
   const highlighted = h.highlightIds.has(r.id);
 
   // Primary actions are full 44px (size md): the most-tapped controls on the host iPad.
-  const actionsWidth = primary === "seat" ? 120 : primary === "arrive" ? 146 : 48;
+  const actionsWidth = primary === "seat" ? 120 : primary === "no_show" ? 150 : 48;
   return (
     <RowFrame
       rowId={r.id}
@@ -188,7 +193,7 @@ export function ReservationRow({ r }: { r: Reservation }) {
               </Chip>
             )}
             {pay && (
-              <Chip className="bg-fill text-text-secondary" icon="card">
+              <Chip className={roleClasses["alert-late"]} icon="card">
                 {pay}
               </Chip>
             )}
@@ -198,15 +203,14 @@ export function ReservationRow({ r }: { r: Reservation }) {
       actionsWidth={actionsWidth}
       actions={
         <>
-          {primary === "arrive" && (
+          {primary === "no_show" && (
             <Button
               variant="tinted"
-              loading={pendingArrive}
-              onClick={() => h.arrive(r)}
-              aria-label={`Arrived: ${name}`}
+              onClick={() => h.confirmNoShow(r)}
+              aria-label={`${name} is ${late} minutes late. Mark as a no-show?`}
               data-row-primary=""
             >
-              Arrived
+              No-show?
             </Button>
           )}
           {primary === "seat" && (
@@ -278,7 +282,7 @@ export function SeatedRow({ visit, minutesRemaining }: { visit: Visit; minutesRe
       actions={
         <>
           <Button
-            variant={over ? "filled" : "tinted"}
+            variant={over ? "tinted" : "gray"}
             loading={h.runner.isPending(`clear:${visit.id}`)}
             onClick={() => h.clearVisit(visit)}
             aria-label={`Clear table ${table} (${name})`}
@@ -314,7 +318,7 @@ export function DoneRow({ r }: { r: Reservation }) {
           <StatusPill kind={r.status as StatusKind} size="sm" />
           {r.payment.feePending && (
             <Chip className={roleClasses["alert-late"]} icon="card">
-              Fee decision · mock
+              Fee decision
             </Chip>
           )}
         </>

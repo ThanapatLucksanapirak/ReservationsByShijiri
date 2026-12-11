@@ -6,7 +6,7 @@
 import { buildBusy, isFree } from "@/lib/domain/busy";
 import { emptyPayment, initialPayment, matchPaymentRule, policyText } from "@/lib/domain/payment";
 import { turnMinutes } from "@/lib/domain/scoring";
-import { MINUTE_MS, addDays, addMinutes, localDateOf, ms, zonedToUtc } from "@/lib/domain/time";
+import { MINUTE_MS, addDays, addMinutes, formatDateTime, formatTime, localDateOf, ms, zonedToUtc } from "@/lib/domain/time";
 import type {
   Area,
   BookingRules,
@@ -138,7 +138,7 @@ export function buildDefaultConfig(location: Location, idSuffix = ""): Omit<Loca
   const bookingRules: BookingRules = {
     locationId, bookingWindowDays: 60, minPartySize: 1, maxOnlinePartySize: 8, sameDayCutoffMin: 60,
     bufferMin: 0, holdReleaseMin: 120, lateAlertMin: 10, noShowGraceMin: 20, overTurnAlertMin: 10,
-    conflictLookaheadMin: 30, waitlistNotifyGraceMin: 10,
+    conflictLookaheadMin: 30, waitlistNotifyGraceMin: 10, arrivedWaitAlertMin: 10, nearFitMin: 15,
   };
   const paymentRules: PaymentRule[] = [
     {
@@ -287,7 +287,7 @@ export function seedStore(s: Store): void {
     }
     s.reservations.push(res);
     outboxAt(createdAt, reservationMessages("booking_confirmation", location, res, g));
-    audit(createdAt, "reservation.create", "reservation", id, `Seed: ${g.firstName} ${g.lastName}, party of ${r.party}, ${r.time}`);
+    audit(createdAt, "reservation.create", "reservation", id, `${source === "online" ? "Online" : source === "phone" ? "Phone" : source === "walk_in" ? "Walk-in" : "Staff"} booking ${res.code}: ${g.firstName} ${g.lastName}, party of ${r.party}, ${formatDateTime(startsAt, tz)}`);
     return res;
   };
 
@@ -317,7 +317,7 @@ export function seedStore(s: Store): void {
       name: `${guestById(res.guestId).firstName} ${guestById(res.guestId).lastName}`,
       partySize: res.partySize, status: "seated", seatedAt, expectedEndAt, finishedAt: null,
     });
-    audit(seatedAt, "reservation.seat", "reservation", res.id, `Seed: seated at ${seatedTime}`);
+    audit(seatedAt, "reservation.seat", "reservation", res.id, `Seated at ${formatTime(seatedAt, tz)}`);
   };
 
   // Today. Seated parties first (their locks start in the past).
@@ -331,7 +331,7 @@ export function seedStore(s: Store): void {
     waitlistEntryId: null, source: "walk_in", name: "Walk-in", partySize: 2, status: "seated",
     seatedAt: at("15:35"), expectedEndAt: at("17:35"), finishedAt: null,
   });
-  audit(at("15:35"), "walkin.seat", "visit", "vis_3", "Seed: walk-in party of 2 at P1");
+  audit(at("15:35"), "walkin.seat", "visit", "vis_3", "Seated walk-in, party of 2, at P1");
 
   const r3 = addRes({ time: "17:45", party: 2, guestId: "gst_7", tables: [T.T3], status: "arrived" });
   r3.previousStatus = "confirmed";
@@ -361,13 +361,13 @@ export function seedStore(s: Store): void {
   cancelled.updatedAt = cancelled.cancelledAt;
   cancelled.payment = { ...cancelled.payment, status: "released" };
   outboxAt(cancelled.cancelledAt, reservationMessages("booking_cancelled", location, cancelled, guestById("gst_9")));
-  audit(cancelled.cancelledAt, "reservation.cancel", "reservation", cancelled.id, "Seed: cancelled by guest (free, outside 24 h)");
+  audit(cancelled.cancelledAt, "reservation.cancel", "reservation", cancelled.id, "Cancelled by the guest (free, outside 24 h)");
 
   const noShow = addRes({ time: "17:00", party: 2, guestId: "gst_4", tables: [T.T6], status: "no_show" });
   noShow.previousStatus = "confirmed";
   noShow.updatedAt = at("17:25");
   noShow.payment = { ...noShow.payment, status: "fee_charged" };
-  audit(at("17:25"), "reservation.no_show", "reservation", noShow.id, "Seed: marked no-show after 20 min, fee charged (mock)");
+  audit(at("17:25"), "reservation.no_show", "reservation", noShow.id, "Marked no-show after 20 min; fee charged");
 
   // Tomorrow: the 19:00 slot is full (4 parties / 10 covers = pacing cap) to show alternatives.
   addRes({ time: "18:00", day: 1, party: 4, guestId: "gst_1", tables: [T.T6], status: "confirmed" });
@@ -385,7 +385,7 @@ export function seedStore(s: Store): void {
     id: SEED.holdId, locationId: location.id, tableId: T.P2, reason: "Held for owner's guests",
     startsAt: at("20:00"), endsAt: at("23:00"), releasedAt: null, releasedBy: null,
   });
-  audit(addMinutes(seedNow, -300), "hold.create", "hold", SEED.holdId, "Seed: P2 held 8:00 PM - 11:00 PM for owner's guests");
+  audit(addMinutes(seedNow, -300), "hold.create", "hold", SEED.holdId, "Held P2 8:00 PM - 11:00 PM for owner's guests");
 
   // ------------------------------------------------------------ waitlist
   const wl = (
@@ -407,7 +407,7 @@ export function seedStore(s: Store): void {
         s.outbox.push({ ...d, id: `msg_${s.outbox.length + 1}`, createdAt: at(notified) });
       }
     }
-    audit(entry.joinedAt, "waitlist.add", "waitlist", entry.id, `Seed: ${name}, party of ${partySize}, quoted ${low}-${high} min`);
+    audit(entry.joinedAt, "waitlist.add", "waitlist", entry.id, `Added ${name}, party of ${partySize}, to the waitlist (quoted ${low}-${high} min)`);
   };
   wl(1, "Quinn", 2, "17:10", 15, 30, "notified", "17:37");
   wl(2, "Harper", 2, "17:28", 20, 30, "waiting", null, "Would like the patio if possible.");

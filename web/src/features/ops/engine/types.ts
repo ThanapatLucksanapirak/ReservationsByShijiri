@@ -21,6 +21,9 @@ export const ENGINE_ALERT_KINDS: readonly AlertKind[] = [
   "upcoming_conflict",
   "hold_released",
   "waitlist_no_response",
+  "guest_waiting",
+  "heads_up",
+  "waitlist_fit",
 ];
 
 export type Severity = Alert["severity"];

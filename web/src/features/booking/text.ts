@@ -119,10 +119,15 @@ export function zoneCity(tz: string): string {
   return last.replace(/_/g, " ");
 }
 
-/** Confirmation headline: "You're all set, Ana." (the date and time go on the next line). */
-export function confirmationHeadline(firstName: string): string {
+/**
+ * Confirmation headline: "Your table is set for Friday, Aiko." The day part
+ * comes from confirmationDay ("tonight" reads "Your table is set for tonight").
+ * Without a day it falls back to "Your table is set, Aiko."
+ */
+export function confirmationHeadline(firstName: string, day?: string | null): string {
   const name = firstName.trim();
-  return name ? `You're all set, ${name}.` : "You're all set.";
+  const head = day ? `Your table is set for ${day}` : "Your table is set";
+  return name ? `${head}, ${name}.` : `${head}.`;
 }
 
 /**
@@ -233,9 +238,45 @@ export function freeCancelReminder(
   tz: string,
   /** Pass the reservation's canCancelFree: once the window has closed the line says so instead of naming a past date. */
   stillFree = true,
+  /** When the booking was made after the window had already closed, say so plainly instead of naming a past date. */
+  createdAt?: string | null,
 ): string | null {
   if (p.kind === "none" || !freeCancelUntil) return null;
   const when = dateTimeLong(freeCancelUntil, tz);
+  const bookedInside = !!createdAt && Date.parse(createdAt) >= Date.parse(freeCancelUntil);
+  if (!stillFree && bookedInside && p.amountPerGuestCents > 0) {
+    const fee = formatMoney(p.amountPerGuestCents);
+    const hrs = `${p.cancelWindowHours} ${p.cancelWindowHours === 1 ? "hour" : "hours"}`;
+    return p.kind === "deposit"
+      ? `This booking is inside ${hrs}, so the ${fee} per guest deposit is kept if you cancel or don't arrive.`
+      : `This booking is inside ${hrs}, so the ${fee} per guest fee applies if you cancel or don't arrive.`;
+  }
   if (!stillFree) return p.kind === "deposit" ? `Full refund ended ${when}.` : `Free cancellation ended ${when}.`;
   return p.kind === "deposit" ? `Full refund until ${when}.` : `Free cancellation until ${when}.`;
+}
+
+/**
+ * Step 1 (G6): the cancellation terms beside the chosen time, before the guest
+ * types anything. "Free to cancel until Thursday at 7:00 PM" or, when the time
+ * is already inside the window, "Inside 24 hours: $25 per guest if you cancel or don't arrive".
+ * Null when the time carries no payment rule.
+ */
+export function cancelWindowNote(args: {
+  rule: { kind: PaymentKind; amountPerGuestCents: number; cancelWindowHours: number } | null;
+  startsAt: string;
+  timeZone: string;
+  nowMs: number | null;
+}): string | null {
+  const { rule, startsAt, timeZone, nowMs } = args;
+  if (!rule || rule.kind === "none") return null;
+  const deadlineMs = Date.parse(startsAt) - rule.cancelWindowHours * 3_600_000;
+  const fee = formatMoney(rule.amountPerGuestCents);
+  const hrs = `${rule.cancelWindowHours} ${rule.cancelWindowHours === 1 ? "hour" : "hours"}`;
+  if (nowMs !== null && nowMs >= deadlineMs) {
+    return rule.kind === "deposit"
+      ? `Inside ${hrs}: the ${fee} per guest deposit is not refundable`
+      : `Inside ${hrs}: ${fee} per guest if you cancel or don't arrive`;
+  }
+  const when = dateTimeLong(new Date(deadlineMs).toISOString(), timeZone);
+  return rule.kind === "deposit" ? `Full refund until ${when}` : `Free to cancel until ${when}`;
 }

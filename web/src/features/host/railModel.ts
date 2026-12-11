@@ -1,8 +1,9 @@
 /**
  * Rail lists: what goes in Upcoming / Seated / Done and in which order. PURE.
  */
-import { ms } from "@/lib/domain/time";
-import type { ID, LocalDate, Reservation, StaffSnapshot, Visit } from "@/lib/domain/types";
+import { MINUTE_MS, ms } from "@/lib/domain/time";
+import { isNoShowDue } from "@/lib/domain/status";
+import type { BookingRules, ID, LocalDate, Reservation, StaffSnapshot, Visit } from "@/lib/domain/types";
 import { guestById, visitName } from "@/lib/client/selectors";
 import { guestName } from "@/lib/client/format";
 import { matchesSearch } from "./format";
@@ -24,6 +25,34 @@ export function upcomingList(snap: StaffSnapshot, date: LocalDate): Reservation[
         ms(a.startsAt) - ms(b.startsAt) ||
         a.id.localeCompare(b.id),
     );
+}
+
+/** A booking is "due" for the row's Seat button this long before its time. */
+export const SEAT_DUE_AHEAD_MIN = 30;
+
+/**
+ * The one action a reservation row shows, matched to the moment (H8):
+ * - "seat"    arrived, or due within 30 min (Seat is the only filled button in the rail);
+ * - "no_show" past the no-show grace and not here ("No-show?");
+ * - null      later tonight, or another day: the time only, tap the row for actions.
+ */
+export function rowAction(
+  r: Pick<Reservation, "status" | "startsAt">,
+  nowMs: number,
+  rules: Pick<BookingRules, "noShowGraceMin">,
+  isToday: boolean,
+): "seat" | "no_show" | null {
+  if (!isToday) return null;
+  if (r.status === "arrived") return "seat";
+  if (r.status !== "booked" && r.status !== "confirmed") return null;
+  if (isNoShowDue(r, nowMs, rules.noShowGraceMin)) return "no_show";
+  return ms(r.startsAt) - nowMs <= SEAT_DUE_AHEAD_MIN * MINUTE_MS ? "seat" : null;
+}
+
+/** H10: payment is only flagged when it matters: a card is required and none is on file. */
+export function missingCard(r: Pick<Reservation, "status" | "payment">): boolean {
+  const active = r.status === "booked" || r.status === "confirmed" || r.status === "arrived";
+  return active && r.payment.kind !== "none" && r.payment.status === "none";
 }
 
 export interface SeatedRow {

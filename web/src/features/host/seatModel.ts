@@ -71,6 +71,29 @@ export interface SeatBarInput {
   tapped?: TappedTable | null;
   /** Formats candidate.freeUntil ("8:00 PM"). */
   formatClock: (iso: string) => string;
+  /** S5: when this party would finish if seated now ("7:45 PM"); seat / move-visit only. */
+  finishLabel?: string | null;
+}
+
+/**
+ * S5: the line under the seat-bar title in host words, not engine words.
+ * "Their table · finish by 7:45 PM · next party 8:30 PM"
+ * "Seats 4, 2 spare · finish by 7:45 PM · free after"
+ */
+export function hostReason(c: TableCandidate, finishLabel: string | null | undefined, formatClock: (iso: string) => string): string {
+  const parts: string[] = [];
+  if (c.assigned) parts.push("Their table");
+  if (c.tableIds.length > 1) parts.push(`Joins ${c.label}`);
+  const extra = c.reasons.find((r) => /^Seats \d+ \(\d+ spare\)$/.test(r));
+  if (extra) parts.push(extra.replace(/ \((\d+) spare\)/, ", $1 spare"));
+  else if (!c.assigned) parts.push("Right size");
+  if (c.reasons.some((r) => r.startsWith("Large table"))) parts.push("big table, better kept for a big party");
+  if (finishLabel) parts.push(`finish by ${finishLabel}`);
+  const held = c.reasons.some((r) => r.endsWith("then held"));
+  if (c.freeUntil) parts.push(held ? `held from ${formatClock(c.freeUntil)}` : `next party ${formatClock(c.freeUntil)}`);
+  else parts.push("nothing after");
+  if (c.reasons.includes("Not the preferred area")) parts.push("not their usual area");
+  return parts.join(" · ");
 }
 
 function verb(intent: SeatIntent): { at: (label: string) => string; anyway: string } {
@@ -79,7 +102,7 @@ function verb(intent: SeatIntent): { at: (label: string) => string; anyway: stri
 }
 
 export function seatBarState(input: SeatBarInput): SeatBarState {
-  const { intent, partySize, durationMin, candidate, tapped, formatClock } = input;
+  const { intent, partySize, durationMin, candidate, tapped, formatClock, finishLabel } = input;
   const v = verb(intent);
 
   if (candidate) {
@@ -88,7 +111,7 @@ export function seatBarState(input: SeatBarInput): SeatBarState {
         tone: "ok",
         targetLabel: candidate.label,
         tableIds: [...candidate.tableIds],
-        reason: candidate.reasons.join(" · "),
+        reason: hostReason(candidate, intent === "move-booking" ? null : finishLabel, formatClock),
         buttonLabel: v.at(candidate.label),
         allowShort: false,
         disabled: false,
@@ -120,12 +143,13 @@ export function seatBarState(input: SeatBarInput): SeatBarState {
   }
 
   if (tapped) {
-    const blocked = (reason: string): SeatBarState => ({
+    // S4: a disabled button says why ("T2 is taken"), it never reads like a call to action.
+    const blocked = (reason: string, label = `${tapped.name} is taken`): SeatBarState => ({
       tone: "blocked",
       targetLabel: tapped.name,
       tableIds: [tapped.id],
       reason,
-      buttonLabel: v.at(tapped.name),
+      buttonLabel: label,
       allowShort: false,
       disabled: true,
     });
@@ -137,12 +161,16 @@ export function seatBarState(input: SeatBarInput): SeatBarState {
       return blocked(`${tapped.name} is seated (${tapped.occupant ?? "a party"}${left}).`);
     }
     if (tapped.status === "held") {
-      return blocked(`${tapped.name} is held${tapped.holdReason ? ` (${tapped.holdReason})` : ""}. Release the hold first.`);
+      return blocked(
+        `${tapped.name} is held${tapped.holdReason ? ` (${tapped.holdReason})` : ""}. Release the hold first.`,
+        `${tapped.name} is held`,
+      );
     }
-    if (tapped.status === "inactive") return blocked(`${tapped.name} is out of service.`);
+    if (tapped.status === "inactive") return blocked(`${tapped.name} is out of service.`, `${tapped.name} is closed`);
     if (tapped.maxSeats < partySize) {
       return blocked(
         `${tapped.name} seats ${tapped.maxSeats}. Party of ${partySize} needs a bigger table or a combination.`,
+        `${tapped.name} is too small`,
       );
     }
     if (tapped.minSeats > partySize) {
@@ -159,14 +187,14 @@ export function seatBarState(input: SeatBarInput): SeatBarState {
         disabled: false,
       };
     }
-    return blocked(`${tapped.name} isn't free now${tapped.freeUntilLabel ? ` (booked at ${tapped.freeUntilLabel})` : ""}.`);
+    return blocked(`${tapped.name} isn't free now${tapped.freeUntilLabel ? ` (next party ${tapped.freeUntilLabel})` : ""}.`);
   }
 
   return {
     tone: "blocked",
     targetLabel: null,
     tableIds: [],
-    reason: `No table fits a party of ${partySize} for the full turn. Tap a table to see how long it is free.`,
+    reason: `No table fits ${partySize} for the full turn. Tap a table to see how long it is free.`,
     buttonLabel: intent === "seat" ? "Seat" : "Move",
     allowShort: false,
     disabled: true,

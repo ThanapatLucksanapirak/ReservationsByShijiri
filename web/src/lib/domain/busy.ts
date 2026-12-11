@@ -69,14 +69,23 @@ export function buildBusy(
     }
   }
 
+  // One rule for late bookings (same as deriveTableStates): a booking that has started
+  // and is not seated, released or marked no-show keeps its table, past its end too.
+  const unresolved = new Set(
+    state.reservations
+      .filter((r) => r.locationId === locationId && (r.status === "booked" || r.status === "confirmed" || r.status === "arrived"))
+      .map((r) => r.id),
+  );
   for (const l of state.reservationTables) {
     if (l.locationId !== locationId) continue;
     if (opts.ignoreReservationId && l.reservationId === opts.ignoreReservationId) continue;
     if (seatedReservationIds.has(l.reservationId)) continue;
+    const start = ms(l.startsAt);
+    const owned = start <= nowMs && unresolved.has(l.reservationId);
     push({
       tableId: l.tableId,
-      start: ms(l.startsAt),
-      end: ms(l.endsAt) + bufferMs,
+      start,
+      end: (owned ? Math.max(ms(l.endsAt), nowMs + graceMs) : ms(l.endsAt)) + bufferMs,
       kind: "lock",
       reservationId: l.reservationId,
       visitId: null,

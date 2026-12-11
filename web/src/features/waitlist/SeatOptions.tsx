@@ -2,10 +2,19 @@
 
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Banner, Button, Icon, Skeleton, useToast } from "@/components/ui";
-import { formatDuration, isApiError, useTableSuggestions } from "@/lib/client";
+import { formatDuration, formatTime, isApiError, useTableSuggestions } from "@/lib/client";
 import type { TableCandidate, TableUnavailableDetails } from "@/lib/domain/types";
 import { cn } from "@/lib/ui";
-import { candidateKey, classifySeatResult, reasonLine, shortLine, untilText, type SeatResult } from "./model";
+import {
+  candidateKey,
+  classifySeatResult,
+  finishByMs,
+  isNearFit,
+  reasonLine,
+  shortLine,
+  untilText,
+  type SeatResult,
+} from "./model";
 
 export interface SeatOptionsProps {
   locationId: string;
@@ -24,6 +33,16 @@ export interface SeatOptionsProps {
   disabledReason?: string | null;
   /** One-line result summary for a parent's polite live region. */
   onSummary?: (summary: string) => void;
+  /**
+   * W2: a short table within this many minutes of a full turn is offered first as
+   * "Seat at T6 · finish by 8:00" (above the waitlist form). Omit or 0: off.
+   */
+  nearFitMin?: number;
+  /** Reset buffer (finish-by time = next booking minus this). */
+  bufferMin?: number;
+  /** Controlled pick (candidateKey), e.g. from a table tapped on the floor. */
+  pickedKey?: string | null;
+  onPickedKey?: (key: string | null) => void;
 }
 
 interface Conflict {
@@ -49,11 +68,20 @@ export function SeatOptions({
   renderWaitlist,
   disabledReason,
   onSummary,
+  nearFitMin = 0,
+  bufferMin = 0,
+  pickedKey,
+  onPickedKey,
 }: SeatOptionsProps) {
   const toast = useToast();
   const sugg = useTableSuggestions(locationId, partySize, { enabled });
   const result = classifySeatResult(sugg.data);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [ownPick, setOwnPick] = useState<string | null>(null);
+  const picked = pickedKey !== undefined ? pickedKey : ownPick;
+  const setPicked = (key: string | null) => {
+    setOwnPick(key);
+    onPickedKey?.(key);
+  };
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const headingId = useId();
@@ -67,7 +95,9 @@ export function SeatOptions({
     : result.kind === "fits"
       ? `${result.best.label} is free for ${partySize} for the full turn.`
       : result.kind === "short"
-        ? `No table for ${partySize} for the full turn. ${result.short.length} free for a shorter stay.`
+        ? isNearFit(result.short[0], sugg.data.durationMin, nearFitMin)
+          ? `${result.short[0].label} is free for ${partySize}, ${sugg.data.durationMin - (result.short[0].minutesAvailable ?? 0)} min short of a full turn.`
+          : `No table for ${partySize} for the full turn. ${result.short.length} free for a shorter stay.`
         : `No table for ${partySize} right now.`;
   useEffect(() => {
     if (summary) onSummary?.(summary);
@@ -179,6 +209,42 @@ export function SeatOptions({
           {disabledReason && <p className="px-1 text-footnote text-warning-text">{disabledReason}</p>}
         </div>
         {fitsExtra}
+      </div>
+    );
+  }
+
+  if (result.kind === "short" && selected && isNearFit(selected, turnMin, nearFitMin)) {
+    // W2: a near fit is the answer, not a failure. Seat first, the waitlist below.
+    const by = finishByMs(selected, bufferMin);
+    const byText = by === null ? "" : ` · finish by ${formatTime(by, timeZone).replace(/ [AP]M$/, "")}`;
+    const have = selected.minutesAvailable ?? 0;
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Button size="lg" fullWidth loading={busy} disabled={disabled} onClick={() => void seat(selected, true)}>
+            Seat at {selected.label}
+            {byText}
+          </Button>
+          <p className="tabular px-1 text-footnote text-text-secondary">
+            They&apos;d have {formatDuration(have)} of a {formatDuration(turnMin)} turn
+            {selected.freeUntil ? `. ${selected.label} is booked at ${formatTime(selected.freeUntil, timeZone)}.` : "."}
+          </p>
+          {disabledReason && <p className="px-1 text-footnote text-warning-text">{disabledReason}</p>}
+        </div>
+        {options.length > 1 && (
+          <ChoiceRows
+            options={options}
+            selected={selected}
+            onPick={(c) => {
+              setPicked(candidateKey(c));
+              setConflict(null);
+            }}
+            render={(c) => shortLine(c, timeZone, turnMin)}
+            label="Tables free for a shorter stay"
+          />
+        )}
+        {conflictBanner}
+        {renderWaitlist ? renderWaitlist(null, result) : null}
       </div>
     );
   }

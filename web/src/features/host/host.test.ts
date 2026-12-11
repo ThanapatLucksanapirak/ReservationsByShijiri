@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Area, ServicePeriod, StaffSnapshot, Table, TableCandidate } from "@/lib/domain/types";
 import { compactDuration, formatCountdown, matchesSearch, spokenCountdown, spokenDuration, surname } from "./format";
 import { comboLink, floorLayout, gridColumns, readingOrder } from "./floorLayout";
-import { applyOrder, doneList, seatedList, stableOrder, upcomingList } from "./railModel";
+import { applyOrder, doneList, missingCard, rowAction, seatedList, stableOrder, upcomingList } from "./railModel";
 import { candidatesForTable, findCandidate, seatBarState } from "./seatModel";
 import { blockBox, buildTimelineBlocks, hourTicks, timelineRange, timelineWidth, xOf } from "./timelineModel";
 
@@ -208,7 +208,7 @@ function snapshotFixture(): StaffSnapshot {
         { id: "sp", locationId: "loc", name: "Dinner", weekdays: [0, 1, 2, 3, 4, 5, 6], opensAt: "17:00", closesAt: "23:00", firstSeating: "17:00", lastSeating: "21:00", slotIntervalMin: 15, maxCoversPerSlot: null, maxPartiesPerSlot: null, active: true },
       ],
       turnTimeRules: [],
-      bookingRules: { locationId: "loc", bookingWindowDays: 30, minPartySize: 1, maxOnlinePartySize: 8, sameDayCutoffMin: 0, bufferMin: 0, holdReleaseMin: 120, lateAlertMin: 10, noShowGraceMin: 20, overTurnAlertMin: 10, conflictLookaheadMin: 60, waitlistNotifyGraceMin: 10 },
+      bookingRules: { locationId: "loc", bookingWindowDays: 30, minPartySize: 1, maxOnlinePartySize: 8, sameDayCutoffMin: 0, bufferMin: 0, holdReleaseMin: 120, lateAlertMin: 10, noShowGraceMin: 20, overTurnAlertMin: 10, conflictLookaheadMin: 60, waitlistNotifyGraceMin: 10, arrivedWaitAlertMin: 10, nearFitMin: 15 },
       paymentRules: [],
     },
     today: "2026-12-10",
@@ -250,6 +250,30 @@ describe("rail model", () => {
 });
 
 // ------------------------------------------------------------------ timeline
+describe("row action matches the moment (H8, H10)", () => {
+  const rules = { noShowGraceMin: 20 };
+  const now = Date.parse("2026-12-11T22:40:00Z"); // 5:40 PM New York
+  const at = (min: number) => new Date(now + min * 60_000).toISOString();
+  it("Seat when here or due within 30 min, nothing for later rows, No-show? past the grace", () => {
+    expect(rowAction({ status: "arrived", startsAt: at(120) }, now, rules, true)).toBe("seat");
+    expect(rowAction({ status: "confirmed", startsAt: at(30) }, now, rules, true)).toBe("seat");
+    expect(rowAction({ status: "confirmed", startsAt: at(31) }, now, rules, true)).toBeNull();
+    expect(rowAction({ status: "booked", startsAt: at(-19) }, now, rules, true)).toBe("seat");
+    expect(rowAction({ status: "booked", startsAt: at(-20) }, now, rules, true)).toBe("no_show");
+    expect(rowAction({ status: "arrived", startsAt: at(-60) }, now, rules, true)).toBe("seat");
+    expect(rowAction({ status: "confirmed", startsAt: at(10) }, now, rules, false)).toBeNull();
+    expect(rowAction({ status: "seated", startsAt: at(0) }, now, rules, true)).toBeNull();
+  });
+  it("only a missing card is flagged", () => {
+    const pay = (kind: "none" | "card_hold" | "deposit", status: "none" | "card_saved" | "deposit_paid") =>
+      ({ kind, status, amountCents: 0, cardLabel: null, mockRef: null, amountPerGuestCents: 0, cancelWindowHours: 24, feePending: false });
+    expect(missingCard({ status: "confirmed", payment: pay("card_hold", "card_saved") })).toBe(false);
+    expect(missingCard({ status: "confirmed", payment: pay("card_hold", "none") })).toBe(true);
+    expect(missingCard({ status: "confirmed", payment: pay("none", "none") })).toBe(false);
+    expect(missingCard({ status: "finished", payment: pay("deposit", "none") })).toBe(false);
+  });
+});
+
 describe("timeline geometry", () => {
   const tz = "America/New_York";
   const periods = snapshotFixture().config.servicePeriods as ServicePeriod[];
@@ -320,7 +344,17 @@ describe("seat bar state", () => {
   it("full turn: normal seat label and reasons", () => {
     const s = seatBarState({ intent: "seat", partySize: 2, durationMin: 120, candidate: cand("T3", ["t3"]), formatClock: clock });
     expect(s).toMatchObject({ tone: "ok", buttonLabel: "Seat at T3", allowShort: false, disabled: false, tableIds: ["t3"] });
-    expect(s.reason).toBe("Exact fit · Free for the rest of the day");
+    expect(s.reason).toBe("Right size · nothing after");
+    // S5: host words, with when they'd finish and who comes next.
+    const next = seatBarState({
+      intent: "seat",
+      partySize: 2,
+      durationMin: 120,
+      candidate: cand("T3", ["t3"], { assigned: true, freeUntil: "2026-12-11T01:00:00.000Z", reasons: ["Assigned table", "Exact fit", "Free until 8:00 PM"] }),
+      formatClock: clock,
+      finishLabel: "7:45 PM",
+    });
+    expect(next.reason).toBe("Their table · finish by 7:45 PM · next party 8:00 PM");
   });
 
   it("short: honest tight text and Seat anyway with allowShort", () => {
@@ -351,6 +385,9 @@ describe("seat bar state", () => {
     });
     expect(busy.reason).toBe("T2 is seated (Ito, 1:25 left).");
     expect(busy.disabled).toBe(true);
+    // S4: the disabled button says why instead of reading like a call to action.
+    expect(busy.buttonLabel).toBe("T2 is taken");
+    expect(small.buttonLabel).toBe("T4 is too small");
     const held = seatBarState({ intent: "seat", partySize: 2, durationMin: 120, candidate: null, tapped: { ...base, status: "held", holdReason: "Owner" }, formatClock: clock });
     expect(held.disabled).toBe(true);
   });
@@ -366,5 +403,27 @@ describe("seat bar state", () => {
     expect(candidatesForTable(all, "t6").map((c) => c.label)).toEqual(["T6", "T5 + T6", "T6 + T7"]);
     expect(candidatesForTable(all, "t9")).toEqual([]);
     expect(findCandidate(all, ["t6", "t5"])!.label).toBe("T5 + T6");
+  });
+});
+
+describe("service name from the bookings, not the weekday (E2)", () => {
+  it("Dinner at 5:40 PM; still Dinner at 1:30 AM after a Friday dinner; Weekend Lunch at noon Saturday", async () => {
+    const { makeStore, at, DAY, REAL_NOW } = await import("@/lib/server/testkit");
+    const { buildSnapshot } = await import("@/lib/server/queries");
+    const { addDays } = await import("@/lib/domain/time");
+    const { periodLabel } = await import("./serviceLabel");
+    const s = makeStore();
+    const snapAt = (iso: string) => {
+      s.clock.offsetMs = Date.parse(iso) - REAL_NOW;
+      return buildSnapshot(s, "loc_demo");
+    };
+    const evening = snapAt(at("17:40"));
+    expect(periodLabel(evening, evening.today, Date.parse(at("17:40")))).toBe("Dinner");
+    const late = snapAt(at("01:30", addDays(DAY, 1)));
+    expect(late.today).toBe(DAY); // the business day has not rolled over
+    expect(periodLabel(late, late.today, Date.parse(at("01:30", addDays(DAY, 1))))).toBe("Dinner");
+    const noon = snapAt(at("12:00", addDays(DAY, 1)));
+    expect(noon.today).toBe(addDays(DAY, 1));
+    expect(periodLabel(noon, noon.today, Date.parse(at("12:00", addDays(DAY, 1))))).toBe("Weekend Lunch");
   });
 });

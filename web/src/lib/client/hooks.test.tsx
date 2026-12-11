@@ -183,7 +183,8 @@ describe("demo clock hooks", () => {
     const clock = renderHook(() => useDemoClock());
     await waitFor(() => expect(snap.result.current.data).toBeDefined());
     const before = Date.parse(snap.result.current.data!.clock.now);
-    const t7 = () => snap.result.current.data!.tableStates.find((t) => t.tableId === "tbl_t7")!.status;
+    // T6 is free until 8:00: open at 5:40, reserved soon once the gap is shorter than a 2 h turn.
+    const t7 = () => snap.result.current.data!.tableStates.find((t) => t.tableId === "tbl_t6")!.status;
     expect(t7()).toBe("open");
     await act(async () => {
       await clock.result.current.advance(30);
@@ -203,7 +204,7 @@ describe("useCurrentLocation + LocationSwitcherConnected", () => {
     const select = (await screen.findByRole("combobox")) as HTMLSelectElement;
     expect(select.value).toBe("loc_demo");
     await waitFor(() => expect(calls).toContain("GET /api/locations"));
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Shijiri Demo (mock)"]);
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Shijiri Demo"]);
 
     let secondId = "";
     await act(async () => {

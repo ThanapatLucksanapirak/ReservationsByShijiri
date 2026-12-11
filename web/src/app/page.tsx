@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon, MockBadge, SkipLink, type IconName } from "@/components/ui";
+import { Icon, SkipLink, type IconName } from "@/components/ui";
 import { MockRibbon } from "@/components/shell/MockRibbon";
 
 export const metadata: Metadata = { title: { absolute: "Home · Shijiri Reservations (Demo)" } };
@@ -15,7 +15,7 @@ const entries: {
   {
     href: "/book",
     title: "Book a table",
-    body: "The guest flow: pick a time, add details, hold the table with a mock card.",
+    body: "The guest flow: pick a time, add details, hold the table with a test card.",
     icon: "calendar",
     who: "Guests",
   },
@@ -39,7 +39,7 @@ const more: { href: string; title: string; body: string; icon: IconName }[] = [
   {
     href: "/ops",
     title: "Demo tools",
-    body: "Move the demo clock, see mock texts and emails, reset the data.",
+    body: "Move the demo clock, read the texts and emails it would send, reset the data.",
     icon: "flask",
   },
   {
@@ -62,14 +62,13 @@ export default function HomePage() {
       >
         <header className="flex flex-col gap-2">
           <p className="flex items-center gap-2 text-subhead font-semibold text-label-2">
-            Shijiri Demo <MockBadge />
+            Shijiri Demo
           </p>
           <h1 className="text-large-title text-label md:text-[44px] md:leading-[50px]">
             Reservations
           </h1>
           <p className="max-w-[52ch] text-body text-label-2">
-            A calm place to take bookings, seat guests and run the waitlist. Choose where to
-            start.
+            Take bookings, seat guests and run the waitlist. Choose where to start.
           </p>
         </header>
 

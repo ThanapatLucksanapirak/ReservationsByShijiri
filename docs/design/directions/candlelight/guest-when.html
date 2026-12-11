@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book dinner: Shijiri Demo</title>
+<meta name="theme-color" content="#14110D">
+<link rel="stylesheet" href="candlelight.css">
+<style>
+  body { min-height: 100vh; }
+  .top {
+    height: 56px; padding: 0 var(--s5);
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--rule);
+  }
+  .wordmark { font-family: var(--font-display); font-size: 24px; line-height: 28px; letter-spacing: 0.04em; }
+  .top .link { font-size: 15px; line-height: 20px; color: var(--text-2); }
+
+  main { padding: var(--s5) var(--s5) 168px; }
+
+  /* photo slot: 3:2, full bleed (3:4 pushed the date and times below the fold). Collapsed until the owner supplies a photograph. */
+  .photo { margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) var(--s5); aspect-ratio: 3 / 2; background: var(--surface); border-radius: var(--r-plane); display: none; }
+  [data-photo="on"] .photo { display: flex; align-items: flex-end; padding: var(--s5); }
+  .photo p { font-size: 15px; line-height: 22px; color: var(--text-3); max-width: 26ch; }
+
+  .meta { font-size: 15px; line-height: 20px; color: var(--text-2); }
+  .hero { font-size: 52px; line-height: 54px; letter-spacing: -0.015em; margin-top: var(--s2); }
+  .hero span { display: block; }
+  /* with a photograph the photo is the image, so the date steps down to one line */
+  [data-photo="on"] .hero { font-size: 36px; line-height: 40px; }
+  [data-photo="on"] .hero span { display: inline; }
+  [data-photo="on"] .hero span + span::before { content: " "; }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: var(--s5) -6px 0; }
+  .day {
+    height: 60px; border-radius: var(--r-ctl); border: 1px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .day small { font-size: 14px; line-height: 18px; color: var(--text-3); }
+  .day b { font-weight: 400; font-size: 20px; line-height: 24px; }
+  .day[aria-pressed="true"] { border-color: var(--select); box-shadow: inset 0 0 0 1px var(--select); }
+  .day[aria-pressed="true"] b { color: var(--brass); }
+  .day[aria-pressed="true"] small { color: var(--text-2); }
+  .weeknav { display: flex; justify-content: space-between; margin-top: var(--s2); font-size: 15px; line-height: 20px; }
+  .weeknav .link { color: var(--text-2); }
+
+  .guests {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: var(--s4); padding: var(--s2) 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  }
+  .guests__label { font-size: 17px; }
+  .stepper { display: flex; align-items: center; gap: var(--s4); }
+  .stepper button {
+    width: 44px; height: 44px; border-radius: var(--r-ctl); border: 1px solid var(--rule-strong);
+    display: grid; place-items: center;
+  }
+  .stepper svg { width: 14px; height: 14px; stroke: var(--text); stroke-width: 1.5; }
+  .stepper output { font-size: 20px; line-height: 24px; min-width: 2ch; text-align: center; }
+
+  .seatings-h { display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--s5); }
+  .seatings-h h2 { font-size: 17px; line-height: 26px; font-weight: 500; }
+  .seatings-h p { font-size: 15px; line-height: 20px; color: var(--text-3); }
+  .sline { margin-top: var(--s3); }
+
+  .times { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); margin-top: var(--s4); }
+  .time {
+    height: 48px; border-radius: var(--r-ctl); border: 1px solid var(--rule);
+    font-size: 20px; line-height: 24px;
+    transition: border-color var(--t-host) var(--ease-out);
+  }
+  .time:hover { border-color: var(--rule-strong); }
+  .time[aria-pressed="true"] { border-color: var(--select); box-shadow: inset 0 0 0 1px var(--select); color: var(--brass); font-weight: 500; }
+  .gap-note { margin-top: var(--s3); font-size: 15px; line-height: 22px; color: var(--text-3); }
+
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: var(--surface); border-top: 1px solid var(--rule);
+    padding: var(--s4) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));
+  }
+  .bar__line { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s3); }
+  .bar__line b { font-weight: 500; font-size: 17px; }
+  .bar__line span { font-size: 15px; color: var(--text-2); }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="wordmark" aria-label="Shijiri">Shijiri</span>
+  <a class="link" href="#">Change location</a>
+</header>
+
+<main class="page-in">
+  <div class="photo" role="img" aria-label="Photograph of the dining room at service">
+    <p>The room at service. Photograph to come from the restaurant.</p>
+  </div>
+
+  <p class="meta">Shijiri Demo · dinner</p>
+  <h1 class="hero display fade-in" aria-live="polite"><span>Friday</span><span class="num">18 December</span></h1>
+
+  <div class="week" role="group" aria-label="Choose a date">
+    <button class="day" aria-pressed="false"><small>Mon</small><b class="num">14</b></button>
+    <button class="day" aria-pressed="false"><small>Tue</small><b class="num">15</b></button>
+    <button class="day" aria-pressed="false"><small>Wed</small><b class="num">16</b></button>
+    <button class="day" aria-pressed="false"><small>Thu</small><b class="num">17</b></button>
+    <button class="day" aria-pressed="true"><small>Fri</small><b class="num">18</b></button>
+    <button class="day" aria-pressed="false"><small>Sat</small><b class="num">19</b></button>
+    <button class="day" aria-pressed="false"><small>Sun</small><b class="num">20</b></button>
+  </div>
+  <div class="weeknav"><a class="link num" href="#" aria-label="Previous week, 7 to 13 December">← 7–13 Dec</a><a class="link num" href="#" aria-label="Next week, 21 to 27 December">21–27 Dec →</a></div>
+
+  <div class="guests">
+    <span class="guests__label" id="g-l">Guests</span>
+    <div class="stepper" role="group" aria-labelledby="g-l">
+      <button aria-label="One fewer guest"><svg viewBox="0 0 14 14" fill="none"><path d="M1 7h12"/></svg></button>
+      <output class="num" aria-live="polite">2</output>
+      <button aria-label="One more guest"><svg viewBox="0 0 14 14" fill="none"><path d="M1 7h12M7 1v12"/></svg></button>
+    </div>
+  </div>
+
+  <div class="seatings-h">
+    <h2>Seatings</h2>
+    <p>New York time · about 2 hours</p>
+  </div>
+
+  <!-- overview of the evening, 5 pm to 11 pm; the buttons below are the control -->
+  <div class="sline" aria-hidden="true">
+    <div class="sline__rule"></div>
+    <span class="sline__seat" style="left:8.33%"></span>
+    <span class="sline__seat" style="left:12.5%"></span>
+    <span class="sline__seat" style="left:16.67%"></span>
+    <span class="sline__seat" style="left:20.83%"></span>
+    <span class="sline__seat" style="left:54.17%"></span>
+    <span class="sline__seat" style="left:58.33%"></span>
+    <span class="sline__span" style="left:62.5%; width:33.33%"></span>
+    <span class="sline__seat" style="left:66.67%"></span>
+    <span class="sline__pin" style="left:62.5%"></span>
+    <span class="sline__tick sline__tick--start num" style="left:0">5 pm</span>
+    <span class="sline__tick num" style="left:62.5%">8:45</span>
+    <span class="sline__tick sline__tick--end num" style="left:100%">11 pm</span>
+  </div>
+
+  <div class="times" role="group" aria-label="Early seatings">
+    <button class="time num" aria-pressed="false">5:30</button>
+    <button class="time num" aria-pressed="false">5:45</button>
+    <button class="time num" aria-pressed="false">6:00</button>
+    <button class="time num" aria-pressed="false">6:15</button>
+  </div>
+  <p class="gap-note">6:30 to 8:00 is fully booked.</p>
+  <div class="times" role="group" aria-label="Late seatings">
+    <button class="time num" aria-pressed="false">8:15</button>
+    <button class="time num" aria-pressed="false">8:30</button>
+    <button class="time num" aria-pressed="true">8:45</button>
+    <button class="time num" aria-pressed="false">9:00</button>
+  </div>
+</main>
+
+<div class="bar">
+  <div class="bar__line">
+    <b class="num">Friday at 8:45 pm</b>
+    <span class="num">2 guests · until about 10:45</span>
+  </div>
+  <a class="btn btn--primary btn--block" href="guest-reserve.html">Continue</a>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("photo") === "1") document.body.dataset.photo = "on";
+</script>
+</body>
+</html>

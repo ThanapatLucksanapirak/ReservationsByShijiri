@@ -16,13 +16,23 @@ import { Icon, type IconName } from "./Icon";
 
 export type ToastTone = "info" | "success" | "warning" | "error";
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+  /** "undo" reverses the host's own last change and is bound to Ctrl/Cmd+Z. Default "link". */
+  kind?: "undo" | "link";
+}
+
 export interface ToastOptions {
   title: string;
   description?: string;
   /** Default "info". "error" is announced assertively. */
   tone?: ToastTone;
-  /** One inline action, e.g. { label: "Undo", onClick }. */
-  action?: { label: string; onClick: () => void };
+  /**
+   * One inline action, e.g. { label: "Undo", kind: "undo", onClick }. Only an action with
+   * kind "undo" answers Ctrl/Cmd+Z; anything else (e.g. "Open") is a plain button.
+   */
+  action?: ToastAction;
   /** Milliseconds before auto-dismiss. 0 = stay until dismissed. */
   duration?: number;
 }
@@ -67,7 +77,8 @@ function makeApi(
   return api;
 }
 
-const MAX_VISIBLE = 3;
+/** Bottom of the main pane holds at most two toasts (host-admin.md 5.3). */
+const MAX_VISIBLE = 2;
 let counter = 0;
 
 /** True when the key event comes from a place where Ctrl/Cmd+Z means text undo. */
@@ -98,6 +109,11 @@ function isApplePlatform(): boolean {
  * skip link and page content). It is a direct child of <body> marked
  * data-toast-region, which ModalBase never makes inert, so "Undo" keeps working
  * while a sheet is open.
+ *
+ * Visually it sits at the BOTTOM CENTRE of the main pane (host-admin.md 5.3), never
+ * over the top bar: horizontally centred on `[data-toast-anchor]` (the host floor) or
+ * `#main`, and vertically just above the anchor's bottom edge, the bottom tab bar, or
+ * the viewport edge, whichever is highest on screen.
  */
 function useToastHost(): HTMLElement | null {
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -105,7 +121,7 @@ function useToastHost(): HTMLElement | null {
     const el = document.createElement("div");
     el.setAttribute("data-toast-region", "");
     el.className =
-      "pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))]";
+      "pointer-events-none fixed bottom-0 left-0 right-0 z-[70] flex flex-col-reverse items-center gap-2 px-3";
     document.body.prepend(el);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the portal target only exists after mount
     setHost(el);
@@ -114,6 +130,36 @@ function useToastHost(): HTMLElement | null {
     };
   }, []);
   return host;
+}
+
+/** Place the region over the main pane, above the bottom chrome. Pure DOM measuring, safe to call often. */
+export function placeToastRegion(el: HTMLElement): void {
+  if (typeof window === "undefined") return;
+  const vh = window.innerHeight;
+  const vw = window.innerWidth;
+  const anchor =
+    document.querySelector<HTMLElement>("[data-toast-anchor]") ?? document.getElementById("main");
+  let left = 0;
+  let width = vw;
+  let bottom = 12;
+  const tabbar = document.querySelector<HTMLElement>('nav[aria-label="Staff"].fixed');
+  if (tabbar && tabbar.getBoundingClientRect().height > 0) {
+    bottom = Math.max(bottom, vh - tabbar.getBoundingClientRect().top + 12);
+  }
+  if (anchor) {
+    const r = anchor.getBoundingClientRect();
+    if (r.width > 0) {
+      left = Math.max(0, r.left);
+      width = Math.min(vw, r.right) - left;
+    }
+    // Sit just inside the anchor's bottom edge when that edge is on screen (keeps the
+    // host seat bar below the floor uncovered).
+    if (r.bottom > vh * 0.45 && r.bottom < vh) bottom = Math.max(bottom, vh - r.bottom + 12);
+  }
+  el.style.left = `${left}px`;
+  el.style.right = "auto";
+  el.style.width = `${width}px`;
+  el.style.bottom = `max(${bottom}px, env(safe-area-inset-bottom))`;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -138,9 +184,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const api = useMemo(() => makeApi(push, dismiss), [push, dismiss]);
   const host = useToastHost();
 
-  // Ctrl+Z / Cmd+Z runs the NEWEST toast's action (e.g. Undo) unless focus is in
-  // a text field, where the key keeps its native text-undo meaning.
-  const newestWithAction = [...toasts].reverse().find((t) => t.action);
+  // Re-measure the main pane whenever toasts appear and while the window changes size.
+  const hasToasts = toasts.length > 0;
+  useEffect(() => {
+    if (!host || !hasToasts) return;
+    const place = () => placeToastRegion(host);
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [host, hasToasts, toasts]);
+
+  // Ctrl+Z / Cmd+Z runs the NEWEST Undo action unless focus is in a text field, where
+  // the key keeps its native text-undo meaning. Other actions ("Open") never answer it.
+  const newestWithAction = [...toasts].reverse().find((t) => t.action?.kind === "undo");
   const newestRef = useRef(newestWithAction);
   useEffect(() => {
     newestRef.current = newestWithAction;
@@ -153,7 +213,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
       if (isTextEditingTarget(event.target)) return;
       const toast = newestRef.current;
-      if (!toast?.action) return;
+      if (toast?.action?.kind !== "undo") return;
       event.preventDefault();
       toast.action.onClick();
       dismiss(toast.id);
@@ -169,8 +229,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Top centre at every size: tried bottom centre at Checkpoint 2, but
-          there it covers sheet forms and the host seat bar. */}
+      {/* Bottom centre of the main pane, above the host seat bar and the tab bar
+          (placeToastRegion). Newest nearest the bottom edge. */}
       {host &&
         createPortal(
           <>
@@ -199,7 +259,7 @@ function ToastCard({
 }: {
   toast: ToastItem;
   onDismiss: (id: string) => void;
-  /** This toast's action answers Ctrl/Cmd+Z (only the newest action toast). */
+  /** This toast's action answers Ctrl/Cmd+Z (only the newest Undo toast). */
   shortcut: boolean;
 }) {
   const [paused, setPaused] = useState(false);

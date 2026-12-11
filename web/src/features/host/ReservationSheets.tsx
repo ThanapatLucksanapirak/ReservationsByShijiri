@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Banner, Button, Select, Sheet, Stepper, TextArea, TextField, useToast } from "@/components/ui";
 import { MINUTE_MS, formatLocalTime, ms, periodRunsOn, timeToMinutes, minutesToTime, zonedToUtc } from "@/lib/domain/time";
-import type { ID, LocalDate, LocationConfig, Reservation, ServicePeriod, SlotOption, SlotTakenDetails } from "@/lib/domain/types";
+import { buildBusy, findCandidates, turnMinutes } from "@/lib/domain";
+import type { EngineState, ID, LocalDate, LocationConfig, Reservation, ServicePeriod, SlotOption, SlotTakenDetails } from "@/lib/domain/types";
 import {
   actions,
   formatLocalDate,
@@ -43,21 +44,41 @@ export function staffTimes(periods: readonly ServicePeriod[], date: LocalDate, t
   return out;
 }
 
-const SLOT_REASON: Record<string, string> = {
-  no_table: "no table free",
-  pacing: "busy slot",
-  past: "past",
-  cutoff: "",
-  closed: "closed",
-  outside_window: "",
-};
-
-function annotate(times: StaffTimeOption[], slots: SlotOption[] | undefined): { value: string; label: string }[] {
-  const byIso = new Map((slots ?? []).map((s) => [s.startsAt, s] as const));
+/**
+ * Each staff time, labelled for THIS party size (X2): "no table for 6" when no table or
+ * combination is free for the whole turn (checked on the live floor, ignoring the booking being
+ * edited), "kitchen full" when the slot's pacing cap is reached. Online-only limits
+ * (cutoff, booking window) never apply to staff.
+ */
+export function annotateStaff(
+  times: StaffTimeOption[],
+  q: {
+    cfg: LocationConfig;
+    state: EngineState;
+    now: string;
+    partySize: number;
+    ignoreReservationId?: ID | null;
+    slots?: SlotOption[];
+  },
+): { value: string; label: string; fits: boolean }[] {
+  const byIso = new Map((q.slots ?? []).map((s) => [s.startsAt, s] as const));
+  const busy = buildBusy(q.cfg, q.state, q.now, { ignoreReservationId: q.ignoreReservationId });
+  const durationMin = turnMinutes(q.cfg.turnTimeRules, q.partySize);
   return times.map((t) => {
-    const s = byIso.get(t.value);
-    const note = s && !s.available && s.reason ? SLOT_REASON[s.reason] : "";
-    return { value: t.value, label: note ? `${t.label} · ${note}` : t.label };
+    const fits =
+      findCandidates(q.cfg, q.state, {
+        partySize: q.partySize,
+        startsAt: t.value,
+        durationMin,
+        source: "staff",
+        now: q.now,
+        allowShort: false,
+        ignoreReservationId: q.ignoreReservationId,
+        busy,
+      }).length > 0;
+    const slot = byIso.get(t.value);
+    const note = !fits ? `no table for ${q.partySize}` : slot && !slot.available && slot.reason === "pacing" ? "kitchen full" : "";
+    return { value: t.value, label: note ? `${t.label} · ${note}` : t.label, fits };
   });
 }
 
@@ -67,6 +88,11 @@ export function largestSeating(cfg: Pick<LocationConfig, "tables" | "combination
   for (const t of cfg.tables) if (t.active) max = Math.max(max, t.maxSeats);
   for (const c of cfg.combinations) if (c.active) max = Math.max(max, c.maxSeats);
   return max;
+}
+
+interface EditProblem extends SlotProblem {
+  /** X2: the size / time fits no table: the host may save it and pick tables at seating. */
+  canSaveWithoutTable?: boolean;
 }
 
 export interface SlotProblem {
@@ -122,8 +148,15 @@ function NewReservationForm({ onClose, onCreated }: { onClose: () => void; onCre
 
   const avail = useAvailability(locationId, date, party);
   const times = useMemo(
-    () => annotate(staffTimes(snap.config.servicePeriods, date, tz, date === snap.today && clockReady ? nowMs : null), avail.data?.slots),
-    [snap.config.servicePeriods, snap.today, date, tz, nowMs, clockReady, avail.data?.slots],
+    () =>
+      annotateStaff(staffTimes(snap.config.servicePeriods, date, tz, date === snap.today && clockReady ? nowMs : null), {
+        cfg: snap.config,
+        state: snap,
+        now: snap.clock.now,
+        partySize: party,
+        slots: avail.data?.slots,
+      }),
+    [snap, date, tz, nowMs, clockReady, avail.data?.slots, party],
   );
   const timeValue = times.some((t) => t.value === time) ? time : "";
 
@@ -175,7 +208,7 @@ function NewReservationForm({ onClose, onCreated }: { onClose: () => void; onCre
       open
       onClose={onClose}
       title="New reservation"
-      description="Phone or in-person booking. No card is taken (mock)."
+      description="Phone or in-person booking. No card is taken."
       size="md"
       footer={
         <div className="flex justify-end gap-2">
@@ -251,19 +284,28 @@ function EditForm({ r, onClose }: { r: Reservation; onClose: () => void }) {
   const toast = useToast();
   const [party, setParty] = useState(r.partySize);
   const [time, setTime] = useState(r.startsAt);
-  const [problem, setProblem] = useState<{ text: string; canOverride: boolean } | null>(null);
+  const [problem, setProblem] = useState<EditProblem | null>(null);
   const [pending, setPending] = useState(false);
   const avail = useAvailability(locationId, r.date, party);
+  // Re-checked for the size on screen (X2): the list is honest for 6 the moment the stepper says 6.
   const times = useMemo(() => {
     const base = staffTimes(snap.config.servicePeriods, r.date, tz, r.date === snap.today && clockReady ? nowMs : null);
     if (!base.some((t) => t.value === r.startsAt)) base.unshift({ value: r.startsAt, label: formatTime(r.startsAt, tz) });
-    return annotate(base, avail.data?.slots);
-  }, [snap.config.servicePeriods, snap.today, r.date, r.startsAt, tz, nowMs, clockReady, avail.data?.slots]);
+    return annotateStaff(base, {
+      cfg: snap.config,
+      state: snap,
+      now: snap.clock.now,
+      partySize: party,
+      ignoreReservationId: r.id,
+      slots: avail.data?.slots,
+    });
+  }, [snap, r.date, r.startsAt, r.id, tz, nowMs, clockReady, avail.data?.slots, party]);
+  const chosen = times.find((t) => t.value === time);
   const name = guestName(guestById(snap, r.guestId));
 
-  async function submit(e: FormEvent | null, overridePacing = false) {
+  async function submit(e: FormEvent | null, overridePacing = false, withoutTable = false) {
     e?.preventDefault();
-    const patch: { startsAt?: string; partySize?: number; overridePacing?: boolean } = {};
+    const patch: { startsAt?: string; partySize?: number; overridePacing?: boolean; withoutTable?: boolean } = {};
     if (time !== r.startsAt) patch.startsAt = time;
     if (party !== r.partySize) patch.partySize = party;
     if (!patch.startsAt && !patch.partySize) {
@@ -271,18 +313,23 @@ function EditForm({ r, onClose }: { r: Reservation; onClose: () => void }) {
       return;
     }
     if (overridePacing) patch.overridePacing = true;
+    if (withoutTable) patch.withoutTable = true;
     setPending(true);
     setProblem(null);
     try {
       const updated = await actions.reservation.update(r.id, patch);
-      toast.success(`${name} updated.`, `${formatTime(updated.startsAt, tz)} · party of ${updated.partySize} · ${tableLabel(snap, updated.tableIds)}`);
+      toast.success(
+        `${name} updated.`,
+        `${formatTime(updated.startsAt, tz)} · party of ${updated.partySize} · ${updated.tableIds.length ? tableLabel(snap, updated.tableIds) : "pick a table when they arrive"}`,
+      );
       onClose();
     } catch (err) {
-      if (isApiError(err, "SLOT_TAKEN")) {
+      const reason = isApiError(err) ? (err.details as { reason?: string } | undefined)?.reason : undefined;
+      if (isApiError(err) && (err.code === "SLOT_TAKEN" || reason === "party_too_large")) {
         const d = err.details as SlotTakenDetails | undefined;
-        setProblem(slotProblem(d, party, largestSeating(snap.config), tz));
-      } else if (isApiError(err) && (err.details as { reason?: string } | undefined)?.reason === "party_too_large") {
-        setProblem(slotProblem({ reason: "party_too_large" }, party, largestSeating(snap.config), tz));
+        const p = slotProblem(reason === "party_too_large" ? { reason } : d, party, largestSeating(snap.config), tz);
+        const tableProblem = reason === "no_table" || reason === "party_too_large";
+        setProblem({ ...p, canSaveWithoutTable: tableProblem });
       } else if (isApiError(err)) setProblem({ text: err.message, canOverride: false });
       else setProblem({ text: "That didn't save. Try again.", canOverride: false });
     } finally {
@@ -312,9 +359,13 @@ function EditForm({ r, onClose }: { r: Reservation; onClose: () => void }) {
         {problem && (
           <Banner
             tone="warning"
-            title="Not changed"
+            title={problem.canSaveWithoutTable ? `No table for ${party} at ${formatTime(time, tz)}` : "Not saved yet"}
             action={
-              problem.canOverride ? (
+              problem.canSaveWithoutTable ? (
+                <Button size="sm" variant="tinted" loading={pending} onClick={() => void submit(null, false, true)}>
+                  Save anyway and pick a table
+                </Button>
+              ) : problem.canOverride ? (
                 <Button size="sm" variant="tinted" loading={pending} onClick={() => void submit(null, true)}>
                   Save anyway
                 </Button>
@@ -322,13 +373,29 @@ function EditForm({ r, onClose }: { r: Reservation; onClose: () => void }) {
             }
           >
             {problem.text}
+            {problem.canSaveWithoutTable && " If you save anyway, the booking has no table until you seat them: pick or push tables together then."}
           </Banner>
         )}
         <div>
           <p className="mb-1.5 text-footnote font-semibold text-text-secondary">Party size</p>
-          <Stepper label="Party size" value={party} min={1} max={20} onChange={setParty} />
+          <Stepper
+            label="Party size"
+            value={party}
+            min={1}
+            max={20}
+            onChange={(n) => {
+              setParty(n);
+              setProblem(null);
+            }}
+          />
         </div>
-        <Select label="Time" value={time} onChange={(e) => setTime(e.target.value)} options={times} />
+        <Select
+          label="Time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          options={times}
+          hint={chosen && !chosen.fits ? `No table or combination is free for ${party} for the whole turn at this time.` : undefined}
+        />
       </form>
     </Sheet>
   );

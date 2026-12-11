@@ -1,36 +1,139 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { Button, Icon, Sheet, Stepper, TextField, useToast } from "@/components/ui";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button, Icon, IconButton, Stepper, TextField, useToast } from "@/components/ui";
 import { actions, useStaffSnapshot } from "@/lib/client";
 import { cn } from "@/lib/ui";
 import { LiveQuoteLine, MAX_WAITLIST_PARTY, WaitlistForm } from "./WaitlistForm";
 import { SeatOptions } from "./SeatOptions";
+import { walkInDefaultName } from "./model";
 
 const SIZES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
-/** Filled "Walk-in" button that opens the walk-in sheet (host-admin.md 1.9). */
-export function WalkInButton({ locationId }: { locationId: string }) {
-  const [open, setOpen] = useState(false);
+export interface WalkInButtonProps {
+  locationId: string;
+  /**
+   * Host stand: the dashboard owns the panel (rail push on iPad, popover on laptop) and
+   * passes `open` / `onToggle` / `popover`. Without them the button manages its own popover.
+   */
+  open?: boolean;
+  onToggle?: () => void;
+  /** Rendered anchored under the button (laptop popover, 420 px). */
+  popover?: ReactNode;
+}
+
+/**
+ * Filled "Walk-in" button (host-admin.md 1.9). Never a centred modal: the walk-in opens next to
+ * the floor (rail push on iPad, a 420 px popover by the button on laptop) so the floor with its
+ * seat-mode rank rings stays visible.
+ */
+export function WalkInButton({ locationId, open: openProp, onToggle, popover }: WalkInButtonProps) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = onToggle !== undefined;
+  const open = controlled ? !!openProp : ownOpen;
+  const toggle = controlled ? onToggle : () => setOwnOpen((x) => !x);
+  const panel = controlled ? popover : ownOpen ? <WalkInPanel locationId={locationId} onClose={() => setOwnOpen(false)} /> : null;
   return (
-    <>
-      <Button leading={<Icon name="plus" size={18} />} onClick={() => setOpen(true)} aria-haspopup="dialog">
+    <div className="relative shrink-0">
+      <Button
+        leading={<Icon name="plus" size={18} />}
+        onClick={toggle}
+        aria-expanded={open}
+        aria-keyshortcuts="W"
+        data-walkin-button=""
+      >
         Walk-in
       </Button>
-      <WalkInSheet locationId={locationId} open={open} onClose={() => setOpen(false)} />
-    </>
+      {panel && <WalkInPopover>{panel}</WalkInPopover>}
+    </div>
   );
 }
 
-export function WalkInSheet({ locationId, open, onClose }: { locationId: string; open: boolean; onClose: () => void }) {
+/** Non-modal popover anchored under the Walk-in button. The page behind stays live (no dim). */
+function WalkInPopover({ children }: { children: ReactNode }) {
   return (
-    <Sheet open={open} onClose={onClose} size="sm" title="Walk-in" description="Choose the party size. Tables update live.">
-      <WalkInBody locationId={locationId} onDone={onClose} />
-    </Sheet>
+    <div className="absolute right-0 top-[calc(100%+8px)] z-40 flex max-h-[calc(100dvh-140px)] w-[420px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-[16px] bg-bg-elevated-2 shadow-elev-3 ring-1 ring-separator">
+      {children}
+    </div>
   );
 }
 
-function WalkInBody({ locationId, onDone }: { locationId: string; onDone: () => void }) {
+export interface WalkInPanelProps {
+  locationId: string;
+  onClose: () => void;
+  /** The chosen size (the host floor shows rank rings for it). */
+  onPartySize?: (size: number | null) => void;
+  /** Controlled table pick (candidateKey), e.g. a table tapped on the floor. */
+  pickedKey?: string | null;
+  onPickedKey?: (key: string | null) => void;
+}
+
+/**
+ * The walk-in flow as a panel with its own title bar: in the host rail (iPad) or in the
+ * popover (laptop). Esc closes it; focus starts on the party size.
+ */
+export function WalkInPanel({ locationId, onClose, onPartySize, pickedKey, onPickedKey }: WalkInPanelProps) {
+  const titleId = useId();
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const first = ref.current?.querySelector<HTMLElement>("[data-autofocus]");
+    first?.focus();
+  }, []);
+  return (
+    <section
+      ref={ref}
+      role="region"
+      aria-labelledby={titleId}
+      data-walkin-panel=""
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <div className="hairline-b flex min-h-[52px] shrink-0 items-center gap-2 px-4">
+        <h2 id={titleId} className="flex-1 text-headline">
+          Walk-in
+        </h2>
+        <IconButton icon="x" variant="gray" aria-label="Close walk-in" onClick={onClose} />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-4">
+        <WalkInBody
+          locationId={locationId}
+          onDone={onClose}
+          onPartySize={onPartySize}
+          pickedKey={pickedKey}
+          onPickedKey={onPickedKey}
+        />
+      </div>
+    </section>
+  );
+}
+
+/** @deprecated Kept for older imports: the walk-in is a panel now (WalkInPanel), never a centred sheet. */
+export function WalkInSheet({ locationId, open, onClose }: { locationId: string; open: boolean; onClose: () => void }) {
+  return open ? (
+    <WalkInPopover>
+      <WalkInPanel locationId={locationId} onClose={onClose} />
+    </WalkInPopover>
+  ) : null;
+}
+
+function WalkInBody({
+  locationId,
+  onDone,
+  onPartySize,
+  pickedKey,
+  onPickedKey,
+}: {
+  locationId: string;
+  onDone: () => void;
+  onPartySize?: (size: number | null) => void;
+  pickedKey?: string | null;
+  onPickedKey?: (key: string | null) => void;
+}) {
   const toast = useToast();
   const { data: snap } = useStaffSnapshot(locationId);
   const tz = snap?.config.location.timeZone ?? "America/New_York";
@@ -43,6 +146,8 @@ function WalkInBody({ locationId, onDone }: { locationId: string; onDone: () => 
 
   function choose(n: number, focus: boolean) {
     setSize(n);
+    onPartySize?.(n);
+    onPickedKey?.(null);
     setWaitlistInstead(false);
     if (focus) radios.current[n - 1]?.focus();
   }
@@ -168,15 +273,33 @@ function WalkInBody({ locationId, onDone }: { locationId: string; onDone: () => 
               timeZone={tz}
               mode="walkin"
               onSummary={setSummary}
+              nearFitMin={snap?.config.bookingRules.nearFitMin ?? 15}
+              bufferMin={snap?.config.bookingRules.bufferMin ?? 0}
+              pickedKey={pickedKey}
+              onPickedKey={onPickedKey}
               onSeat={async (c, allowShort) => {
-                await actions.walkIn.seat({
+                const who = name.trim() || walkInDefaultName(size, c.label);
+                const visit = await actions.walkIn.seat({
                   locationId,
                   partySize: size,
                   tableIds: c.tableIds,
-                  name: name.trim() || undefined,
+                  name: who,
                   allowShort: allowShort || undefined,
                 });
-                toast.success(`${name.trim() || "Walk-in"} · ${size} seated at ${c.label}`);
+                toast({
+                  title: `${who} seated at ${c.label}.`,
+                  tone: "success",
+                  duration: 8000,
+                  action: {
+                    label: "Undo",
+                    kind: "undo",
+                    onClick: () =>
+                      void actions.visit
+                        .unseat(visit.id)
+                        .then(() => toast.info(`${c.label} is free again.`))
+                        .catch(() => toast.error("Couldn't undo the walk-in.")),
+                  },
+                });
                 onDone();
               }}
               fitsExtra={
@@ -184,7 +307,7 @@ function WalkInBody({ locationId, onDone }: { locationId: string; onDone: () => 
                   <TextField
                     label="Name"
                     optional
-                    placeholder="Walk-in"
+                    placeholder={`Walk-in · ${size}`}
                     value={name}
                     maxLength={60}
                     autoComplete="off"

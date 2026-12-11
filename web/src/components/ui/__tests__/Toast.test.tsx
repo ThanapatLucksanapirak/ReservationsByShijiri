@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import { ToastProvider, useToast } from "../Toast";
 
-function Trigger({ onUndo }: { onUndo?: () => void }) {
+function Trigger({ onUndo, onOpen }: { onUndo?: () => void; onOpen?: () => void }) {
   const toast = useToast();
   return (
     <>
@@ -11,10 +11,17 @@ function Trigger({ onUndo }: { onUndo?: () => void }) {
       <button onClick={() => toast.error("Could not save", "Try again")}>error</button>
       <button
         onClick={() =>
-          toast({ title: "Marked no-show", action: { label: "Undo", onClick: () => onUndo?.() } })
+          toast({ title: "Marked no-show", action: { label: "Undo", kind: "undo", onClick: () => onUndo?.() } })
         }
       >
         action
+      </button>
+      <button
+        onClick={() =>
+          toast({ title: "Clark is late", action: { label: "Open", onClick: () => onOpen?.() } })
+        }
+      >
+        open
       </button>
       <button onClick={() => toast.toast({ title: "Sticky", duration: 0 })}>sticky</button>
       <input aria-label="Notes" />
@@ -22,10 +29,10 @@ function Trigger({ onUndo }: { onUndo?: () => void }) {
   );
 }
 
-function setup(onUndo?: () => void) {
+function setup(onUndo?: () => void, onOpen?: () => void) {
   render(
     <ToastProvider>
-      <Trigger onUndo={onUndo} />
+      <Trigger onUndo={onUndo} onOpen={onOpen} />
     </ToastProvider>,
   );
 }
@@ -156,6 +163,37 @@ describe("Toast", () => {
     expect(screen.getByText("Marked no-show")).toBeInTheDocument();
     fireEvent.keyDown(document.body, { key: "z", ctrlKey: true, shiftKey: true });
     expect(onUndo).not.toHaveBeenCalled();
+  });
+
+  it("Ctrl/Cmd+Z only undoes: an 'Open' action never answers it or carries the hint", () => {
+    const onUndo = vi.fn();
+    const onOpen = vi.fn();
+    setup(onUndo, onOpen);
+    fireEvent.click(screen.getByText("action"));
+    fireEvent.click(screen.getByText("open")); // newest toast is not an Undo
+    const open = screen.getByRole("button", { name: "Open" });
+    expect(open).not.toHaveAttribute("aria-keyshortcuts");
+    expect(screen.queryByText(/z to open/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveAttribute("aria-keyshortcuts");
+
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Clark is late")).toBeInTheDocument();
+
+    // With only an Open toast left, Ctrl+Z does nothing.
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("shows at most two toasts at a time", () => {
+    setup();
+    fireEvent.click(screen.getByText("info"));
+    fireEvent.click(screen.getByText("sticky"));
+    fireEvent.click(screen.getByText("action"));
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    expect(screen.getByText("Sticky")).toBeInTheDocument();
+    expect(screen.getByText("Marked no-show")).toBeInTheDocument();
   });
 
   it("does not crash without a provider", () => {

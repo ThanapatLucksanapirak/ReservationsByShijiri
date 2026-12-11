@@ -113,10 +113,12 @@ describe("seed", () => {
     expect(states.T3.status).toBe("reserved_soon"); // arrived, waiting to sit
     expect(states.T4.status).toBe("reserved_soon"); // 17:30, late
     expect(states.T1.status).toBe("reserved_soon"); // 18:00
-    expect(states.T7.status).toBe("open"); // 18:30 is 50 min away
-    expect(states.T6).toMatchObject({ status: "open", freeUntil: at("20:00") });
-    expect(states.T8).toMatchObject({ status: "open", freeUntil: at("19:00") });
-    expect(states.P2).toMatchObject({ status: "held", holdId: "hold_1" });
+    // Open only when the gap takes the shortest turn that fits the table (2 h for 2-tops, 2 h 30 for T8).
+    expect(states.T7).toMatchObject({ status: "reserved_soon", freeUntil: at("18:30") }); // 50 min
+    expect(states.T6).toMatchObject({ status: "open", freeUntil: at("20:00") }); // 2 h 20 m
+    expect(states.T8).toMatchObject({ status: "reserved_soon", freeUntil: at("19:00") }); // 1 h 20 m
+    // Free until the 8:00 hold, long enough for a 2 h turn: "Open until 8:00 · held after".
+    expect(states.P2).toMatchObject({ status: "open", holdId: "hold_1", freeUntil: at("20:00"), freeUntilKind: "hold" });
   });
 
   it("has the hold, the waitlist, outbox and audit rows", () => {

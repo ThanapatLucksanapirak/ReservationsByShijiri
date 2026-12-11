@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Banner, Button, Card, Checkbox, GroupedList, Icon, ListRow, MockBadge, Skeleton } from "@/components/ui";
 import {
   actions,
+  formatLocalDate,
   formatParty,
   isApiError,
   newIdempotencyKey,
@@ -220,7 +221,6 @@ export function ReserveStep({
             title={
               <span className="flex flex-wrap items-center gap-2">
                 {location.name}
-                {location.isMock ? <MockBadge>Demo</MockBadge> : null}
               </span>
             }
             subtitle={location.address}
@@ -382,7 +382,10 @@ export function ReserveStep({
         summary={
           slot ? (
             <>
-              <span className="font-semibold text-text-primary">{slot.label}</span> · {formatParty(when.party)}
+              <span className="font-semibold text-text-primary">
+                {formatLocalDate(when.date)} · {slot.label}
+              </span>{" "}
+              · {formatParty(when.party)}
               {copy?.chargeNote ? <span className="block text-footnote">{copy.chargeNote}</span> : null}
             </>
           ) : undefined

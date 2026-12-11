@@ -107,9 +107,9 @@ export function WaitlistPanel({ locationId }: { locationId: string }) {
       const e = await actions.waitlist.notify(entry.id);
       toast.success(
         `${e.name} notified · ${formatTime(e.notifiedAt ?? e.joinedAt, tz)}`,
-        e.phone ? "Mock text: your table is ready." : "No phone on file: call their name at the stand.",
+        e.phone ? "Texted: your table is ready." : "No phone on file: call their name at the stand.",
       );
-      showMockHint(e.phone ? `Mock "table ready" text to ${e.name}.` : `${e.name} has no phone on file.`);
+      showMockHint(e.phone ? `"Table ready" text to ${e.name}.` : `${e.name} has no phone on file.`);
     } catch (err) {
       toast.error("Not notified", isApiError(err) ? err.message : "Try again.");
     } finally {
@@ -133,7 +133,7 @@ export function WaitlistPanel({ locationId }: { locationId: string }) {
       toast({
         title: `${entry.name} removed · ${REASON_TEXT[reason]}`,
         tone: "info",
-        action: { label: "Undo", onClick: () => void requeue(entry, "is back on the list") },
+        action: { label: "Undo", kind: "undo", onClick: () => void requeue(entry, "is back on the list") },
       });
     } catch (err) {
       toast.error("Not removed", isApiError(err) ? err.message : "Try again.");
@@ -232,6 +232,7 @@ export function WaitlistPanel({ locationId }: { locationId: string }) {
               onOpen={(el) => open({ kind: "entry", id: w.id }, el)}
               onNotify={() => void notify(w)}
               onSeat={(el) => open({ kind: "seat", id: w.id }, el)}
+              onWalkedAway={() => void remove(w, "walked_away")}
             />
           ))}
         </ol>
@@ -298,6 +299,7 @@ export function WaitlistPanel({ locationId }: { locationId: string }) {
             onSeat={() => setSheet({ kind: "seat", id: sheetEntry.id })}
             onEdit={() => setSheet({ kind: "edit", id: sheetEntry.id })}
             onRemove={() => setSheet({ kind: "remove", id: sheetEntry.id })}
+            onWalkedAway={() => void remove(sheetEntry, "walked_away")}
             onRequeue={() => void requeue(sheetEntry, sheetEntry.status === "notified" ? "is back to waiting" : "is back on the list")}
             onGuest={() => {
               setSheet(null);
@@ -394,9 +396,11 @@ interface EntryRowProps {
   onOpen: (el: HTMLElement) => void;
   onNotify: () => void;
   onSeat: (el: HTMLElement) => void;
+  /** W8: remove a notified party that never came back. */
+  onWalkedAway: () => void;
 }
 
-function EntryRow({ entry: w, position, nowMs, graceMin, fit, busy, onOpen, onNotify, onSeat }: EntryRowProps) {
+function EntryRow({ entry: w, position, nowMs, graceMin, fit, busy, onOpen, onNotify, onSeat, onWalkedAway }: EntryRowProps) {
   const waited = nowMs !== null ? waitedInfo(w, nowMs) : null;
   const g = w.status === "notified" && nowMs !== null ? graceInfo(w.notifiedAt, nowMs, graceMin) : null;
   const notified = w.status === "notified";
@@ -464,14 +468,18 @@ function EntryRow({ entry: w, position, nowMs, graceMin, fit, busy, onOpen, onNo
         </span>
       </button>
       <div className="absolute right-2 top-2 flex items-center">
-        {notified ? (
+        {notified && g?.walkedAway ? (
+          <Button variant="tinted" onClick={onWalkedAway} aria-label={`Remove ${w.name}, walked away`} data-row-primary="">
+            Remove
+          </Button>
+        ) : notified ? (
           <Button onClick={(e) => onSeat(e.currentTarget)} aria-label={`Seat ${w.name}`} data-row-primary="">
             Seat
           </Button>
         ) : (
           <Button
             data-row-primary=""
-            variant={fit ? "filled" : "tinted"}
+            variant={fit ? "tinted" : "gray"}
             loading={busy}
             onClick={onNotify}
             aria-label={`Notify ${w.name}${fit ? `, ${fit.label} fits` : ""}`}
@@ -545,6 +553,7 @@ function EntryDetails({
   onRemove,
   onRequeue,
   onGuest,
+  onWalkedAway,
 }: {
   entry: WaitlistEntry;
   snap: StaffSnapshot;
@@ -558,6 +567,7 @@ function EntryDetails({
   onRemove: () => void;
   onRequeue: () => void;
   onGuest: () => void;
+  onWalkedAway: () => void;
 }) {
   const active = w.status === "waiting" || w.status === "notified";
   const waited = nowMs !== null ? waitedInfo(w, nowMs) : null;
@@ -619,7 +629,12 @@ function EntryDetails({
             </>
           ) : (
             <>
-              <Button size="lg" fullWidth onClick={onSeat}>
+              {g?.walkedAway ? (
+                <Button size="lg" fullWidth onClick={onWalkedAway}>
+                  Remove · walked away
+                </Button>
+              ) : null}
+              <Button size="lg" fullWidth variant={g?.walkedAway ? "gray" : "filled"} onClick={onSeat}>
                 Seat…
               </Button>
               <Button size="lg" fullWidth variant="gray" onClick={onRequeue}>

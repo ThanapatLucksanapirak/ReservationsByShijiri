@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin: floor and tables, Shijiri Demo</title>
+<link rel="stylesheet" href="counter.css">
+<script src="room.js"></script>
+<style>
+  body { font-size: 14px; line-height: 20px; display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; background: var(--surface); border-right: 1px solid var(--rule); padding: 20px 12px; display: flex; flex-direction: column; }
+  .side .wordmark { padding: 0 8px; }
+  .side .wm-sub { color: var(--text-3); font-weight: 400; letter-spacing: 0; margin-left: 6px; font-size: 14px; }
+  .side .loc { margin: 20px 0 8px; padding: 0 8px; font-size: 13px; line-height: 16px; color: var(--text-3); }
+  .side a { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 8px; border-radius: var(--r); color: var(--text-2); text-decoration: none; font-weight: 500; }
+  .side a[aria-current] { background: var(--stone); color: var(--text); }
+  .side a svg { width: 14px; height: 14px; color: var(--text-3); }
+  .side hr { border: 0; border-top: 1px solid var(--rule); margin: 12px 8px; }
+  .side .foot { margin-top: auto; padding: 0 8px; font-size: 13px; line-height: 18px; color: var(--text-3); }
+
+  .main { padding: 28px 32px 32px; display: grid; grid-template-columns: 1fr 304px; gap: 0 32px; align-content: start; }
+  .head { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 26px; line-height: 30px; font-weight: 500; letter-spacing: -.02em; }
+  .head p { margin-top: 4px; color: var(--text-2); }
+  .head .right { display: flex; align-items: center; gap: 12px; }
+  .saved { color: var(--text-3); font-size: 13px; }
+  .btn { height: 36px; font-size: 14px; padding: 0 12px; }
+
+  .tools { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .tools .lab { color: var(--text-3); font-size: 13px; margin-right: 4px; }
+  .tools .sep { width: 1px; height: 20px; background: var(--rule); margin: 0 4px; }
+  .tools .icon-btn { width: 36px; height: 36px; padding: 0; }
+  .tools .icon-btn svg { width: 18px; height: 18px; }
+  .tools .end { margin-left: auto; color: var(--text-3); font-size: 13px; }
+
+  .canvas { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); height: 556px;
+    background-image: radial-gradient(circle, var(--rule) 1px, transparent 1.2px); background-size: 20px 20px; background-position: 10px 10px; }
+  .area { position: absolute; border: 1px solid var(--control); border-radius: 2px; background: color-mix(in srgb, var(--stone) 70%, transparent); }
+  .area .lab { position: absolute; left: 10px; bottom: 8px; font-size: 13px; color: var(--text-2); font-weight: 500; }
+  .door { position: absolute; height: 3px; background: var(--surface); }
+  .door-l { position: absolute; font-size: 13px; color: var(--text-3); transform: translateX(-50%); }
+  .tb { position: absolute; background: var(--ash); border-radius: var(--r); display: grid; place-content: center; text-align: center; gap: 0; }
+  .tb.round { border-radius: 50%; }
+  .tb b { font-weight: 500; font-size: 15px; line-height: 18px; }
+  .tb span { font-size: 13px; line-height: 16px; color: var(--text); }
+  .tb.sel { outline: 1.5px solid var(--moss); outline-offset: 3px; }
+  .h { position: absolute; width: 8px; height: 8px; background: var(--surface); border: 1.5px solid var(--moss); }
+  .join { position: absolute; border-left: 1px dotted var(--text-2); }
+  .dim { position: absolute; font-size: 12px; line-height: 16px; color: var(--moss); background: var(--surface); padding: 0 4px; font-weight: 500; }
+
+  .below { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 24px; }
+  h2 { font-size: 15px; line-height: 20px; font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { text-align: left; font-weight: 500; font-size: 13px; color: var(--text-3); padding: 6px 0; border-bottom: 1px solid var(--text); }
+  td { padding: 9px 0; border-bottom: 1px solid var(--rule); }
+  td.r, th.r { text-align: right; }
+  th + th, td + td { padding-left: 16px; }
+  select.input { appearance: none; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23565A52' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; }
+  tfoot td { color: var(--text-2); border-bottom: 0; font-size: 13px; }
+
+  .insp { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); align-self: start; }
+  .insp .top { padding: 16px 16px 12px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: baseline; }
+  .insp .top h2 { font-size: 20px; line-height: 24px; letter-spacing: -.01em; }
+  .insp .top span { color: var(--text-3); font-size: 13px; }
+  .insp form { padding: 16px; display: grid; gap: 16px; }
+  .insp .field label { font-size: 13px; }
+  .insp .input { height: 40px; font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--control); border-radius: var(--r); overflow: hidden; }
+  .seg button { height: 38px; border: 0; background: var(--surface); font-weight: 500; font-size: 14px; }
+  .seg button + button { border-left: 1px solid var(--control); }
+  .seg button[aria-pressed="true"] { background: var(--moss-tint); color: var(--moss); }
+  .chk { display: flex; gap: 10px; align-items: flex-start; }
+  .chk .box { width: 18px; height: 18px; border-radius: 3px; background: var(--moss); flex: none; margin-top: 1px; display: grid; place-content: center; }
+  .chk .box svg { width: 12px; height: 12px; }
+  .chk small { display: block; color: var(--text-3); font-size: 13px; }
+  .insp .rm { border-top: 1px solid var(--rule); padding: 8px 8px; }
+  .insp .rm .btn { color: var(--over); border-color: transparent; }
+
+  .guest { margin-top: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 16px 16px; }
+  .guest p { color: var(--text-2); margin-top: 2px; font-size: 13px; line-height: 18px; }
+  .guest .plan svg { display: block; max-height: 128px; }
+  .guest .plan { margin-top: 12px; background: var(--stone); padding: 10px; border-radius: 2px; }
+  .plan-area { fill: var(--stone); stroke: var(--control); stroke-width: 1; }
+  .plan-table { fill: var(--ash); }
+  .plan-door { stroke: var(--stone); stroke-width: 3; }
+  .plan-label { display: none; }
+</style>
+</head>
+<body>
+<nav class="side" aria-label="Admin">
+  <span class="wordmark">Shijiri<span class="wm-sub">Admin</span></span>
+  <p class="loc">Shijiri Demo</p>
+  <a href="#">Details</a>
+  <a href="#">Hours</a>
+  <a href="#" aria-current="page">Floor &amp; tables</a>
+  <a href="#">Turn times</a>
+  <a href="#">Booking rules</a>
+  <a href="#">Payments</a>
+  <a href="#">Staff</a>
+  <hr>
+  <a href="host-floor.html">Host stand</a>
+  <a href="guest-when.html">Guest page <svg viewBox="0 0 16 16" aria-label="opens in a new tab"><path d="M6 3h7v7M13 3L5 11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+  <p class="foot">Demo data. It resets when the server restarts.</p>
+</nav>
+
+<main class="main">
+  <div class="head">
+    <div>
+      <h1>Floor &amp; tables</h1>
+      <p>Hosts see this plan at the stand, and guests see it without table names.</p>
+    </div>
+    <div class="right">
+      <span class="saved">Saved <span class="num">6:58</span> pm</span>
+      <a class="btn" href="guest-when.html">Preview guest page</a>
+    </div>
+  </div>
+
+  <div>
+    <div class="tools">
+      <span class="lab">Add</span>
+      <button class="btn">2-top</button>
+      <button class="btn">4-top</button>
+      <button class="btn">Round</button>
+      <span class="sep"></span>
+      <button class="btn">Join tables</button>
+      <button class="btn">Add area</button>
+      <span class="sep"></span>
+      <button class="btn icon-btn" aria-label="Undo"><svg viewBox="0 0 20 20"><path d="M7 5L3.5 8.5 7 12M4 8.5h8a4 4 0 0 1 0 8H9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      <button class="btn icon-btn" aria-label="Redo" disabled style="opacity:.35"><svg viewBox="0 0 20 20"><path d="M13 5l3.5 3.5L13 12M16 8.5H8a4 4 0 0 0 0 8h3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      <span class="end">Drag to move · arrow keys nudge</span>
+    </div>
+    <div class="canvas" id="canvas"></div>
+
+    <div class="below">
+      <section>
+        <h2>Areas</h2>
+        <table>
+          <thead><tr><th>Area</th><th class="r">Tables</th><th class="r">Seats</th><th>Guests can book</th></tr></thead>
+          <tbody>
+            <tr><td>Dining room</td><td class="r num">8</td><td class="r num">26</td><td>Yes</td></tr>
+            <tr><td>Patio</td><td class="r num">2</td><td class="r num">4</td><td>Yes, parties of 2</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="4"><span class="num">30</span> seats · <span class="num">10</span> tables · <span class="num">1</span> joined pair</td></tr></tfoot>
+        </table>
+      </section>
+      <section>
+        <h2>Joined tables</h2>
+        <table>
+          <thead><tr><th>Tables</th><th class="r">Seats</th><th>Used for</th></tr></thead>
+          <tbody>
+            <tr><td>T6 + T7</td><td class="r"><span class="num">4</span>–<span class="num">6</span></td><td>Parties of 5 and 6</td></tr>
+            <tr><td colspan="3" class="faint">Join two tables that touch on the plan to seat larger parties.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <aside>
+    <div class="insp" aria-label="Selected table">
+      <div class="top"><h2>T8</h2><span>Dining room</span></div>
+      <form>
+        <div class="field"><label for="nm">Name on the plan</label><input class="input" id="nm" value="T8"></div>
+        <div class="pair">
+          <div class="field"><label for="mn">Fewest guests</label><input class="input num" id="mn" value="4" inputmode="numeric"></div>
+          <div class="field"><label for="mx">Most guests</label><input class="input num" id="mx" value="6" inputmode="numeric"></div>
+        </div>
+        <div class="field"><label>Shape</label><div class="seg"><button type="button" aria-pressed="true">Rectangle</button><button type="button" aria-pressed="false">Round</button></div></div>
+        <div class="field"><label for="ar">Area</label><select class="input" id="ar"><option>Dining room</option><option>Patio</option></select></div>
+        <label class="chk"><span class="box"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="var(--on-moss)" stroke-width="1.6"/></svg></span><span>Guests can be seated here from online bookings<small>Off keeps it for walk-ins and the host's choice.</small></span></label>
+      </form>
+      <div class="rm"><button class="btn">Remove T8</button></div>
+    </div>
+
+    <div class="guest">
+      <h2>On the guest page</h2>
+      <p>No table names. The area a guest books is shaded.</p>
+      <div class="plan" id="gplan"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+  const R = ROOM, s = 10, ox = 22, oy = 22;
+  const c = document.getElementById("canvas");
+  let h = "";
+  for (const a of R.areas) h += `<div class="area" style="left:${ox + a.x * s}px;top:${oy + a.y * s}px;width:${a.w * s}px;height:${a.h * s}px"><span class="lab">${a.label}</span></div>`;
+  const e = R.entrance;
+  h += `<div class="door" style="left:${ox + e.x * s}px;top:${oy + e.y * s - 1}px;width:${e.w * s}px"></div><span class="door-l" style="left:${ox + (e.x + e.w / 2) * s}px;top:${oy + e.y * s + 6}px">Entrance</span>`;
+  for (const t of R.tables) {
+    const sel = t.id === "T8";
+    h += `<div class="tb${t.round ? " round" : ""}${sel ? " sel" : ""}" style="left:${ox + t.x * s}px;top:${oy + t.y * s}px;width:${t.w * s}px;height:${t.h * s}px"><b>${t.id}</b><span><span class="num">${t.min}</span>–<span class="num">${t.max}</span></span></div>`;
+    if (sel) {
+      const L = ox + t.x * s - 3, T = oy + t.y * s - 3, W = t.w * s + 6, H = t.h * s + 6;
+      for (const [x, y] of [[L, T], [L + W, T], [L, T + H], [L + W, T + H]]) h += `<span class="h" style="left:${x - 4}px;top:${y - 4}px"></span>`;
+      h += `<span class="dim num" style="left:${L + W / 2 - 50}px;top:${T + H + 8}px">x ${t.x} · y ${t.y} · ${t.w} × ${t.h}</span>`;
+    }
+  }
+  const t6 = R.tables.find((t) => t.id === "T7");
+  h += `<span class="join" style="left:${ox + t6.x * s}px;top:${oy + t6.y * s + 10}px;height:${t6.h * s - 20}px"></span>`;
+  c.innerHTML = h;
+  drawGuestPlan(document.getElementById("gplan"), { area: "dining" });
+</script>
+</body>
+</html>

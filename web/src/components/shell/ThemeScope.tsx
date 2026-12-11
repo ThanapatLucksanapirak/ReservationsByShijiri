@@ -50,8 +50,20 @@ export function ThemeScope({ children, mode, className }: ThemeScopeProps) {
 
   useEffect(() => {
     if (!host) return;
+    // The host stand ignores the OS appearance (dark by default), so a light capture
+    // needs the stored choice or an explicit ?theme=light (which is then remembered).
+    const param = new URLSearchParams(window.location.search).get("theme");
+    if (param === "light" || param === "dark") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, param);
+      } catch {
+        /* private mode */
+      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read persisted choice once after hydration
+      setHostChoice(param);
+      return;
+    }
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read persisted choice once after hydration
     if (saved === "light" || saved === "dark") setHostChoice(saved);
   }, [host]);
 

@@ -13,6 +13,7 @@ import {
   Sheet,
   Skeleton,
   StatusPill,
+  Stepper,
   TextArea,
   useToast,
 } from "@/components/ui";
@@ -55,6 +56,7 @@ export function ManageReservation({ token }: { token: string }) {
   const now = useNow();
   const clockReady = useClockReady();
 
+  const [fewerOpen, setFewerOpen] = useState(false);
   const [changeOpen, setChangeOpen] = useState(false);
   const [edit, setEdit] = useState<EditField | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -139,7 +141,7 @@ export function ManageReservation({ token }: { token: string }) {
   const late = open && timing === "late";
   const passed = open && timing === "passed";
   const insideWindow = r.payment.kind !== "none" && !r.canCancelFree;
-  const reminder = freeCancelReminder(r.payment, r.freeCancelUntil, tz, r.canCancelFree);
+  const reminder = freeCancelReminder(r.payment, r.freeCancelUntil, tz, r.canCancelFree, r.createdAt);
   const bookAgain = `/book?loc=${encodeURIComponent(r.location.id)}`;
 
   let heading: string;
@@ -258,10 +260,17 @@ export function ManageReservation({ token }: { token: string }) {
 
           <div className="flex flex-col gap-6">
             {insideWindow ? (
-              <p className="px-4 text-footnote text-text-secondary">
-                Changes within {r.payment.cancelWindowHours} hours are handled by phone. Please call us at{" "}
-                <TelLink phone={phone} />.
-              </p>
+              <div className="flex flex-col gap-2">
+                {r.partySize > 1 ? (
+                  <GroupedList aria-label="Change party size">
+                    <ListRow title="Fewer guests" trailing={formatParty(r.partySize)} chevron onClick={() => setFewerOpen(true)} />
+                  </GroupedList>
+                ) : null}
+                <p className="px-4 text-footnote text-text-secondary">
+                  You can still update your requests and remove guests here. To move the time or add guests within{" "}
+                  {r.payment.cancelWindowHours} hours, please call us at <TelLink phone={phone} />.
+                </p>
+              </div>
             ) : (
               <GroupedList aria-label="Change reservation">
                 <ListRow title="Change date, time or party size" chevron onClick={() => setChangeOpen(true)} />
@@ -301,6 +310,18 @@ export function ManageReservation({ token }: { token: string }) {
           onSaved={(updated) => {
             setChangeOpen(false);
             toast.success(`Your reservation is now ${dateTimeLong(updated.startsAt, tz)}.`);
+          }}
+        />
+      ) : null}
+
+      {canChange && insideWindow ? (
+        <FewerGuestsSheet
+          open={fewerOpen}
+          r={r}
+          onClose={() => setFewerOpen(false)}
+          onSaved={(n) => {
+            setFewerOpen(false);
+            toast.success(`Your table is now for ${formatParty(n)}.`);
           }}
         />
       ) : null}
@@ -519,6 +540,70 @@ function ChangeSheet({
           onAvailability={onAvailability}
           idPrefix="change"
         />
+      </div>
+    </Sheet>
+  );
+}
+
+/** G1: inside the cancellation window a guest can still drop guests online. */
+function FewerGuestsSheet({
+  open,
+  r,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  r: PublicReservation;
+  onClose: () => void;
+  onSaved: (partySize: number) => void;
+}) {
+  const [party, setParty] = useState(r.partySize);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setParty(r.partySize);
+      setMessage(null);
+    }
+  }, [open, r.partySize]);
+
+  async function save() {
+    if (saving) return;
+    if (party === r.partySize) {
+      onClose();
+      return;
+    }
+    setSaving(true);
+    setMessage(null);
+    try {
+      await actions.booking.modify(r.manageToken, { partySize: party });
+      onSaved(party);
+    } catch (e) {
+      setMessage(isApiError(e) ? e.message : "Something went wrong. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Fewer guests"
+      size="sm"
+      footer={
+        <Button size="lg" fullWidth loading={saving} onClick={() => void save()}>
+          {saving ? "Updating…" : "Update party size"}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4 px-5 pb-4">
+        {message ? <Banner tone="warning">{message}</Banner> : null}
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-body text-text-primary">Guests</span>
+          <Stepper value={party} onChange={setParty} min={1} max={r.partySize} label="Guests" formatValue={formatParty} />
+        </div>
       </div>
     </Sheet>
   );

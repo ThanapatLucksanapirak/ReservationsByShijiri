@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host: Shijiri Demo, dinner Friday 11 December</title>
+<link rel="stylesheet" href="counter.css">
+<script src="room.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { font-size: 15px; line-height: 20px; display: grid; grid-template-rows: 56px 1fr 40px; }
+
+  /* Header */
+  .hd { display: flex; align-items: center; gap: 16px; padding: 0 12px 0 20px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+  .hd .wordmark { font-size: 15px; line-height: 20px; }
+  .hd .loc { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; margin-left: -8px; border: 0; background: none; color: var(--text-2); font-size: 15px; font-weight: 500; }
+  .hd .loc svg { width: 16px; height: 16px; }
+  .sep { width: 1px; height: 20px; background: var(--rule); }
+  .svc { display: flex; align-items: center; }
+  .svc h1 { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -.01em; padding: 0 4px; white-space: nowrap; }
+  .svc .icon-btn { width: 36px; color: var(--text-2); }
+  .tabs { display: flex; height: 56px; margin-left: 8px; }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; background: none; color: var(--text-2); font-weight: 500; font-size: 15px; box-shadow: inset 0 -2px 0 transparent; text-decoration: none; }
+  .tab[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+  .tab .c { color: var(--text-3); font-weight: 400; }
+  .hd .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .clock { font-size: 15px; font-weight: 500; padding-right: 4px; }
+  .hd .btn { height: 40px; }
+
+  /* Main */
+  .main { display: grid; grid-template-columns: 1fr 400px; min-height: 0; }
+  .floor { position: relative; padding: 20px 24px; min-height: 0; overflow: hidden; }
+
+  /* Floor: drawn from Admin coordinates. State is shape and word, never a fill colour. */
+  .room { position: relative; }
+  .area { position: absolute; border: 1px solid var(--rule); border-radius: 2px; }
+  .area .lab { position: absolute; left: 12px; bottom: 8px; font-size: 13px; line-height: 16px; color: var(--text-3); }
+  .door { position: absolute; height: 3px; background: var(--stone); }
+  .door-l { position: absolute; font-size: 13px; line-height: 16px; color: var(--text-3); transform: translateX(-50%); }
+  .tb { position: absolute; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 10px 8px; border-radius: var(--r); border: 1.5px solid var(--control); background: transparent; color: var(--text); text-align: left; font-size: 13px; line-height: 16px; transition: opacity 150ms var(--ease); }
+  .tb:active { opacity: .7; }
+  .tb.round { border-radius: 50%; align-items: center; justify-content: center; text-align: center; padding: 0; gap: 2px; }
+  .tb.fill { background: var(--ash); border-color: var(--ash); }
+  .tb.reset { border-style: dashed; }
+  .tb.sel { outline: 2px solid var(--text); outline-offset: 3px; }
+  .tb .id { display: flex; justify-content: space-between; color: var(--text-2); font-weight: 500; }
+  .tb.fill .id { color: var(--text); }
+  .tb .nm { font-size: 15px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb .nm .p { font-weight: 400; color: var(--text-2); }
+  .tb.fill .nm .p { color: var(--text); }
+  .tb .cd { font-size: 20px; line-height: 22px; font-weight: 500; }
+  .tb .cd small { font-size: 13px; font-weight: 400; margin-left: 4px; }
+  .tb .st { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .tb .seam { position: absolute; top: 10px; bottom: 10px; width: 0; border-left: 1px dotted color-mix(in srgb, var(--text) 35%, transparent); }
+  .tb .sub { color: var(--text-2); white-space: nowrap; }
+  .tb.fill .sub { color: var(--text); }
+  .tb.fill .st.over span { color: var(--text); font-weight: 500; }
+  .late { color: var(--late); } .over { color: var(--over); } .allergy { color: var(--allergy); } .info { color: var(--info); }
+
+  /* The seat sheet: the one shadow in the system. */
+  .sheet { position: absolute; left: 24px; right: 24px; bottom: 20px; background: var(--raised); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px 16px 16px 20px; display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; align-items: center; }
+  .sheet h2 { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -.01em; }
+  .sheet p { color: var(--text-2); }
+  .sheet .acts { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 8px; align-items: center; }
+
+  /* Rail: a departure board. */
+  .rail { background: var(--surface); border-left: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; }
+  .now { padding: 14px 16px 4px; border-bottom: 1px solid var(--rule); }
+  .now h2, .colh { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--text-3); }
+  .alert { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 0; }
+  .alert + .alert { border-top: 1px solid var(--rule); }
+  .alert p { display: grid; gap: 2px; font-size: 16px; line-height: 20px; }
+  .alert b { font-weight: 500; }
+  .alert .pp { font-weight: 400; color: var(--text-2); }
+  .alert .why { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; line-height: 18px; color: var(--text-2); }
+  .alert .why.allergy { color: var(--allergy); }
+  .alert .btn { min-width: 120px; }
+  .alert .btn { height: 40px; }
+  .rtabs { display: flex; padding: 0 8px; border-bottom: 1px solid var(--rule); }
+  .rtabs .tab { height: 44px; }
+  .colh { display: grid; grid-template-columns: 52px 1fr 24px 52px 76px; gap: 8px; padding: 10px 16px 6px; }
+  .colh span:nth-child(3) { text-align: right; }
+  .row { display: grid; grid-template-columns: 52px 1fr 24px 52px 76px; gap: 8px; align-items: center; height: 44px; padding: 0 16px; border-top: 1px solid var(--rule); font-size: 16px; line-height: 20px; }
+  .row .tm { font-weight: 500; }
+  .row .who { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; white-space: nowrap; }
+  .row .tag { font-size: 13px; font-weight: 400; display: inline-flex; align-items: center; gap: 4px; }
+  .row .pt { text-align: right; color: var(--text-2); }
+  .row .tbl { color: var(--text-2); }
+  .row .sts { font-size: 13px; text-align: right; color: var(--text-3); display: flex; justify-content: flex-end; align-items: center; gap: 5px; white-space: nowrap; }
+  .row .sts.late, .row .sts.info { font-weight: 500; }
+  .row.sel { background: var(--raised); }
+
+  /* Footer: legend in shapes and words; totals right. */
+  .ft { display: flex; align-items: center; gap: 18px; padding: 0 20px; background: var(--surface); border-top: 1px solid var(--rule); font-size: 13px; line-height: 16px; color: var(--text-2); }
+  .ft .state { gap: 6px; }
+  .ft .tot { margin-left: auto; color: var(--text); }
+  .ft .tot span { color: var(--text-2); }
+
+  /* Timeline view */
+  .tl { position: relative; }
+  .tl .hrs { position: relative; height: 24px; margin-left: 64px; }
+  .tl .hrs span { position: absolute; transform: translateX(-50%); font-size: 13px; color: var(--text-3); }
+  .tl .lane { position: relative; z-index: auto; height: 52px; border-top: 1px solid var(--rule); }
+  .tl .lane:last-of-type { border-bottom: 1px solid var(--rule); }
+  .tl .lane .lid { position: absolute; left: 0; top: 0; bottom: 0; width: 56px; display: flex; flex-direction: column; justify-content: center; font-weight: 500; }
+  .tl .lane .lid small { font-weight: 400; color: var(--text-3); font-size: 13px; line-height: 16px; }
+  .tl .grid { position: absolute; top: 24px; bottom: 0; width: 1px; background: var(--rule); }
+  .tl .bk { position: absolute; z-index: 2; background: var(--stone); top: 7px; height: 38px; border-radius: var(--r); border: 1.5px solid var(--control); padding: 2px 8px; font-size: 13px; line-height: 16px; overflow: hidden; white-space: nowrap; display: flex; flex-direction: column; justify-content: center; }
+  .tl .bk b { font-weight: 500; font-size: 14px; }
+  .tl .bk.fill { background: var(--ash); border-color: var(--ash); }
+  .tl .bk.done { border-color: var(--rule); color: var(--text-3); }
+  .tl .brk { position: absolute; left: 40px; width: 8px; border: 1.5px solid var(--text-2); border-left: 0; border-radius: 0 2px 2px 0; }
+  .tl .bk.over b, .tl .bk.over span { color: var(--text); }
+  .tl .ovl { color: var(--over) !important; }
+  .tl .bk.reset { border-style: dashed; border-color: var(--control); color: var(--text-2); }
+  .tl .bk .x { position: absolute; top: -1.5px; bottom: -1.5px; border: 1.5px solid var(--over); border-left: 0; border-radius: 0 var(--r) var(--r) 0; }
+  .tl .bk.late { border-color: var(--late); }
+  .tl .nowl { position: absolute; z-index: 1; top: 18px; bottom: 0; width: 1px; background: var(--text); }
+  .tl .nowl span { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 500; background: var(--stone); padding: 0 4px; }
+
+  .empty { padding: 32px 16px; }
+  .empty p { font-size: 16px; line-height: 24px; color: var(--text-2); max-width: 30ch; }
+  .empty .btn { margin-top: 16px; }
+</style>
+</head>
+<body>
+<header class="hd">
+  <span class="wordmark">Shijiri</span>
+  <button class="loc">Shijiri Demo <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <span class="sep"></span>
+  <div class="svc">
+    <button class="btn icon-btn" aria-label="Previous day"><svg viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <h1>Dinner · Fri 11 Dec</h1>
+    <button class="btn icon-btn" aria-label="Next day"><svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <a class="tab" role="tab" id="tab-floor" href="?">Floor</a>
+    <a class="tab" role="tab" id="tab-tl" href="?view=timeline">Timeline</a>
+  </nav>
+  <div class="right">
+    <time class="clock">7:00 pm</time>
+    <button class="btn icon-btn" aria-label="Search guests"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button class="btn">Reservation</button>
+    <button class="btn">Walk-in</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="floor" id="floor"></div>
+  <aside class="rail" id="rail"></aside>
+</div>
+
+<footer class="ft" id="ft"></footer>
+
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get("theme") === "light") document.documentElement.dataset.theme = "light";
+const VIEW = q.get("view") === "timeline" ? "timeline" : "floor";
+const EMPTY = q.get("state") === "empty";
+document.getElementById(VIEW === "timeline" ? "tab-tl" : "tab-floor").setAttribute("aria-selected", "true");
+
+// State glyphs, 16px, one stroke weight. Each is always set beside its word.
+const G = {
+  open:    '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  due:     '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 8V2a6 6 0 0 1 6 6z" fill="currentColor"/>',
+  seated:  '<circle cx="8" cy="8" r="3.5" fill="currentColor"/><path d="M8 1.75a6.25 6.25 0 1 1-6.25 6.25" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  partial: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/>',
+  reset:   '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="1.6 2.1"/>',
+  late:    '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8h3" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  over:    '<path d="M10 2.35A6 6 0 1 1 6 2.35" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 0.5v4" stroke="currentColor" stroke-width="1.5"/>',
+  here:    '<circle cx="8" cy="8" r="3" fill="currentColor"/>',
+  allergy: '<circle cx="8" cy="8" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 11l6-6M4.5 8l3.5-3.5M8 11.5l3.5-3.5" stroke="currentColor" stroke-width="1.2"/>',
+};
+const g = (k, cls = "g") => `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true">${G[k]}</svg>`;
+
+// Tonight at 7:00 pm. One state per table; the floor, the rail and the timeline read the same list.
+const T = EMPTY ? {} : {
+  T1: { st: "late", name: "Brown", p: 2, word: "Late 15", sub: "booked 6:45" },
+  T2: { st: "seated", name: "Kim", p: 2, cd: "0:05", sub: "next Reyes 7:30" },
+  T3: { st: "open", word: "Open", sub: "all night", sel: true },
+  T4: { st: "reset", word: "Resetting", cd: "0:06", sub: "Mori 8:45" },
+  T5: { st: "seated", name: "Rossi", p: 4, cd: "0:50", sub: "next Ito 8:00" },
+  T6: { st: "partial", name: "Patel", p: 6, word: "4 of 6 here", cd: "2:10", combo: "T7", tag: "Birthday" },
+  T8: { st: "due", name: "Lopez", p: 4, word: "Due 7:15", allergy: "Shellfish" },
+  P1: { st: "over", name: "Clark", p: 2, word: "Over 12" },
+  P2: { st: "open", word: "Open", sub: "all night" },
+};
+
+function drawFloor(el) {
+  const R = ROOM, s = 9.6;
+  let h = `<div class="room" style="width:${R.w * s}px;height:${R.h * s + 24}px">`;
+  for (const a of R.areas) h += `<div class="area" style="left:${a.x * s}px;top:${a.y * s}px;width:${a.w * s}px;height:${a.h * s}px"><span class="lab">${a.label} · <span class="num">${a.seats}</span></span></div>`;
+  const e = R.entrance;
+  h += `<div class="door" style="left:${e.x * s}px;top:${e.y * s - 1}px;width:${e.w * s}px"></div><span class="door-l" style="left:${(e.x + e.w / 2) * s}px;top:${e.y * s + 6}px">Entrance</span>`;
+  const skip = new Set();
+  for (const t of R.tables) {
+    if (skip.has(t.id)) continue;
+    const d = T[t.id] || { st: "open", word: "Open", sub: "all night" };
+    let w = t.w, label = t.id;
+    if (d.combo) { const o = R.tables.find((x) => x.id === d.combo); w = o.x + o.w - t.x; skip.add(d.combo); label = `${t.id} + ${d.combo}`; }
+    const fill = ["seated", "partial", "over"].includes(d.st);
+    const cls = ["tb", t.round && "round", fill && "fill", d.st === "reset" && "reset", d.sel && "sel"].filter(Boolean).join(" ");
+    const tone = d.st === "late" ? "late" : d.st === "over" ? "over" : "";
+    const style = `left:${t.x * s}px;top:${t.y * s}px;width:${w * s}px;height:${t.h * s}px`;
+    const seats = t.round ? "" : `<span class="num" style="font-weight:400">${d.combo ? "6" : t.max}</span>`;
+    let inner = "";
+    if (t.round) {
+      inner = `<span class="id" style="display:block">${label}</span>` +
+        (d.name ? `<span class="nm">${d.name} <span class="p num">${d.p}</span></span>` : "") +
+        `<span class="st ${tone}">${g(d.st === "seated" ? "seated" : d.st)}<span class="num">${d.word || ""}</span></span>`;
+    } else {
+      let mid = d.name ? `<span class="nm">${d.name} <span class="p num">${d.p}</span>${d.tag ? ` <span class="p">· ${d.tag}</span>` : ""}</span>` : "";
+      let low = "";
+      if (d.st === "seated") low = `<span class="st">${g("seated")}<span class="cd num">${d.cd}<small>left</small></span></span><span class="sub num">${d.sub}</span>`;
+      else if (d.st === "partial") low = `<span class="st">${g("partial")}<span class="num">${d.word}</span></span><span class="cd num">${d.cd}<small>left</small></span>`;
+      else if (d.st === "reset") low = `<span class="st">${g("reset")}<span>${d.word}</span></span><span class="sub"><span class="num">6</span> min · ${d.sub}</span>`;
+      else if (d.st === "due") low = `<span class="st">${g("due")}<span class="num">${d.word}</span></span>${d.allergy ? `<span class="st allergy">${g("allergy")}${d.allergy}</span>` : ""}`;
+      else if (d.st === "late") low = `<span class="st late">${g("late")}<span class="num">${d.word}</span></span><span class="sub num">${d.sub}</span>`;
+      else low = `<span class="st">${g("open")}<span>${d.word}</span></span><span class="sub">${d.sub}</span>`;
+      if (d.st === "partial") inner = `<span class="id"><span>${label}</span>${seats}</span>${mid}<span style="display:flex;justify-content:space-between;align-items:flex-end">${low}</span>`;
+      else inner = `<span class="id"><span>${label}</span>${seats}</span>${mid}<span style="display:grid;gap:2px">${low}</span>`;
+    }
+    const seam = d.combo ? `<span class="seam" style="left:${(ROOM.tables.find((x) => x.id === d.combo).x - t.x) * s}px"></span>` : "";
+    h += `<button class="${cls}" style="${style}" aria-label="${label}">${seam}${inner}</button>`;
+  }
+  h += `</div>`;
+  if (!EMPTY) h += `<div class="sheet" role="dialog" aria-label="Seat Nguyen">
+      <h2>Seat Nguyen <span class="num" style="color:var(--text-2);font-weight:400">2</span> at T3</h2>
+      <div class="acts"><button class="btn">Other table</button><button class="btn btn--primary">Seat at T3</button></div>
+      <p>T3 seats 2 and is free all night. Booked 6:45, here since <span class="num">6:45</span>.</p>
+    </div>`;
+  el.innerHTML = h;
+}
+
+function drawTimeline(el) {
+  const start = 17, end = 24, x0 = 64, W = el.clientWidth - 48 - x0;
+  const X = (h) => x0 + ((h - start) / (end - start)) * W;
+  const lanes = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "P1", "P2"];
+  const B = [
+    ["T1", 17, 18.7, "Park", 2, "done"], ["T1", 18.75, 21.25, "Brown", 2, "late", "late 15"],
+    ["T2", 17.08, 19.08, "Kim", 2, "fill"], ["T2", 19.5, 21.5, "Reyes", 2, ""],
+    ["T3", 17, 18.75, "Chen", 2, "done"], ["T3", 19, 21.5, "Nguyen", 2, "", "here, waiting"],
+    ["T4", 17, 18.85, "Ford", 2, "done"], ["T4", 18.85, 19.1, "", 0, "reset"], ["T4", 20.75, 23.25, "Mori", 2, ""],
+    ["T5", 17.33, 19.83, "Rossi", 4, "fill"], ["T5", 20, 22.5, "Ito", 4, ""],
+    ["T6", 18.5, 21.17, "Patel", 6, "fill", "4 of 6 · birthday", 2],
+    ["T8", 19.25, 21.75, "Lopez", 4, "", "shellfish"],
+    ["P1", 17, 18.8, "Clark", 2, "fill over", "over 12"], ["P1", 20, 22, "Morgan", 2, ""],
+    ["P2", 20.5, 22.5, "Walsh", 2, ""],
+  ];
+  let h = `<div class="tl"><div class="hrs">`;
+  for (let k = start; k <= end; k++) h += `<span style="left:${X(k) - x0}px">${k === 24 ? "12" : k - 12}${k === start ? " pm" : ""}</span>`;
+  h += `</div>`;
+  for (let k = start; k <= end; k++) h += `<div class="grid" style="left:${X(k)}px"></div>`;
+  for (const id of lanes) {
+    const t = ROOM.tables.find((x) => x.id === id);
+    h += `<div class="lane"><div class="lid">${id}<small><span class="num">${t.min}</span>–<span class="num">${t.max}</span></small></div>`;
+    for (const b of B.filter((b) => b[0] === id)) {
+      const [, a, z, n, p, k, note, span] = b;
+      const cls = k.includes("fill") ? "fill" : k;
+      const ht = span ? `height:${52 * span - 14}px;` : "";
+      const x = k.includes("over") ? `<span class="x" style="left:100%;width:${X(19) - X(z)}px"></span>` : "";
+      const label = n ? `<b>${n} <span class="num" style="font-weight:400">${p}</span></b>${note ? `<span class="${k === "late" ? "late" : k.includes("over") ? "ovl" : ""}">${note}</span>` : ""}` : `<span class="sr">Resetting</span>`;
+      h += `<div class="bk ${cls}" style="left:${X(a)}px;width:${X(z) - X(a)}px;${ht}${k.includes("over") ? "overflow:visible;border-radius:var(--r) 0 0 var(--r)" : ""}">${label}${x}</div>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="brk" style="top:${24 + 52 * 5 + 14}px;height:${52 * 2 - 28}px" title="T6 + T7 joined"></div>`;
+  h += `<div class="nowl" style="left:${X(19)}px"><span class="num">7:00</span></div></div>`;
+  el.innerHTML = h;
+}
+
+function drawRail(el) {
+  if (EMPTY) {
+    el.innerHTML = `<div class="rtabs"><span class="tab" aria-selected="true">Upcoming <span class="c num">0</span></span><span class="tab">Waitlist <span class="c num">0</span></span><span class="tab">Seated <span class="c num">0</span></span></div>
+      <div class="empty"><p>No reservations tonight yet. Walk-ins and phone bookings appear here.</p><button class="btn btn--primary">Walk-in</button></div>`;
+    return;
+  }
+  const rows = [
+    ["6:45", "Brown", 2, "T1", `<span class="sts late">${g("late")}<span class="num">Late 15</span></span>`],
+    ["6:45", "Nguyen", 2, "T3", `<span class="sts info">${g("here")}<span class="num">Here 15</span></span>`, "", true],
+    ["7:15", "Lopez", 4, "T8", `<span class="sts">${g("due")}in <span class="num">15</span></span>`, `<span class="tag allergy">${g("allergy")}Shellfish</span>`],
+    ["7:30", "Reyes", 2, "T2", `<span class="sts">in <span class="num">30</span></span>`],
+    ["8:00", "Ito", 4, "T5", `<span class="sts"></span>`],
+    ["8:00", "Morgan", 2, "P1", `<span class="sts"></span>`],
+    ["8:30", "Walsh", 2, "P2", `<span class="sts"></span>`],
+    ["8:45", "Mori", 2, "T4", `<span class="sts"></span>`],
+    ["9:15", "Dunn", 2, "", `<span class="sts">No table</span>`],
+  ];
+  let h = `<section class="now" aria-label="Needs you now"><h2>Now <span class="num">3</span></h2>
+    <div class="alert"><p><b>Nguyen <span class="pp num">2</span></b><span class="why">Here <span class="num">15</span> min · T3 is free</span></p><button class="btn btn--sm">Seat at T3</button></div>
+    <div class="alert"><p><b>Harper <span class="pp num">2</span></b><span class="why">Waitlist <span class="num">12</span> min · P2 is free</span></p><button class="btn btn--sm">Text Harper</button></div>
+    <div class="alert"><p><b>Lopez <span class="pp num">4</span> at <span class="num">7:15</span></b><span class="why allergy">${g("allergy")}Shellfish allergy</span></p><button class="btn btn--sm">Kitchen told</button></div>
+  </section>
+  <div class="rtabs" role="tablist"><span class="tab" role="tab" aria-selected="true">Upcoming <span class="c num">9</span></span><span class="tab" role="tab">Waitlist <span class="c num">3</span></span><span class="tab" role="tab">Seated <span class="c num">4</span></span></div>
+  <div class="colh"><span>Time</span><span>Guest</span><span></span><span>Table</span><span style="text-align:right">Status</span></div>`;
+  for (const [tm, n, p, tb, st, tag, sel] of rows) {
+    h += `<div class="row${sel ? " sel" : ""}"><span class="tm num">${tm}</span><span class="who">${n}${tag || ""}</span><span class="pt num">${p}</span><span class="tbl">${tb || "–"}</span>${st}</div>`;
+  }
+  el.innerHTML = h;
+}
+
+function drawFooter(el) {
+  const legend = [["open", "Open"], ["due", "Due soon"], ["seated", "Seated"], ["partial", "Part seated"], ["reset", "Resetting"], ["late", "Late", "late"], ["over", "Over", "over"]];
+  el.innerHTML = legend.map(([k, w, c]) => `<span class="state ${c || ""}">${g(k)}${w}</span>`).join("") +
+    (EMPTY ? `<span class="tot num">0 covers</span>` : `<span class="tot"><span class="num">40</span> covers <span>·</span> <span class="num">4</span> done <span>·</span> <span class="num">12</span> seated <span>·</span> <span class="num">24</span> to come <span>·</span> <span class="num">3</span> waiting</span>`);
+}
+
+(VIEW === "timeline" ? drawTimeline : drawFloor)(document.getElementById("floor"));
+drawRail(document.getElementById("rail"));
+drawFooter(document.getElementById("ft"));
+</script>
+</body>
+</html>

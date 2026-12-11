@@ -13,6 +13,7 @@ import { buildBusy, firstConflict } from "@/lib/domain/busy";
 import {
   cancellationOutcome,
   initialPayment,
+  isInsideCancelWindow,
   matchPaymentRule,
   policyText,
   restorePayment,
@@ -205,12 +206,15 @@ const ACTION_PHRASE: Record<string, string> = {
   seat: "seated",
   move: "moved",
   finish: "finished",
+  reopen: "put back",
+  unseat: "undone",
   no_show: "marked as a no-show",
   cancel: "cancelled",
   undo: "undone",
   update: "changed",
   charge_fee: "charged a fee",
   waive_fee: "given a fee waiver",
+  kitchen_told: "noted as told to the kitchen",
   extend: "extended",
   notify: "told their table is ready",
   leave: "removed from the list",
@@ -781,22 +785,48 @@ export function modifyReservation(
   const nextStart = patch.startsAt !== undefined ? new Date(ms(patch.startsAt)).toISOString() : r.startsAt;
   const timeChanged = nextStart !== r.startsAt;
   const partyChanged = nextParty !== r.partySize;
+  // G1: inside the cancellation window a guest may still fix requests and drop
+  // guests online; moving the time or adding guests is a phone call.
+  if (guestActor && isInsideCancelWindow(r.payment, r.startsAt, nowIso(s))) {
+    const hrs = `${r.payment.cancelWindowHours} ${r.payment.cancelWindowHours === 1 ? "hour" : "hours"}`;
+    if (timeChanged) throw invalid("startsAt", `Within ${hrs}, time changes are handled by phone. Please call us at ${location.phone}.`);
+    if (nextParty > r.partySize) throw invalid("partySize", `Within ${hrs}, adding guests is handled by phone. Please call us at ${location.phone}.`);
+  }
   if (r.status === "seated" && timeChanged) throw invalid("startsAt", "This party is already seated; the time cannot change.");
 
   let placement: Placement | null = null;
+  /** X2: staff saved a size / time that no table fits; the booking waits for the host to pick tables. */
+  let unplaced = false;
   if ((timeChanged || partyChanged) && r.status !== "seated") {
-    placement = place(s, cfg, {
-      startsAt: nextStart,
-      partySize: nextParty,
-      source: guestActor ? "online" : r.source === "online" ? "staff" : r.source,
-      ignoreReservationId: r.id,
-      overridePacing: !guestActor && patch.overridePacing === true,
-      preferTableIds: r.tableIds,
-    });
+    try {
+      placement = place(s, cfg, {
+        startsAt: nextStart,
+        partySize: nextParty,
+        source: guestActor ? "online" : r.source === "online" ? "staff" : r.source,
+        ignoreReservationId: r.id,
+        overridePacing: !guestActor && patch.overridePacing === true,
+        preferTableIds: r.tableIds,
+      });
+    } catch (e) {
+      const reason = e instanceof DomainError ? (e.details as { reason?: string } | undefined)?.reason : undefined;
+      const tableProblem = e instanceof DomainError && (reason === "no_table" || reason === "party_too_large");
+      if (guestActor || patch.withoutTable !== true || !tableProblem) throw e;
+      unplaced = true;
+    }
   }
 
   // ---- mutate ----
   const now = nowIso(s);
+  if (unplaced) {
+    const durationMin = turnMinutes(cfg.turnTimeRules, nextParty);
+    r.startsAt = nextStart;
+    r.durationMin = durationMin;
+    r.endsAt = addMinutes(nextStart, durationMin);
+    r.date = localDateOf(nextStart, location.timeZone);
+    releaseLocks(s, r.id);
+    r.tableIds = [];
+    r.combinationId = null;
+  }
   if (placement) {
     r.startsAt = nextStart;
     r.durationMin = placement.durationMin;
@@ -818,7 +848,7 @@ export function modifyReservation(
   if (!guestActor && patch.staffNotes !== undefined) r.staffNotes = patch.staffNotes.trim();
   r.updatedAt = now;
   const guest = guestOf(s, r.guestId);
-  if (placement && guest) queue(s, reservationMessages("booking_updated", location, r, guest));
+  if ((placement || unplaced) && guest) queue(s, reservationMessages("booking_updated", location, r, guest));
   audit(s, {
     locationId: r.locationId,
     actor: ctx.actor,
@@ -826,9 +856,11 @@ export function modifyReservation(
     action: "reservation.update",
     entityType: "reservation",
     entityId: r.id,
-    summary: placement
-      ? `Changed ${r.code} to party of ${r.partySize}, ${formatDateTime(r.startsAt, location.timeZone)}, ${tableLabelOf(cfg, r.tableIds)}`
-      : `Updated details of ${r.code}`,
+    summary: unplaced
+      ? `Changed ${r.code} to party of ${r.partySize}, ${formatDateTime(r.startsAt, location.timeZone)}, no table yet (saved anyway; pick tables at seating)`
+      : placement
+        ? `Changed ${r.code} to party of ${r.partySize}, ${formatDateTime(r.startsAt, location.timeZone)}, ${tableLabelOf(cfg, r.tableIds)}`
+        : `Updated details of ${r.code}`,
   });
   bump(s);
   return r;
@@ -992,6 +1024,11 @@ export function reservationAction(s: Store, reservationId: ID, body: Reservation
   const who = `${r.code} (${fullName(guest)}, party of ${r.partySize})`;
   const log = (name: string, summary: string) =>
     audit(s, { locationId: r.locationId, actor: "staff", role, action: `reservation.${name}`, entityType: "reservation", entityId: r.id, summary });
+  // A6 / PRODUCT principle 3: fees need a manager. The role is a placeholder (no auth),
+  // but a host-labelled request never charges.
+  if (role === "host" && (action === "charge_fee" || body.chargeFee === true)) {
+    throw invalid("chargeFee", "A manager can charge the fee later.");
+  }
 
   switch (action) {
     case "update":
@@ -999,6 +1036,13 @@ export function reservationAction(s: Store, reservationId: ID, body: Reservation
     case "cancel": {
       const res = cancelReservation(s, r.id, { actor: "staff", chargeFee: body.chargeFee === true, role });
       return { reservation: res.reservation, outcome: res.outcome };
+    }
+    case "kitchen_told": {
+      if (!canReservationAction(r.status, action)) throw transitionError("reservation", r.status, action);
+      const what = (r.dietary || "").trim() || guest?.tags.find((t) => /^allergy/i.test(t)) || "dietary needs";
+      log("kitchen_told", `Kitchen told: ${what}`);
+      bump(s);
+      return { reservation: r };
     }
   }
   if (!(action in { confirm: 1, arrive: 1, seat: 1, move: 1, finish: 1, no_show: 1, undo: 1, charge_fee: 1, waive_fee: 1 })) {
@@ -1319,17 +1363,64 @@ export function seatWalkIn(s: Store, body: WalkInBody): Visit {
   return visit;
 }
 
+/** "Clear table" can be undone for this long. */
+export const VISIT_UNDO_WINDOW_MIN = 15;
+
 /** PATCH /api/visits/[id] */
 export function visitAction(s: Store, visitId: ID, body: VisitActionBody): Visit {
   const visit = findVisit(s, visitId);
   if (!body || typeof body !== "object" || typeof body.action !== "string") throw invalid("action", "Missing action.");
-  if (!["finish", "move", "extend"].includes(body.action)) throw invalid("action", `Unknown action "${body.action}".`);
-  if (visit.status !== "seated") throw transitionError("visit", visit.status, body.action);
+  if (!["finish", "move", "extend", "unseat", "reopen"].includes(body.action)) throw invalid("action", `Unknown action "${body.action}".`);
   const cfg = getConfig(s, visit.locationId);
   const role = asRole(body.role);
   const label = `${visit.name || "party"} (party of ${visit.partySize})`;
   const log = (name: string, summary: string) =>
     audit(s, { locationId: visit.locationId, actor: "staff", role, action: `visit.${name}`, entityType: "visit", entityId: visit.id, summary });
+
+  if (body.action === "reopen") {
+    // Undo "Clear table" (W4): back to seated, within the undo window, if the tables are still free.
+    if (visit.status !== "finished" || !visit.finishedAt) throw transitionError("visit", visit.status, body.action);
+    const now = nowMs(s);
+    if (now - ms(visit.finishedAt) > VISIT_UNDO_WINDOW_MIN * MINUTE_MS) {
+      throw new DomainError("INVALID_TRANSITION", "Too late to undo. Seat the party again from the floor.", { status: visit.status, action: body.action });
+    }
+    const remaining = Math.max(1, Math.ceil((ms(visit.expectedEndAt) - now) / MINUTE_MS));
+    const t = checkTables(cfg, engineState(s, visit.locationId), {
+      tableIds: visit.tableIds,
+      startsAt: new Date(now).toISOString(),
+      durationMin: remaining,
+      now: new Date(now).toISOString(),
+      ignoreVisitId: visit.id,
+      ignoreReservationId: visit.reservationId,
+    });
+    if (!t.ok && t.reason !== "short") throw tableUnavailable(cfg, visit.tableIds, t, false);
+    visit.status = "seated";
+    visit.finishedAt = null;
+    const guest = guestOf(s, visit.guestId);
+    if (guest && guest.visitCount > 0) guest.visitCount -= 1;
+    const r = visit.reservationId ? s.reservations.find((x) => x.id === visit.reservationId) : null;
+    if (r && r.status === "finished") {
+      r.status = "seated";
+      r.previousStatus = "arrived";
+      r.finishedAt = null;
+      r.updatedAt = new Date(now).toISOString();
+      writeLocks(s, r, visit.tableIds, r.combinationId, visit.seatedAt, visit.expectedEndAt);
+    }
+    log("reopen", `Undid clearing ${label} at ${tableLabelOf(cfg, visit.tableIds)}`);
+    bump(s);
+    return visit;
+  }
+  if (visit.status !== "seated") throw transitionError("visit", visit.status, body.action);
+
+  if (body.action === "unseat") {
+    // Undo a walk-in seat (W4): the party never sat, so the visit is removed.
+    if (visit.source !== "walk_in") throw invalid("action", "Only a walk-in seat can be undone this way.");
+    s.visits = s.visits.filter((v) => v.id !== visit.id);
+    resolveAlerts(s, (a) => a.visitId === visit.id);
+    log("unseat", `Undid seating walk-in ${label} at ${tableLabelOf(cfg, visit.tableIds)}`);
+    bump(s);
+    return visit;
+  }
 
   if (body.action === "finish") {
     closeVisit(s, visit);

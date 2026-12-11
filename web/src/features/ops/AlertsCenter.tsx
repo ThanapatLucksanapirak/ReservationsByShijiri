@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { EmptyState, IconButton, Sheet, useToast } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { EmptyState, IconButton, Sheet } from "@/components/ui";
 import { formatTime } from "@/lib/client";
 import type { Alert } from "@/lib/domain/types";
 import { cn } from "@/lib/ui/cn";
@@ -9,47 +9,35 @@ import { AlertCard, SectionTitle, SeverityTile } from "./AlertCard";
 import { ALERT_KIND_LABEL } from "./engine";
 import { useAlerts } from "./useAlerts";
 
-/** Alert ids already seen per location (module level: one toast per alert per tab). */
+/** Alert ids already seen per location (module level: one announcement per alert per tab). */
 const seenByLocation = new Map<string, Set<string>>();
 
 /**
- * Watches the location's alerts. A NEW critical alert raises one toast (and its
- * aria-live announcement); a new hold release raises a quiet info toast. No sound.
+ * Watches the location's alerts. A NEW critical alert is announced to screen readers
+ * (polite live region) and nothing else: no toast. Alerts live in Needs-you and the
+ * bell; toasts only confirm the host's own actions (host-admin.md 5.3, A4/A5).
  */
-function useAlertNotifier(locationId: string, alerts: Alert[] | undefined, open: () => void) {
-  const toast = useToast();
-  const openRef = useRef(open);
-  useEffect(() => {
-    openRef.current = open;
-  }, [open]);
+function useAlertAnnouncer(locationId: string, alerts: Alert[] | undefined): string {
+  const [message, setMessage] = useState("");
   useEffect(() => {
     if (!alerts) return;
     const seen = seenByLocation.get(locationId);
     // Ids restart after "Reset demo data", so identify an alert by key + creation time.
     const idOf = (a: Alert) => `${a.key}@${a.createdAt}`;
-    if (!seen) {
-      seenByLocation.set(locationId, new Set(alerts.map(idOf)));
-      return; // first load: everything already there counts as seen
-    }
-    const fresh = alerts.filter((a) => !seen.has(idOf(a)) && a.status === "active");
     seenByLocation.set(locationId, new Set(alerts.map(idOf)));
-    const critical = fresh.filter((a) => a.severity === "critical");
-    const open = { label: "Open", onClick: () => openRef.current() };
-    // One toast per batch, never a stack of them (anti-fatigue).
-    if (critical.length === 1) {
-      toast({ title: critical[0].title, description: "Needs you now.", tone: "warning", action: open });
-    } else if (critical.length > 1) {
-      toast({ title: `${critical.length} urgent alerts need you.`, description: critical.map((a) => a.title).join(" "), tone: "warning", action: open });
-    }
-    for (const a of fresh) if (a.kind === "hold_released") toast({ title: a.title, tone: "info" });
-  }, [alerts, locationId, toast]);
+    if (!seen) return; // first load: everything already there counts as seen
+    const critical = alerts.filter((a) => !seen.has(idOf(a)) && a.status === "active" && a.severity === "critical");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- derived from a diff against the previous poll
+    if (critical.length > 0) setMessage(critical.map((a) => a.title).join(" "));
+  }, [alerts, locationId]);
+  return message;
 }
 
 /** Bell (count = active warning / critical only) that opens the alerts sheet. */
 export function AlertsCenter({ locationId }: { locationId: string }) {
   const { snap, now, needsYou, info, earlier } = useAlerts(locationId);
   const [open, setOpen] = useState(false);
-  useAlertNotifier(locationId, snap?.alerts, () => setOpen(true));
+  const announcement = useAlertAnnouncer(locationId, snap?.alerts);
   const count = needsYou.length;
   const hasCritical = needsYou.some((a) => a.severity === "critical");
   const tz = snap?.config.location.timeZone ?? "America/New_York";
@@ -57,6 +45,9 @@ export function AlertsCenter({ locationId }: { locationId: string }) {
 
   return (
     <>
+      <span aria-live="polite" className="sr-only">
+        {announcement}
+      </span>
       <span className="relative inline-flex shrink-0">
         <IconButton icon="bell" variant="gray" aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)} />
         {count > 0 && (
@@ -83,7 +74,7 @@ export function AlertsCenter({ locationId }: { locationId: string }) {
         {snap && (
           <div className="flex flex-col gap-5 pb-2">
             {needsYou.length === 0 && info.length === 0 && (
-              <EmptyState compact icon="check-circle" title="All calm" body="Late arrivals, tables over their turn and waitlist parties show up here." titleAs="p" />
+              <EmptyState compact icon="check-circle" title="Nothing needs you" body="Late arrivals, tables over their turn and waitlist parties show up here." titleAs="p" />
             )}
             {needsYou.length > 0 && (
               <section aria-labelledby="alerts-needs-you">
