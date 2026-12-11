@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   // Components / PPR is deliberately OFF so pages and route handlers behave
   // dynamically without Suspense boundaries. Revisit in Phase 2.
   cacheComponents: false,
+  // Hide the floating dev badge: it covers the bottom tab bar on tablets.
+  // (Build / runtime error overlays still appear.)
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

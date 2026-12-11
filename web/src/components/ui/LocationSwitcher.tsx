@@ -22,6 +22,9 @@ export interface LocationSwitcherProps {
   showLabel?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  /** Also show a yellow "Mock" badge next to the control. Default false
+   *  (mock locations already read "Name (mock)" in the list). */
+  showMockBadge?: boolean;
   className?: string;
 }
 
@@ -37,6 +40,7 @@ export function LocationSwitcher({
   showLabel = false,
   disabled = false,
   fullWidth = false,
+  showMockBadge = false,
   className,
 }: LocationSwitcherProps) {
   const id = useId();
@@ -87,7 +91,7 @@ export function LocationSwitcher({
             className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-label-2"
           />
         </span>
-        {current?.isMock && <MockBadge />}
+        {showMockBadge && current?.isMock && <MockBadge />}
       </div>
     </div>
   );

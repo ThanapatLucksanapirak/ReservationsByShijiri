@@ -25,7 +25,7 @@ export function Wordmark({
       )}
     >
       <span className="font-bold text-label">Shijiri</span>
-      <span className="font-normal text-label-2">{product}</span>
+      {product && <span className="font-normal text-label-2">{product}</span>}
     </span>
   );
   if (href === null) return <span className={className}>{content}</span>;
@@ -33,7 +33,7 @@ export function Wordmark({
     <Link
       href={href}
       className={cn("inline-flex min-h-11 items-center rounded-sm", className)}
-      aria-label={`Shijiri ${product} home`}
+      aria-label={`Shijiri ${product || "Reservations"} demo home`}
     >
       {content}
     </Link>

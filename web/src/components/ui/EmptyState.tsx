@@ -12,7 +12,7 @@ export interface EmptyStateProps {
   /** Compact = less padding, for panels and list sections. */
   compact?: boolean;
   /** Heading level for the title. Default h2. */
-  titleAs?: "h2" | "h3" | "p";
+  titleAs?: "h1" | "h2" | "h3" | "p";
   className?: string;
 }
 

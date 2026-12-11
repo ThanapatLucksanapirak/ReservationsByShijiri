@@ -14,7 +14,7 @@ export interface GuestShellProps {
  */
 export function GuestShell({ children }: GuestShellProps) {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div data-mode="guest" className="flex min-h-dvh flex-col bg-bg">
       <SkipLink />
       <MockRibbon>Demo &middot; no real booking or payment</MockRibbon>
       <header className="material-bar hairline-b sticky top-0 z-30">

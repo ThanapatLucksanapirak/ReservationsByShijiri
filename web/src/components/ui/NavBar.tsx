@@ -40,15 +40,18 @@ export function NavBar({
         className,
       )}
     >
-      <div className="mx-auto flex min-h-[52px] w-full items-center gap-2 px-4">
-        <div className="flex min-w-0 flex-1 items-center justify-start gap-1">{leading}</div>
-        {!large && (
-          <Title className="min-w-0 max-w-[60%] truncate text-center text-headline text-label">
-            {title}
-          </Title>
-        )}
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1">{trailing}</div>
-      </div>
+      {large ? (
+        <div className="flex min-h-[52px] w-full items-center justify-between gap-2 px-4">
+          <div className="flex min-w-0 flex-1 items-center justify-start gap-1">{leading}</div>
+          <div className="flex shrink-0 items-center justify-end gap-1">{trailing}</div>
+        </div>
+      ) : (
+        <div className="grid min-h-[52px] w-full grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
+          <div className="flex min-w-0 items-center justify-start gap-1">{leading}</div>
+          <Title className="min-w-0 truncate text-center text-headline text-label">{title}</Title>
+          <div className="flex min-w-0 items-center justify-end gap-1">{trailing}</div>
+        </div>
+      )}
       {large && (
         <div className="px-4 pb-3">
           <Title className="text-large-title text-label [overflow-wrap:anywhere]">{title}</Title>

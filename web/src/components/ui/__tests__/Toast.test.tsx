@@ -1,0 +1,122 @@
+import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent } from "@testing-library/react";
+import { ToastProvider, useToast } from "../Toast";
+
+function Trigger({ onUndo }: { onUndo?: () => void }) {
+  const toast = useToast();
+  return (
+    <>
+      <button onClick={() => toast({ title: "Saved", description: "Table T5" })}>info</button>
+      <button onClick={() => toast.error("Could not save", "Try again")}>error</button>
+      <button
+        onClick={() =>
+          toast({ title: "Marked no-show", action: { label: "Undo", onClick: () => onUndo?.() } })
+        }
+      >
+        action
+      </button>
+      <button onClick={() => toast.toast({ title: "Sticky", duration: 0 })}>sticky</button>
+    </>
+  );
+}
+
+function setup(onUndo?: () => void) {
+  render(
+    <ToastProvider>
+      <Trigger onUndo={onUndo} />
+    </ToastProvider>,
+  );
+}
+
+describe("Toast", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("always renders a polite and an assertive live region", () => {
+    setup();
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("alert")).toHaveAttribute("aria-live", "assertive");
+  });
+
+  it("announces normal toasts politely with title and description", () => {
+    setup();
+    fireEvent.click(screen.getByText("info"));
+    const status = screen.getByRole("status");
+    expect(within(status).getByText("Saved")).toBeInTheDocument();
+    expect(within(status).getByText("Table T5")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+  });
+
+  it("announces errors assertively", () => {
+    setup();
+    fireEvent.click(screen.getByText("error"));
+    const alert = screen.getByRole("alert");
+    expect(within(alert).getByText("Could not save")).toBeInTheDocument();
+    expect(within(alert).getByText("Try again")).toBeInTheDocument();
+  });
+
+  it("auto-dismisses after its duration", () => {
+    setup();
+    fireEvent.click(screen.getByText("info"));
+    act(() => {
+      vi.advanceTimersByTime(4900);
+    });
+    expect(screen.getByText("Saved")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  });
+
+  it("pauses while hovered or focused and resumes after", () => {
+    setup();
+    fireEvent.click(screen.getByText("info"));
+    const card = screen.getByText("Saved").closest("[data-tone]")!;
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    fireEvent.mouseEnter(card);
+    act(() => {
+      vi.advanceTimersByTime(20000);
+    });
+    expect(screen.getByText("Saved")).toBeInTheDocument();
+    fireEvent.mouseLeave(card);
+    act(() => {
+      vi.advanceTimersByTime(2100);
+    });
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+  });
+
+  it("can be dismissed with its button, and duration 0 never auto-dismisses", () => {
+    setup();
+    fireEvent.click(screen.getByText("sticky"));
+    act(() => {
+      vi.advanceTimersByTime(60000);
+    });
+    expect(screen.getByText("Sticky")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
+    expect(screen.queryByText("Sticky")).not.toBeInTheDocument();
+  });
+
+  it("runs the action and closes the toast", () => {
+    const onUndo = vi.fn();
+    setup(onUndo);
+    fireEvent.click(screen.getByText("action"));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Marked no-show")).not.toBeInTheDocument();
+  });
+
+  it("does not crash without a provider", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(<Trigger />);
+    fireEvent.click(screen.getByText("info"));
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});

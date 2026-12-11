@@ -31,8 +31,8 @@
   --accent-text: #0066d6; /* blue text on surfaces, AA */
   --accent-solid: #0071e3; /* filled button background (white text AA) */
   --accent-solid-hover: #0062c4;
-  --accent-bg: #e0eeff; /* tinted button / selected row */
-  --accent-bg-hover: #d0e4ff;
+  --accent-bg: #e8f2ff; /* tinted button / selected row */
+  --accent-bg-hover: #e0eeff;
   --on-accent: #ffffff;
 
   /* Status: base (decorative/graphics), -bg (tint), -text (AA text) */
@@ -285,6 +285,101 @@
   }
 }
 
+/* ---- Compatibility aliases for the role names in /DESIGN.md and
+   docs/design/tokens.css. They point at the BOSS_PLAN section 5 values above,
+   so `bg-bg-elevated`, `text-text-secondary`, `bg-status-seated-bg` etc. work.
+   Careful: in THIS file --bg is the grouped page canvas (BOSS_PLAN meaning);
+   DESIGN.md's plain canvas is not used. Colour families behind each role:
+   see docs/build/reports/core-ui.md. ------------------------------------- */
+:root {
+  --bg-grouped: var(--bg);
+  --bg-elevated: var(--surface);
+  --bg-elevated-2: var(--surface-2);
+  --bg-inset: var(--surface-2);
+  --fill-strong: var(--fill-hover);
+  --separator-strong: var(--control-border);
+  --overlay: var(--backdrop);
+  --text-primary: var(--label);
+  --text-secondary: var(--label-2);
+  --text-tertiary: var(--label-3);
+  --text-on-accent: var(--on-accent);
+  --accent-pressed: var(--accent-solid-hover);
+  --accent-tint: var(--accent-bg);
+  --focus-ring: var(--accent);
+  --brand-accent: var(--label);
+  --font-ui: var(--font-system);
+  --font-brand-display: var(--font-system);
+  --shadow-3: var(--shadow-2);
+  --blue-bg: var(--accent-bg);
+  --blue-text: var(--accent-text);
+  --status-available: var(--green); --status-available-bg: var(--green-bg); --status-available-text: var(--green-text);
+  --status-reserved-soon: var(--orange); --status-reserved-soon-bg: var(--orange-bg); --status-reserved-soon-text: var(--orange-text);
+  --status-seated: var(--accent); --status-seated-bg: var(--accent-bg); --status-seated-text: var(--accent-text);
+  --status-over-turn: var(--red); --status-over-turn-bg: var(--red-bg); --status-over-turn-text: var(--red-text);
+  --status-check-dropped: var(--purple); --status-check-dropped-bg: var(--purple-bg); --status-check-dropped-text: var(--purple-text);
+  --status-blocked: var(--gray); --status-blocked-bg: var(--gray-bg); --status-blocked-text: var(--gray-text);
+  --waitlist-waiting: var(--yellow); --waitlist-waiting-bg: var(--yellow-bg); --waitlist-waiting-text: var(--yellow-text);
+  --waitlist-notified: var(--purple); --waitlist-notified-bg: var(--purple-bg); --waitlist-notified-text: var(--purple-text);
+  --alert-late: var(--orange); --alert-late-bg: var(--orange-bg); --alert-late-text: var(--orange-text);
+  --alert-vip: var(--yellow); --alert-vip-bg: var(--yellow-bg); --alert-vip-text: var(--yellow-text);
+  --alert-allergy: var(--red); --alert-allergy-bg: var(--red-bg); --alert-allergy-text: var(--red-text);
+  --success: var(--green); --success-bg: var(--green-bg); --success-text: var(--green-text);
+  --warning: var(--orange); --warning-bg: var(--orange-bg); --warning-text: var(--orange-text);
+  --danger: var(--red); --danger-bg: var(--red-bg); --danger-text: var(--red-text);
+}
+
+@theme inline {
+  --breakpoint-xl: 1180px; /* same as side: */
+  --breakpoint-2xl: 1440px;
+  --font-brand: var(--font-brand-display);
+  --radius-xs: 6px;
+  --radius-xl: 22px;
+  --shadow-elev-1: var(--shadow-1);
+  --shadow-elev-2: var(--shadow-2);
+  --shadow-elev-3: var(--shadow-3);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --text-guest-display: 34px;
+  --text-guest-display--line-height: 40px;
+  --text-guest-display--font-weight: 600;
+  --text-guest-display--letter-spacing: -0.024em;
+
+  --color-bg-grouped: var(--bg-grouped);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-elevated-2: var(--bg-elevated-2);
+  --color-bg-inset: var(--bg-inset);
+  --color-fill-strong: var(--fill-strong);
+  --color-separator-strong: var(--separator-strong);
+  --color-overlay: var(--overlay);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-on-accent: var(--text-on-accent);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-accent-tint: var(--accent-tint);
+  --color-focus-ring: var(--focus-ring);
+  --color-brand-accent: var(--brand-accent);
+  --color-status-available: var(--status-available); --color-status-available-bg: var(--status-available-bg); --color-status-available-text: var(--status-available-text);
+  --color-status-reserved-soon: var(--status-reserved-soon); --color-status-reserved-soon-bg: var(--status-reserved-soon-bg); --color-status-reserved-soon-text: var(--status-reserved-soon-text);
+  --color-status-seated: var(--status-seated); --color-status-seated-bg: var(--status-seated-bg); --color-status-seated-text: var(--status-seated-text);
+  --color-status-over-turn: var(--status-over-turn); --color-status-over-turn-bg: var(--status-over-turn-bg); --color-status-over-turn-text: var(--status-over-turn-text);
+  --color-status-check-dropped: var(--status-check-dropped); --color-status-check-dropped-bg: var(--status-check-dropped-bg); --color-status-check-dropped-text: var(--status-check-dropped-text);
+  --color-status-blocked: var(--status-blocked); --color-status-blocked-bg: var(--status-blocked-bg); --color-status-blocked-text: var(--status-blocked-text);
+  --color-waitlist-waiting: var(--waitlist-waiting); --color-waitlist-waiting-bg: var(--waitlist-waiting-bg); --color-waitlist-waiting-text: var(--waitlist-waiting-text);
+  --color-waitlist-notified: var(--waitlist-notified); --color-waitlist-notified-bg: var(--waitlist-notified-bg); --color-waitlist-notified-text: var(--waitlist-notified-text);
+  --color-alert-late: var(--alert-late); --color-alert-late-bg: var(--alert-late-bg); --color-alert-late-text: var(--alert-late-text);
+  --color-alert-vip: var(--alert-vip); --color-alert-vip-bg: var(--alert-vip-bg); --color-alert-vip-text: var(--alert-vip-text);
+  --color-alert-allergy: var(--alert-allergy); --color-alert-allergy-bg: var(--alert-allergy-bg); --color-alert-allergy-text: var(--alert-allergy-text);
+  --color-success: var(--success); --color-success-bg: var(--success-bg); --color-success-text: var(--success-text);
+  --color-warning: var(--warning); --color-warning-bg: var(--warning-bg); --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger); --color-danger-bg: var(--danger-bg); --color-danger-text: var(--danger-text);
+}
+
+@utility bar-material {
+  @apply material-bar;
+}
+
 /* ---- Base ---------------------------------------------------------------- */
 @layer base {
   html {
@@ -349,41 +444,37 @@
   }
 }
 
-/* ---- Materials ----------------------------------------------------------- */
-@layer components {
-  /* Translucent blurred bar with an opaque fallback. */
-  .material-bar {
-    background: var(--bar-bg-opaque);
-  }
+/* ---- Materials (utilities, so variants like side:hairline-r work) --------- */
+
+/* Translucent blurred bar with an opaque fallback. */
+@utility material-bar {
+  background: var(--bar-bg-opaque);
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .material-bar {
-      background: var(--bar-bg);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      backdrop-filter: saturate(180%) blur(20px);
-    }
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
   }
   @media (prefers-reduced-transparency: reduce) {
-    .material-bar {
-      background: var(--bar-bg-opaque);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
+    background: var(--bar-bg-opaque);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
+}
 
-  /* Hairline helpers (crisp 0.5px on retina where supported). */
-  .hairline-b {
-    box-shadow: inset 0 -1px 0 var(--separator);
-  }
-  .hairline-t {
-    box-shadow: inset 0 1px 0 var(--separator);
-  }
-  .hairline-r {
-    box-shadow: inset -1px 0 0 var(--separator);
-  }
+/* Hairline separators drawn inside the element (no layout shift). */
+@utility hairline-b {
+  box-shadow: inset 0 -1px 0 var(--separator);
+}
+@utility hairline-t {
+  box-shadow: inset 0 1px 0 var(--separator);
+}
+@utility hairline-r {
+  box-shadow: inset -1px 0 0 var(--separator);
+}
 
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
+/* Times, countdowns, money. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Forced colours (Windows high contrast): keep boundaries visible. */

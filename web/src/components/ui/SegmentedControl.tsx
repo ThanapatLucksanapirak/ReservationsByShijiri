@@ -94,9 +94,10 @@ export function SegmentedControl<T extends string | number>({
       role="radiogroup"
       aria-disabled={disabled || undefined}
       className={cn(
-        "inline-flex max-w-full items-stretch rounded-sm bg-fill p-0.5",
+        // equal-width segments sized to the widest label
+        "max-w-full grid-flow-col auto-cols-fr items-stretch rounded-sm bg-fill p-0.5",
+        fullWidth ? "grid w-full" : "inline-grid",
         size === "md" ? "min-h-11" : "min-h-9",
-        fullWidth && "flex w-full",
         disabled && "opacity-45",
         className,
       )}
@@ -122,7 +123,7 @@ export function SegmentedControl<T extends string | number>({
             }}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3.5",
+              "relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[8px] px-3.5",
               "whitespace-nowrap font-medium transition-[background-color,box-shadow,color] duration-200 ease-ios",
               // 44px hit area even though the track is inset by 2px
               "after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']",
