@@ -5,6 +5,8 @@
 > **Confirmed by owner (Dec 11):** the system runs on the restaurant's own **Debian Linux server**. Guests click **Book** on the restaurant website and reach the booking page through **Cloudflare Tunnel**, so **online booking is in the MVP**. The POS is **Square**, and it will be integrated. The owner wants **every OpenTable operator feature**, including smart/automatic ones (auto table combining, time-based releases, etc.).
 > **Goal:** one reservation and waitlist system for **one restaurant**. It takes the best of OpenTable (reservation book, operator tools, policies) and Yelp (waitlist, flat-cost model, simplicity). The restaurant **owns its guest data** and pays **no per-cover fees**.
 >
+> **Operating profile (Dec 11, overrides anything below):** a small group of **2–5 locations**, about **30 seats each**, **2–4 hour turns** (configurable per location), reservations + walk-ins/waitlist. Stack: **Next.js + Supabase self-hosted on the Debian server + Square** (card holds and deposits) + Twilio + Postmark, behind Cloudflare Tunnel. Build order: the **3 phases in [`PLAN.md`](./PLAN.md)**. Sales version: [`SALES_FEATURES.md`](./SALES_FEATURES.md).
+>
 > Built from the 10 research reports in [`docs/research/`](./research). See [`THOUGHT_PROCESS_MAP.md`](./THOUGHT_PROCESS_MAP.md) for how these decisions were reached.
 
 ---
@@ -154,9 +156,9 @@
 | F8 | Birthday / anniversary / win-back email automation (separate marketing consent) | v2 | C |
 | F9 | Missed-call text-back → later, an AI phone agent (buy, don't build) | v2 | C, Y |
 
-## G. Payments & table holding (Stripe or Square: decide tomorrow)
+## G. Payments & table holding: **decided: Square** (Stripe notes kept for reference)
 
-> **New finding (report 09):** because the restaurant runs Square, **Square can do the same card-on-file + no-show-fee pattern** (Cards API with 3DS, later charge with `customer_id`), with **no dispute fee**. Card-on-file charges are 3.5% + 15¢ and online payments 2.9–3.3% + 30¢. Deposits show up in Square reporting, and a deposit can be issued as a **Square digital gift card** that the server redeems on the bill. **Stripe** has better hosted consent/setup tooling (Checkout `mode=setup`). The research recommends **Square** for one-processor simplicity; the features below apply to either. Stripe object names are kept for reference.
+> **New finding (report 09):** because the restaurant runs Square, **Square can do the same card-on-file + no-show-fee pattern** (Cards API with 3DS, later charge with `customer_id`), with **no dispute fee**. Card-on-file charges are 3.5% + 15¢ and online payments 2.9–3.3% + 30¢. Deposits show up in Square reporting, and a deposit can be issued as a **Square digital gift card** that the server redeems on the bill. **Stripe** has better hosted consent/setup tooling (Checkout `mode=setup`). **Owner decision: Square.** The card form is Square's Web Payments SDK with 3DS (`verifyBuyer` STORE), the card is saved with the Cards API, and fees are charged with `CreatePayment(card_id, customer_id)` after manager approval. The features below apply as written. Stripe object names are kept for reference.
 
 
 | # | Feature | Priority | Source |
@@ -206,6 +208,18 @@
 | N15 | Course-level statuses and spend alerts (only if Square open-ticket events prove available) | v2 | AI, SQ |
 | N16 | Infra prerequisites: **NTP on, restaurant time zone set, DST-safe scheduler**; serialised booking writes | MVP | AI, L |
 
+## O. Multi-location (light, 2–5 locations)
+
+| # | Feature | Priority | Source |
+|---|---|---|---|
+| O1 | `location_id` on every operational record (tables, areas, combos, service periods, turn-time rules, booking/payment rules, reservations, waitlist, visits, messages, audit) | Phase 1 (mock) / Phase 2 (DB) | owner |
+| O2 | **Admin → Locations**: add/edit name, address, phone, time zone, hours & service periods, table layout, turn times (2–4 h defaults), booking rules, deposit / card-hold rules, Square location link | Phase 1 | owner |
+| O3 | **Guest location picker** (skipped when a location's own link is used) | Phase 1 | owner |
+| O4 | **Host/admin location switcher**; staff see only their assigned locations (Row-Level Security) | Phase 1 / Phase 2 | owner |
+| O5 | **Guests shared across the group**; visit history shows the location | Phase 2 | owner |
+| O6 | Each location → its own Square location; optionally its own SMS number | Phase 3 | SQ, N |
+| O7 | **Not building:** brand/franchise hierarchies, regions, cross-location analytics suites, central call center | Skip | owner |
+
 ## H. Reporting
 
 | # | Feature | Priority | Source |
@@ -228,9 +242,9 @@
 
 | # | Feature | Priority | Source |
 |---|---|---|---|
-| J1 | **One on-prem server: the restaurant's Debian Linux box** (on a UPS) owning the database; tablets and laptops are browsers on the restaurant network | MVP | L, owner |
+| J1 | **One on-prem server: the restaurant's Debian Linux box** running **self-hosted Supabase** (Postgres + Auth + Realtime) for **all locations**, with UPS + **4G/5G failover internet**; tablets and laptops are browsers on the restaurant network | MVP | L, owner |
 | J2 | **Live updates** pushed to all screens (SSE or WebSocket) | MVP | L |
-| J3 | **Postgres-ready schema**: UUIDs, money in cents, UTC timestamps + restaurant time zone + `service_date`, check-constrained enums, `restaurant_id` everywhere | MVP | L |
+| J3 | **Postgres-ready schema**: UUIDs, money in cents, UTC timestamps + restaurant time zone + `service_date`, check-constrained enums, `location_id` everywhere (plus one organization) | MVP | L |
 | J4 | **No double-booking**: transactional writes, optimistic version column, idempotency keys | MVP | L |
 | J5 | **Works when the internet drops**: book and waitlist keep working on the restaurant network; SMS/email/Stripe actions go into an **outbox queue** and send on reconnect | MVP | L |
 | J6 | **Never store card data**, only Stripe IDs (customer, payment method, intent) | MVP | S, L |
@@ -268,7 +282,7 @@
 
 ## M. Deliberately skipped
 
-Diner marketplace and discovery · public review platform · platform loyalty points · per-cover billing · multi-location rollups · native iOS/Android apps (PWA + SMS is enough) · custom ML wait model (revisit after ~6 months of data) · GPS geofencing · paid "skip the line" · marketing SMS blasts · building our own AI phone agent · drag-and-drop email campaign builder.
+Diner marketplace and discovery · public review platform · platform loyalty points · per-cover billing · enterprise chain features (multi-location is in, but kept light; see O) · native iOS/Android apps (PWA + SMS is enough) · custom ML wait model (revisit after ~6 months of data) · GPS geofencing · paid "skip the line" · marketing SMS blasts · building our own AI phone agent · drag-and-drop email campaign builder.
 
 ---
 
@@ -294,7 +308,12 @@ v2   ─ Grow
        Reserve/Join with Google · phone AI (bought) · multi-language
 ```
 
-## Open decisions for the framework session
+## Open decisions: mostly resolved Dec 11 (see [`PLAN.md`](./PLAN.md) §2 and §6)
+
+**Decided:** TypeScript / Next.js · Supabase (self-hosted on Debian, Postgres) · Square for holds and deposits · table locks in the DB (exclusion constraint) · 3-phase build.
+
+<details><summary>Original list</summary>
+
 
 1. **Stack language:** Node/TypeScript vs Python (both fit the data plan).
 2. **SQLite or Postgres on the Debian server?** Online booking is in the MVP via Cloudflare Tunnel, which pushes toward **Postgres from day one** (native on Debian, stronger overlap constraints for no-double-booking).
@@ -306,3 +325,5 @@ v2   ─ Grow
 8. ~~POS~~ **Decided: Square.** Still open: **Square vs Stripe** for card holds and deposits. The research leans **Square** (one processor, no dispute fee, deposit-as-gift-card on the bill).
 9. **Twilio or Telnyx** for SMS (Telnyx saves about $75–90/mo; Twilio has better docs and tooling). **Start 10DLC registration early** (2–4 weeks).
 10. **Which smart automations run fully automatically** vs "suggest, host confirms" (default: suggest).
+
+</details>

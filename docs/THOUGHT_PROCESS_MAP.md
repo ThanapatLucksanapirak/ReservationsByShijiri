@@ -189,7 +189,7 @@ stateDiagram-v2
     seated --> [*]
 ```
 
-## 6. Table-holding decision (same flow for Square or Stripe)
+## 6. Table-holding decision (decided: Square)
 
 ```mermaid
 flowchart TD
@@ -241,22 +241,19 @@ flowchart LR
 
 The data model has these entities: Restaurant · ServicePeriod/Shift · Area · Table · TableCombination · Guest · Tag · Reservation · WaitlistEntry · NotifyRequest · Visit · PaymentHold (Stripe IDs only) · MessageLog/Outbox · StaffUser/Role · AuditLog. Full fields and ER diagram: [`research/07-local-data-handling.md`](./research/07-local-data-handling.md).
 
-## 8. Decision tree for tomorrow
+## 8. Decisions (resolved Dec 11)
 
 ```mermaid
 flowchart TD
-    D0["✅ Decided: Debian server · Cloudflare Tunnel ·<br/>online booking in MVP · Square POS · all OpenTable smart features"]
-    D0 --> Q1{"Database on Debian?"}
-    Q1 -- "recommended" --> PG["Postgres<br/>(overlap constraints, concurrency)"]
-    Q1 -- "simpler" --> SL["SQLite"]
-    PG & SL --> Q2{"Stack language?"}
-    Q2 -- "Node / TypeScript" --> N1["e.g. Drizzle or Prisma<br/>+ web framework"]
-    Q2 -- Python --> P1["e.g. Django or<br/>FastAPI + SQLAlchemy"]
-    N1 & P1 --> Q3{"Card holds / deposits:<br/>Stripe or Square?"}
-    Q3 --> Q4{"Table model:<br/>assign at booking (smart auto-assign)<br/>vs pacing only?"}
-    Q4 --> Q5{"SMS + email provider<br/>and budget?"}
+    OP["Operation: 2–5 locations · ~30 seats each<br/>2–4 h turns · reservations + walk-ins"] --> ML["Light multi-location:<br/>location_id everywhere,<br/>guest picker + staff switcher"]
+    SRV["Own Debian server"] --> SB["Supabase self-hosted<br/>(Postgres · Auth · Realtime · RLS)"]
+    SB --> RISK{"One server serves<br/>every location"} --> PROT["UPS · 4G/5G failover ·<br/>alerts · Cloudflare fallback page ·<br/>off-site backups"]
+    CF["Cloudflare Tunnel"] --> APP["Next.js + TypeScript<br/>guest booking · host dashboard · admin"]
+    SQ["Square POS"] --> PAY["Square card holds + deposits<br/>(deposit as gift card on bill)"]
+    ML & SB & APP & PAY --> P1["Phase 1: clickable app, mock data"]
+    P1 --> P2["Phase 2: real DB + double-booking locks"]
+    P2 --> P3["Phase 3: Square holds + SMS/email reminders"]
 ```
-
 
 ## 9. The "system knows the time": time-rule engine over one evening
 
