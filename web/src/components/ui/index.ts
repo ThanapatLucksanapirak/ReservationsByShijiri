@@ -43,6 +43,9 @@ export { Spinner, type SpinnerProps } from "./Spinner";
 export {
   STATUS_META,
   StatusPill,
+  roleClasses,
+  roleColor,
+  type StatusRole,
   statusMeta,
   type StatusKind,
   type StatusMeta,

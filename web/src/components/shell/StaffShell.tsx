@@ -4,6 +4,7 @@ import { DemoClockChip, OpsTicker } from "@/features/ops";
 import { LocationSwitcherConnected } from "./LocationSwitcherConnected";
 import { MockRibbon } from "./MockRibbon";
 import { SidebarNav, TabBarNav } from "./StaffNav";
+import { ThemeScope, ThemeToggle } from "./ThemeScope";
 import { Wordmark } from "./Wordmark";
 
 export interface StaffShellProps {
@@ -19,7 +20,7 @@ export interface StaffShellProps {
  */
 export function StaffShell({ children }: StaffShellProps) {
   return (
-    <div data-mode="operate" className="flex min-h-dvh flex-col bg-bg">
+    <ThemeScope mode="operate" className="flex min-h-dvh flex-col bg-bg-grouped text-text-primary">
       <SkipLink />
       <OpsTicker />
       <MockRibbon />
@@ -47,8 +48,9 @@ export function StaffShell({ children }: StaffShellProps) {
           <div className="hidden side:block">
             <SidebarNav />
           </div>
-          <div className="flex shrink-0 items-center empty:hidden side:mt-auto side:px-1">
+          <div className="flex shrink-0 items-center gap-1 empty:hidden side:mt-auto side:px-1">
             <DemoClockChip />
+            <ThemeToggle />
           </div>
         </div>
 
@@ -62,6 +64,6 @@ export function StaffShell({ children }: StaffShellProps) {
       </div>
 
       <TabBarNav />
-    </div>
+    </ThemeScope>
   );
 }

@@ -37,10 +37,10 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
       }}
       className={cn(
         "relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full",
-        "transition-colors duration-200 ease-ios",
+        "transition-colors duration-[var(--duration-fast)] ease-standard",
         // 44px hit area
         "after:absolute after:-inset-x-0 after:-inset-y-[7px] after:content-['']",
-        checked ? "bg-green-solid" : "bg-[#8e8e93] dark:bg-[#7c7c80]",
+        checked ? "bg-status-available" : "bg-switch-off",
         disabled && "opacity-45",
         !label && className,
       )}

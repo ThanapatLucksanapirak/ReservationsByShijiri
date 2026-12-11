@@ -3,6 +3,30 @@ import { cn } from "@/lib/ui/cn";
 
 /* Inline SVG icon set: 24x24 grid, 1.75 stroke, currentColor. No dependency. */
 const paths = {
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.45 5.45l1.4 1.4M17.15 17.15l1.4 1.4M5.45 18.55l1.4-1.4M17.15 6.85l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M19.5 14.25A7.75 7.75 0 0 1 9.75 4.5a7.75 7.75 0 1 0 9.75 9.75Z" />,
+  /* Status glyphs (DESIGN.md status table) */
+  circle: <circle cx="12" cy="12" r="7.5" />,
+  "circle-filled": <circle cx="12" cy="12" r="7.5" fill="currentColor" />,
+  hourglass: <path d="M7 3.75h10M7 20.25h10M8 3.75c0 4.5 4 5.25 4 8.25s-4 3.75-4 8.25M16 3.75c0 4.5-4 5.25-4 8.25s4 3.75 4 8.25" />,
+  star: <path d="m12 3.75 2.5 5.2 5.7.75-4.15 3.95 1.05 5.65L12 16.55 6.9 19.3l1.05-5.65L3.8 9.7l5.7-.75L12 3.75Z" fill="currentColor" />,
+  leaf: (
+    <>
+      <path d="M5 19c0-8 5-13.25 14.25-14.25C19.25 14 14 19 6 19H5Z" />
+      <path d="M5 19c3-4 6-6.5 9.5-8.5" />
+    </>
+  ),
+  receipt: (
+    <>
+      <path d="M6 3.75h12v16.5l-2.4-1.5-2.4 1.5-1.2-.75-1.2.75-2.4-1.5L6 20.25V3.75Z" />
+      <path d="M9 8.5h6M9 12h6" />
+    </>
+  ),
   "chevron-right": <path d="m9 5 7 7-7 7" />,
   "chevron-left": <path d="m15 5-7 7 7 7" />,
   "chevron-down": <path d="m5 9 7 7 7-7" />,

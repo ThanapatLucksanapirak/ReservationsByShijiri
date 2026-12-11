@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { cn } from "@/lib/ui/cn";
+import { BrandMark } from "./BrandMark";
 
 export interface WordmarkProps {
   /** Where the wordmark links to. Default "/". Pass null for plain text. */
   href?: string | null;
   size?: "sm" | "md";
-  /** Second line / suffix. Default "Reservations". */
+  /** Suffix after the brand mark. Default "Reservations". Pass "" for the brand alone. */
   product?: string;
   className?: string;
 }
 
-/** Text-only wordmark: "Shijiri Reservations". No logo. */
+/** Brand slot (BrandMark: logo or the text "Shijiri") + optional product name. No invented logo. */
 export function Wordmark({
   href = "/",
   size = "md",
@@ -18,14 +19,13 @@ export function Wordmark({
   className,
 }: WordmarkProps) {
   const content = (
-    <span
-      className={cn(
-        "inline-flex items-baseline gap-1.5 whitespace-nowrap tracking-tight",
-        size === "md" ? "text-title-3" : "text-headline",
+    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+      <BrandMark size={size} />
+      {product && (
+        <span className={cn("font-normal text-text-secondary", size === "md" ? "text-callout" : "text-subhead")}>
+          {product}
+        </span>
       )}
-    >
-      <span className="font-bold text-label">Shijiri</span>
-      {product && <span className="font-normal text-label-2">{product}</span>}
     </span>
   );
   if (href === null) return <span className={className}>{content}</span>;

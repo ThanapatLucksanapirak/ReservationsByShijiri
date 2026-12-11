@@ -41,8 +41,8 @@ export function Stepper({
   const atMax = value >= max;
   const text = formatValue ? formatValue(value) : String(value);
   const buttonClasses = cn(
-    "inline-flex shrink-0 items-center justify-center rounded-full bg-fill text-label",
-    "transition-[background-color,opacity,transform] duration-200 ease-ios hover:bg-fill-hover active:scale-95",
+    "inline-flex shrink-0 items-center justify-center rounded-full bg-fill text-text-primary",
+    "transition-[background-color,opacity,transform] duration-[var(--duration-fast)] ease-standard hover:bg-fill-strong active:scale-95",
     "disabled:pointer-events-none disabled:opacity-35 aria-disabled:opacity-35 aria-disabled:cursor-default aria-disabled:active:scale-100",
     size === "lg" ? "size-[52px]" : "size-11",
   );

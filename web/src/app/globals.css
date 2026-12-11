@@ -1,494 +1,497 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Design tokens — Reservations by Shijiri (Phase 1)
-   Apple-like simplicity (HIG spirit, no Apple branding).
-   Light + dark follow prefers-color-scheme only. Every text/background pair
-   below is verified >= 4.5:1 (see docs/build/reports/core-ui.md).
+   Shijiri Reservations — design tokens. SOURCE OF TRUTH: /DESIGN.md and
+   docs/design/tokens.css (applied here by design-apply; BOSS_PLAN §5 values
+   are retired, their variable/utility NAMES live on as aliases below).
+   Theme: [data-theme="light"|"dark"] on <html> or any subtree beats
+   prefers-color-scheme; no attribute = follow the OS.
+   Modes: data-mode="guest" (GuestShell) | "operate" (StaffShell).
    ========================================================================== */
 
+/* `dark:` utilities follow [data-theme] first, then the OS. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
+/* ---------- Theme-independent tokens ------------------------------------ */
 :root {
-  color-scheme: light dark;
+  /* Type */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-numeric: "tnum" 1, "lnum" 1;
 
-  /* Surfaces */
-  --bg: #f2f2f7; /* grouped page background */
-  --surface: #ffffff; /* cards, lists, sheets */
-  --surface-2: #f2f2f7; /* nested surface, wells */
-  --fill: #e5e5ea; /* gray buttons, segmented track, skeleton */
-  --fill-hover: #dcdce1;
+  /* Type scale: size / line-height / weight / tracking */
+  --text-large-title: 34px;  --leading-large-title: 41px;  --weight-large-title: 700; --tracking-large-title: -0.022em;
+  --guest-display-size: 34px; --guest-display-leading: 40px; --weight-guest-display: 600; --tracking-guest-display: -0.024em;
+  --text-title-1: 28px;      --leading-title-1: 34px;      --weight-title-1: 700;     --tracking-title-1: -0.018em;
+  --text-title-2: 22px;      --leading-title-2: 28px;      --weight-title-2: 700;     --tracking-title-2: -0.012em;
+  --text-title-3: 20px;      --leading-title-3: 25px;      --weight-title-3: 600;     --tracking-title-3: -0.01em;
+  --text-headline: 17px;     --leading-headline: 22px;     --weight-headline: 600;    --tracking-headline: -0.006em;
+  --text-body: 17px;         --leading-body: 24px;         --weight-body: 400;        --tracking-body: -0.006em;
+  --text-callout: 16px;      --leading-callout: 22px;
+  --text-subhead: 15px;      --leading-subhead: 20px;
+  --text-footnote: 13px;     --leading-footnote: 18px;
+  --text-caption: 12px;      --leading-caption: 16px;      --weight-caption: 500;     --tracking-caption: 0.01em;
 
-  /* Text */
-  --label: #000000;
-  --label-2: #5a5a5f; /* secondary text, AA on every surface */
-  --label-3: #8e8e93; /* decorative only (chevrons, placeholders icons) */
+  /* Spacing (4px base) */
+  --space-0: 0px;  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  --space-16: 64px; --space-20: 80px;
 
-  /* Lines */
-  --separator: rgba(60, 60, 67, 0.22); /* hairline */
-  --control-border: #7c7c82; /* input outlines, >= 3:1 */
+  /* Radii */
+  --radius-xs: 6px; --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 22px; --radius-full: 9999px;
 
-  /* Accent (system blue) */
-  --accent: #007aff; /* UI: focus ring, icons, selection, 3:1+ */
-  --accent-text: #0066d6; /* blue text on surfaces, AA */
-  --accent-solid: #0071e3; /* filled button background (white text AA) */
-  --accent-solid-hover: #0062c4;
-  --accent-bg: #e8f2ff; /* tinted button / selected row */
-  --accent-bg-hover: #e0eeff;
-  --on-accent: #ffffff;
-
-  /* Status: base (decorative/graphics), -bg (tint), -text (AA text) */
-  --green: #34c759;
-  --green-bg: #dff5e5;
-  --green-text: #17692c;
-  --green-solid: #248a3d;
-  --orange: #ff9500;
-  --orange-bg: #ffebd0;
-  --orange-text: #964000;
-  --red: #ff3b30;
-  --red-bg: #ffe3e1;
-  --red-text: #b3140c;
-  --red-solid: #d70015; /* destructive button background (white text AA) */
-  --red-solid-hover: #b80012;
-  --yellow: #ffcc00;
-  --yellow-bg: #fff4c2;
-  --yellow-text: #6b5000;
-  --purple: #af52de;
-  --purple-bg: #f1e3fa;
-  --purple-text: #7b2fb0;
-  --gray: #8e8e93;
-  --gray-bg: #e5e5ea;
-  --gray-text: #48484d;
-
-  /* Materials */
-  --bar-bg: rgba(249, 249, 251, 0.78);
-  --bar-bg-opaque: #f9f9fb;
-  --backdrop: rgba(0, 0, 0, 0.4);
-
-  /* Elevation */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --shadow-2: 0 10px 40px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
-
-  /* Radius */
-  --r-sm: 10px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  /* Sizing */
+  --target-min: 44px;            /* every interactive element */
+  --row-min: 48px;               /* list rows (guest mode raises to 52) */
+  --control-h: 44px;             /* buttons, inputs (guest primary: 50) */
+  --nav-h: 56px;
+  --hairline: 1px;
+  --focus-width: 2px; --focus-offset: 2px;
+  --guest-column: 560px;
+  --host-panel: 380px;
+  --admin-sidebar: 260px;
+  --admin-content: 880px;
+  --brand-logo-height: 28px;
 
   /* Motion */
-  --dur-fast: 200ms;
-  --dur: 280ms;
-  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-instant: 100ms; --duration-fast: 160ms; --duration-base: 240ms; --duration-slow: 360ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(.32, .72, 0, 1);
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --motion-distance: 8px;
 
-  /* Layout */
-  --sidebar-w: 256px;
-  --tabbar-h: 56px;
-  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
-    Roboto, sans-serif;
+  /* Brand layer — swap these when the owner's assets arrive. Defaults are neutral. */
+  --font-brand-display: var(--font-ui);  /* e.g. "Owner Face", var(--font-ui) — guest titles + wordmark only */
 }
 
+@media (min-width: 768px) {
+  :root { --guest-display-size: 40px; --guest-display-leading: 46px; --brand-logo-height: 32px; }
+}
+
+/* Mode registers: same tokens, different rhythm */
+[data-mode="guest"]   { --row-min: 52px; --control-h: 50px; --nav-h: 52px; }
+[data-mode="operate"] { --row-min: 48px; --control-h: 44px; --nav-h: 56px; }
+
+/* ---------- Light theme (default) --------------------------------------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #FFFFFF;
+  --bg-grouped: #F2F2F6;
+  --bg-elevated: #FFFFFF;
+  --bg-elevated-2: #F7F7F9;
+  --bg-inset: #F2F2F6;          /* a block/chip/group sitting on plain --bg (never use --bg-grouped as a fill) */
+  --fill: #EBEBEF;
+  --fill-strong: #DEDEE3;
+  --segment-selected: #FFFFFF;
+  --separator: #D8D8DE;
+  --separator-strong: #C6C6CC;
+  --overlay: rgba(0, 0, 0, .32);
+  --bar-bg: rgba(249, 249, 251, .78);
+
+  --text-primary: #111114;
+  --text-secondary: #5A5A62;
+  --text-tertiary: #8C8C93;
+  --text-on-accent: #FFFFFF;
+
+  --accent: #3B4BC8;
+  --accent-pressed: #2E3BA3;
+  --accent-tint: #E7E9F8;
+  --focus-ring: #3B4BC8;
+
+  --brand-accent: #1F2340;
+
+  --status-available: #1E8A4C;     --status-available-bg: #E4F1EA;     --status-available-text: #17693A;
+  --status-reserved-soon: #C27800; --status-reserved-soon-bg: #FAF1E2; --status-reserved-soon-text: #8A5300;
+  --status-seated: #1A78B8;        --status-seated-bg: #E4EFF6;        --status-seated-text: #14598A;
+  --status-over-turn: #D63A2A;     --status-over-turn-bg: #FAE7E5;     --status-over-turn-text: #A82A1D;
+  --status-check-dropped: #8650D0; --status-check-dropped-bg: #F0EAF9; --status-check-dropped-text: #6A39AE;
+  --status-blocked: #8C8C93;       --status-blocked-bg: #F1F1F2;       --status-blocked-text: #55555C;
+  --waitlist-waiting: #5E6B7E;     --waitlist-waiting-bg: #ECEDF0;     --waitlist-waiting-text: #4A5566;
+  --waitlist-notified: #0F8B7F;    --waitlist-notified-bg: #E2F1F0;    --waitlist-notified-text: #0B6A61;
+  --alert-late: #E0671A;           --alert-late-bg: #FBEDE4;           --alert-late-text: #A8470A;
+  --alert-vip: #A8841C;            --alert-vip-bg: #F5F0E4;            --alert-vip-text: #7A5E0E;
+  --alert-allergy: #C8266E;        --alert-allergy-bg: #F8E5EE;        --alert-allergy-text: #A01D57;
+
+  --shadow-1: 0 1px 2px rgba(17, 17, 20, .06), 0 0 0 .5px rgba(17, 17, 20, .04);
+  --shadow-2: 0 4px 16px rgba(17, 17, 20, .08), 0 1px 3px rgba(17, 17, 20, .06);
+  --shadow-3: 0 12px 40px rgba(17, 17, 20, .16), 0 2px 8px rgba(17, 17, 20, .08);
+  --edge-highlight: transparent;
+}
+
+/* ---------- Dark theme --------------------------------------------------- */
+/* Values duplicated in two selectors so OS-dark and data-theme="dark" agree. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #2c2c2e;
-    --fill: #3a3a3c;
-    --fill-hover: #48484a;
-
-    --label: #ffffff;
-    --label-2: #aeaeb2;
-    --label-3: #636366;
-
-    --separator: rgba(84, 84, 88, 0.65);
-    --control-border: #8e8e93;
-
-    --accent: #0a84ff;
-    --accent-text: #4da3ff;
-    --accent-solid: #0071e3;
-    --accent-solid-hover: #0062c4;
-    --accent-bg: #0a2a4d;
-    --accent-bg-hover: #0e3560;
-    --on-accent: #ffffff;
-
-    --green: #30d158;
-    --green-bg: #12351e;
-    --green-text: #4ade78;
-    --green-solid: #248a3d;
-    --orange: #ff9f0a;
-    --orange-bg: #3d2a08;
-    --orange-text: #ffb340;
-    --red: #ff453a;
-    --red-bg: #421a17;
-    --red-text: #ff7a72;
-    --red-solid: #d70015;
-    --red-solid-hover: #b80012;
-    --yellow: #ffd60a;
-    --yellow-bg: #3a3206;
-    --yellow-text: #ffd60a;
-    --purple: #bf5af2;
-    --purple-bg: #311c40;
-    --purple-text: #da8fff;
-    --gray: #8e8e93;
-    --gray-bg: #3a3a3c;
-    --gray-text: #d1d1d6;
-
-    --bar-bg: rgba(22, 22, 24, 0.72);
-    --bar-bg-opaque: #161618;
-    --backdrop: rgba(0, 0, 0, 0.6);
-
-    --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.06);
-    --shadow-2: 0 0 0 1px rgba(255, 255, 255, 0.08),
-      0 16px 48px rgba(0, 0, 0, 0.6);
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E; --bg-inset: #1C1C1F;
+    --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
+    --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
+    --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
+    --accent: #8592FF; --accent-pressed: #6E7CF0; --accent-tint: #252A4A; --focus-ring: #A3ADFF;
+    --brand-accent: #E6E7F0;
+    --status-available: #3DCB7E;     --status-available-bg: #233F32;     --status-available-text: #5FDC97;
+    --status-reserved-soon: #F5B03A; --status-reserved-soon-bg: #473A24; --status-reserved-soon-text: #FFC867;
+    --status-seated: #4AB0F0;        --status-seated-bg: #253A49;        --status-seated-text: #7CC6F5;
+    --status-over-turn: #FF6A55;     --status-over-turn-bg: #492C2A;     --status-over-turn-text: #FF8A7A;
+    --status-check-dropped: #B88AFF; --status-check-dropped-bg: #3B324C; --status-check-dropped-text: #CBA8FF;
+    --status-blocked: #6E6E76;       --status-blocked-bg: #2C2C30;       --status-blocked-text: #A3A3AB;
+    --waitlist-waiting: #93A3BC;     --waitlist-waiting-bg: #34373E;     --waitlist-waiting-text: #AFBCD0;
+    --waitlist-notified: #33CDB8;    --waitlist-notified-bg: #213F3E;    --waitlist-notified-text: #5ED9C8;
+    --alert-late: #FF8E42;           --alert-late-bg: #493326;           --alert-late-text: #FFA86B;
+    --alert-vip: #E2C25A;            --alert-vip-bg: #443D2B;            --alert-vip-text: #ECD27E;
+    --alert-allergy: #FF5E9C;        --alert-allergy-bg: #492938;        --alert-allergy-text: #FF8AB6;
+    --shadow-1: 0 0 0 1px rgba(255, 255, 255, .06);
+    --shadow-2: 0 8px 24px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08);
+    --shadow-3: 0 16px 48px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .1);
+    --edge-highlight: rgba(255, 255, 255, .06);
   }
 }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E; --bg-inset: #1C1C1F;
+  --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
+  --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
+  --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
+  --accent: #8592FF; --accent-pressed: #6E7CF0; --accent-tint: #252A4A; --focus-ring: #A3ADFF;
+  --brand-accent: #E6E7F0;
+  --status-available: #3DCB7E;     --status-available-bg: #233F32;     --status-available-text: #5FDC97;
+  --status-reserved-soon: #F5B03A; --status-reserved-soon-bg: #473A24; --status-reserved-soon-text: #FFC867;
+  --status-seated: #4AB0F0;        --status-seated-bg: #253A49;        --status-seated-text: #7CC6F5;
+  --status-over-turn: #FF6A55;     --status-over-turn-bg: #492C2A;     --status-over-turn-text: #FF8A7A;
+  --status-check-dropped: #B88AFF; --status-check-dropped-bg: #3B324C; --status-check-dropped-text: #CBA8FF;
+  --status-blocked: #6E6E76;       --status-blocked-bg: #2C2C30;       --status-blocked-text: #A3A3AB;
+  --waitlist-waiting: #93A3BC;     --waitlist-waiting-bg: #34373E;     --waitlist-waiting-text: #AFBCD0;
+  --waitlist-notified: #33CDB8;    --waitlist-notified-bg: #213F3E;    --waitlist-notified-text: #5ED9C8;
+  --alert-late: #FF8E42;           --alert-late-bg: #493326;           --alert-late-text: #FFA86B;
+  --alert-vip: #E2C25A;            --alert-vip-bg: #443D2B;            --alert-vip-text: #ECD27E;
+  --alert-allergy: #FF5E9C;        --alert-allergy-bg: #492938;        --alert-allergy-text: #FF8AB6;
+  --shadow-1: 0 0 0 1px rgba(255, 255, 255, .06);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08);
+  --shadow-3: 0 16px 48px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .1);
+  --edge-highlight: rgba(255, 255, 255, .06);
+}
 
-/* ---- Tailwind theme: tokens become utilities (bg-surface, text-label-2, ...) */
+/* Semantic aliases (same values, intent names) */
+:root {
+  --success: var(--status-available);     --success-bg: var(--status-available-bg);     --success-text: var(--status-available-text);
+  --warning: var(--status-reserved-soon); --warning-bg: var(--status-reserved-soon-bg); --warning-text: var(--status-reserved-soon-text);
+  --danger: var(--status-over-turn);      --danger-bg: var(--status-over-turn-bg);      --danger-text: var(--status-over-turn-text);
+}
+/* Re-declare under themed selectors so var() resolves per subtree */
+[data-theme] {
+  --success: var(--status-available);     --success-bg: var(--status-available-bg);     --success-text: var(--status-available-text);
+  --warning: var(--status-reserved-soon); --warning-bg: var(--status-reserved-soon-bg); --warning-text: var(--status-reserved-soon-text);
+  --danger: var(--status-over-turn);      --danger-bg: var(--status-over-turn-bg);      --danger-text: var(--status-over-turn-text);
+}
+
+/* ---------- Legacy aliases (BOSS_PLAN §5 names used by core-ui primitives) ----
+   Prefer the DESIGN.md role names above in new code. These only point at roles,
+   so they follow light/dark and [data-theme] automatically.
+   NOTE: BOSS_PLAN's --bg meant the grouped canvas; here --bg is the plain canvas
+   and --bg-grouped is the grouped canvas (shells use bg-bg-grouped / bg-bg). */
+:root, [data-theme] {
+  --surface: var(--bg-elevated);
+  --surface-2: var(--bg-elevated-2);
+  --fill-hover: var(--fill-strong);
+  --label: var(--text-primary);
+  --label-2: var(--text-secondary);
+  --label-3: var(--text-tertiary);
+  /* Input outlines keep >= 3:1 (WCAG 1.4.11); --separator-strong is decorative. */
+  --control-border: var(--text-tertiary);
+  --accent-text: var(--accent);
+  --accent-solid: var(--accent);
+  --accent-solid-hover: var(--accent-pressed);
+  --accent-bg: var(--accent-tint);
+  --accent-bg-hover: color-mix(in srgb, var(--accent-tint), var(--accent) 6%);
+  --on-accent: var(--text-on-accent);
+  --blue-bg: var(--accent-tint);
+  --blue-text: var(--accent);
+  --green: var(--status-available);   --green-bg: var(--status-available-bg);   --green-text: var(--status-available-text);
+  --green-solid: var(--status-available);
+  --orange: var(--alert-late);        --orange-bg: var(--alert-late-bg);        --orange-text: var(--alert-late-text);
+  --yellow: var(--status-reserved-soon); --yellow-bg: var(--status-reserved-soon-bg); --yellow-text: var(--status-reserved-soon-text);
+  --red: var(--status-over-turn);     --red-bg: var(--status-over-turn-bg);     --red-text: var(--status-over-turn-text);
+  --purple: var(--status-check-dropped); --purple-bg: var(--status-check-dropped-bg); --purple-text: var(--status-check-dropped-text);
+  --gray: var(--status-blocked);      --gray-bg: var(--status-blocked-bg);      --gray-text: var(--status-blocked-text);
+  /* Destructive fill (white 4.7:1 light; dark text 7:1 dark via --text-on-accent). */
+  --danger-solid: var(--status-over-turn);
+  --danger-solid-pressed: color-mix(in srgb, var(--status-over-turn), #000 12%);
+  --red-solid: var(--danger-solid);
+  --red-solid-hover: var(--danger-solid-pressed);
+  --switch-off: var(--text-tertiary);
+  --bar-bg-opaque: var(--bg-elevated);
+  --backdrop: var(--overlay);
+  --font-system: var(--font-ui);
+}
+:root {
+  --r-sm: var(--radius-sm); --r-md: var(--radius-md); --r-lg: var(--radius-lg);
+  --dur-fast: var(--duration-fast);
+  --dur: var(--duration-base);
+  --ease: var(--ease-standard);
+  --ease-out: var(--ease-emphasized);
+  --sidebar-w: var(--admin-sidebar);
+  --tabbar-h: 56px;
+}
+
+/* Grouped-list / card fill per register ("The Canvas Is Not a Fill Rule"):
+   operate pages sit on --bg-grouped -> groups use --bg-elevated;
+   guest pages sit on plain --bg -> groups use --bg-inset. */
+:root, [data-theme], [data-mode="operate"] {
+  --group-bg: var(--bg-elevated);
+  --group-shadow: var(--shadow-1);
+  --group-hover: var(--bg-elevated-2);
+}
+[data-mode="guest"] {
+  --group-bg: var(--bg-inset);
+  --group-shadow: none;
+  --group-hover: var(--fill);
+}
+
+/* ---------- Tailwind v4 theme mapping ----------------------------------- */
+/* `inline` so utilities emit var(--token) and follow theme switches. */
 @theme inline {
-  --font-sans: var(--font-system);
+  --breakpoint-sm: 640px; /* all breakpoints in px so Tailwind can order them (mixed rem/px mis-sorts) */
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1180px;
+  --breakpoint-2xl: 1440px;
+
+  --font-sans: var(--font-ui);
+  --font-brand: var(--font-brand-display);
 
   --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-fill: var(--fill);
-  --color-fill-hover: var(--fill-hover);
-  --color-label: var(--label);
-  --color-label-2: var(--label-2);
-  --color-label-3: var(--label-3);
-  --color-separator: var(--separator);
-  --color-control-border: var(--control-border);
-  --color-accent: var(--accent);
-  --color-accent-text: var(--accent-text);
-  --color-accent-solid: var(--accent-solid);
-  --color-accent-solid-hover: var(--accent-solid-hover);
-  --color-accent-bg: var(--accent-bg);
-  --color-accent-bg-hover: var(--accent-bg-hover);
-  --color-on-accent: var(--on-accent);
-  --color-green: var(--green);
-  --color-green-bg: var(--green-bg);
-  --color-green-text: var(--green-text);
-  --color-green-solid: var(--green-solid);
-  --color-orange: var(--orange);
-  --color-orange-bg: var(--orange-bg);
-  --color-orange-text: var(--orange-text);
-  --color-red: var(--red);
-  --color-red-bg: var(--red-bg);
-  --color-red-text: var(--red-text);
-  --color-red-solid: var(--red-solid);
-  --color-red-solid-hover: var(--red-solid-hover);
-  --color-yellow: var(--yellow);
-  --color-yellow-bg: var(--yellow-bg);
-  --color-yellow-text: var(--yellow-text);
-  --color-purple: var(--purple);
-  --color-purple-bg: var(--purple-bg);
-  --color-purple-text: var(--purple-text);
-  --color-gray: var(--gray);
-  --color-gray-bg: var(--gray-bg);
-  --color-gray-text: var(--gray-text);
-  --color-backdrop: var(--backdrop);
-
-  /* Radii: rounded-sm = 10, rounded-md = 12, rounded-lg = 16 */
-  --radius-sm: var(--r-sm);
-  --radius-md: var(--r-md);
-  --radius-lg: var(--r-lg);
-
-  --shadow-1: var(--shadow-1);
-  --shadow-2: var(--shadow-2);
-
-  /* Type scale: text-large-title ... text-caption */
-  --text-large-title: 34px;
-  --text-large-title--line-height: 41px;
-  --text-large-title--font-weight: 700;
-  --text-large-title--letter-spacing: -0.02em;
-  --text-title-1: 28px;
-  --text-title-1--line-height: 34px;
-  --text-title-1--font-weight: 700;
-  --text-title-1--letter-spacing: -0.015em;
-  --text-title-2: 22px;
-  --text-title-2--line-height: 28px;
-  --text-title-2--font-weight: 700;
-  --text-title-2--letter-spacing: -0.01em;
-  --text-title-3: 20px;
-  --text-title-3--line-height: 25px;
-  --text-title-3--font-weight: 600;
-  --text-headline: 17px;
-  --text-headline--line-height: 22px;
-  --text-headline--font-weight: 600;
-  --text-body: 17px;
-  --text-body--line-height: 22px;
-  --text-callout: 16px;
-  --text-callout--line-height: 21px;
-  --text-subhead: 15px;
-  --text-subhead--line-height: 20px;
-  --text-footnote: 13px;
-  --text-footnote--line-height: 18px;
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-
-  /* Sidebar breakpoint: side:* applies at >= 1180px (iPad landscape and up) */
-  --breakpoint-side: 1180px;
-
-  --ease-ios: var(--ease);
-  --ease-ios-out: var(--ease-out);
-
-  --animate-sheet-up: sheet-up var(--dur) var(--ease-out) both;
-  --animate-pop-in: pop-in var(--dur-fast) var(--ease-out) both;
-  --animate-fade-in: fade-in var(--dur-fast) var(--ease) both;
-  --animate-toast-in: toast-in var(--dur) var(--ease-out) both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
-
-  @keyframes sheet-up {
-    from {
-      transform: translateY(24px);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-  @keyframes pop-in {
-    from {
-      transform: scale(0.97);
-      opacity: 0;
-    }
-    to {
-      transform: scale(1);
-      opacity: 1;
-    }
-  }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  @keyframes toast-in {
-    from {
-      transform: translateY(-12px);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-  @keyframes shimmer {
-    0% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.55;
-    }
-    100% {
-      opacity: 1;
-    }
-  }
-}
-
-/* ---- Compatibility aliases for the role names in /DESIGN.md and
-   docs/design/tokens.css. They point at the BOSS_PLAN section 5 values above,
-   so `bg-bg-elevated`, `text-text-secondary`, `bg-status-seated-bg` etc. work.
-   Careful: in THIS file --bg is the grouped page canvas (BOSS_PLAN meaning);
-   DESIGN.md's plain canvas is not used. Colour families behind each role:
-   see docs/build/reports/core-ui.md. ------------------------------------- */
-:root {
-  --bg-grouped: var(--bg);
-  --bg-elevated: var(--surface);
-  --bg-elevated-2: var(--surface-2);
-  --bg-inset: var(--surface-2);
-  --fill-strong: var(--fill-hover);
-  --separator-strong: var(--control-border);
-  --overlay: var(--backdrop);
-  --text-primary: var(--label);
-  --text-secondary: var(--label-2);
-  --text-tertiary: var(--label-3);
-  --text-on-accent: var(--on-accent);
-  --accent-pressed: var(--accent-solid-hover);
-  --accent-tint: var(--accent-bg);
-  --focus-ring: var(--accent);
-  --brand-accent: var(--label);
-  --font-ui: var(--font-system);
-  --font-brand-display: var(--font-system);
-  --shadow-3: var(--shadow-2);
-  --blue-bg: var(--accent-bg);
-  --blue-text: var(--accent-text);
-  --status-available: var(--green); --status-available-bg: var(--green-bg); --status-available-text: var(--green-text);
-  --status-reserved-soon: var(--orange); --status-reserved-soon-bg: var(--orange-bg); --status-reserved-soon-text: var(--orange-text);
-  --status-seated: var(--accent); --status-seated-bg: var(--accent-bg); --status-seated-text: var(--accent-text);
-  --status-over-turn: var(--red); --status-over-turn-bg: var(--red-bg); --status-over-turn-text: var(--red-text);
-  --status-check-dropped: var(--purple); --status-check-dropped-bg: var(--purple-bg); --status-check-dropped-text: var(--purple-text);
-  --status-blocked: var(--gray); --status-blocked-bg: var(--gray-bg); --status-blocked-text: var(--gray-text);
-  --waitlist-waiting: var(--yellow); --waitlist-waiting-bg: var(--yellow-bg); --waitlist-waiting-text: var(--yellow-text);
-  --waitlist-notified: var(--purple); --waitlist-notified-bg: var(--purple-bg); --waitlist-notified-text: var(--purple-text);
-  --alert-late: var(--orange); --alert-late-bg: var(--orange-bg); --alert-late-text: var(--orange-text);
-  --alert-vip: var(--yellow); --alert-vip-bg: var(--yellow-bg); --alert-vip-text: var(--yellow-text);
-  --alert-allergy: var(--red); --alert-allergy-bg: var(--red-bg); --alert-allergy-text: var(--red-text);
-  --success: var(--green); --success-bg: var(--green-bg); --success-text: var(--green-text);
-  --warning: var(--orange); --warning-bg: var(--orange-bg); --warning-text: var(--orange-text);
-  --danger: var(--red); --danger-bg: var(--red-bg); --danger-text: var(--red-text);
-}
-
-@theme inline {
-  --breakpoint-xl: 1180px; /* same as side: */
-  --breakpoint-2xl: 1440px;
-  --font-brand: var(--font-brand-display);
-  --radius-xs: 6px;
-  --radius-xl: 22px;
-  --shadow-elev-1: var(--shadow-1);
-  --shadow-elev-2: var(--shadow-2);
-  --shadow-elev-3: var(--shadow-3);
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --text-guest-display: 34px;
-  --text-guest-display--line-height: 40px;
-  --text-guest-display--font-weight: 600;
-  --text-guest-display--letter-spacing: -0.024em;
-
   --color-bg-grouped: var(--bg-grouped);
   --color-bg-elevated: var(--bg-elevated);
   --color-bg-elevated-2: var(--bg-elevated-2);
   --color-bg-inset: var(--bg-inset);
+  --color-fill: var(--fill);
   --color-fill-strong: var(--fill-strong);
+  --color-segment-selected: var(--segment-selected);
+  --color-separator: var(--separator);
   --color-separator-strong: var(--separator-strong);
   --color-overlay: var(--overlay);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
   --color-text-on-accent: var(--text-on-accent);
+  --color-accent: var(--accent);
   --color-accent-pressed: var(--accent-pressed);
   --color-accent-tint: var(--accent-tint);
   --color-focus-ring: var(--focus-ring);
   --color-brand-accent: var(--brand-accent);
-  --color-status-available: var(--status-available); --color-status-available-bg: var(--status-available-bg); --color-status-available-text: var(--status-available-text);
+
+  --color-status-available: var(--status-available);   --color-status-available-bg: var(--status-available-bg);   --color-status-available-text: var(--status-available-text);
   --color-status-reserved-soon: var(--status-reserved-soon); --color-status-reserved-soon-bg: var(--status-reserved-soon-bg); --color-status-reserved-soon-text: var(--status-reserved-soon-text);
-  --color-status-seated: var(--status-seated); --color-status-seated-bg: var(--status-seated-bg); --color-status-seated-text: var(--status-seated-text);
-  --color-status-over-turn: var(--status-over-turn); --color-status-over-turn-bg: var(--status-over-turn-bg); --color-status-over-turn-text: var(--status-over-turn-text);
+  --color-status-seated: var(--status-seated);         --color-status-seated-bg: var(--status-seated-bg);         --color-status-seated-text: var(--status-seated-text);
+  --color-status-over-turn: var(--status-over-turn);   --color-status-over-turn-bg: var(--status-over-turn-bg);   --color-status-over-turn-text: var(--status-over-turn-text);
   --color-status-check-dropped: var(--status-check-dropped); --color-status-check-dropped-bg: var(--status-check-dropped-bg); --color-status-check-dropped-text: var(--status-check-dropped-text);
-  --color-status-blocked: var(--status-blocked); --color-status-blocked-bg: var(--status-blocked-bg); --color-status-blocked-text: var(--status-blocked-text);
-  --color-waitlist-waiting: var(--waitlist-waiting); --color-waitlist-waiting-bg: var(--waitlist-waiting-bg); --color-waitlist-waiting-text: var(--waitlist-waiting-text);
+  --color-status-blocked: var(--status-blocked);       --color-status-blocked-bg: var(--status-blocked-bg);       --color-status-blocked-text: var(--status-blocked-text);
+  --color-waitlist-waiting: var(--waitlist-waiting);   --color-waitlist-waiting-bg: var(--waitlist-waiting-bg);   --color-waitlist-waiting-text: var(--waitlist-waiting-text);
   --color-waitlist-notified: var(--waitlist-notified); --color-waitlist-notified-bg: var(--waitlist-notified-bg); --color-waitlist-notified-text: var(--waitlist-notified-text);
-  --color-alert-late: var(--alert-late); --color-alert-late-bg: var(--alert-late-bg); --color-alert-late-text: var(--alert-late-text);
-  --color-alert-vip: var(--alert-vip); --color-alert-vip-bg: var(--alert-vip-bg); --color-alert-vip-text: var(--alert-vip-text);
-  --color-alert-allergy: var(--alert-allergy); --color-alert-allergy-bg: var(--alert-allergy-bg); --color-alert-allergy-text: var(--alert-allergy-text);
+  --color-alert-late: var(--alert-late);               --color-alert-late-bg: var(--alert-late-bg);               --color-alert-late-text: var(--alert-late-text);
+  --color-alert-vip: var(--alert-vip);                 --color-alert-vip-bg: var(--alert-vip-bg);                 --color-alert-vip-text: var(--alert-vip-text);
+  --color-alert-allergy: var(--alert-allergy);         --color-alert-allergy-bg: var(--alert-allergy-bg);         --color-alert-allergy-text: var(--alert-allergy-text);
   --color-success: var(--success); --color-success-bg: var(--success-bg); --color-success-text: var(--success-text);
   --color-warning: var(--warning); --color-warning-bg: var(--warning-bg); --color-warning-text: var(--warning-text);
-  --color-danger: var(--danger); --color-danger-bg: var(--danger-bg); --color-danger-text: var(--danger-text);
+  --color-danger: var(--danger);   --color-danger-bg: var(--danger-bg);   --color-danger-text: var(--danger-text);
+
+  --text-large-title: 34px;  --text-large-title--line-height: 41px;  --text-large-title--font-weight: 700; --text-large-title--letter-spacing: -0.022em;
+  --text-title-1: 28px;      --text-title-1--line-height: 34px;      --text-title-1--font-weight: 700;     --text-title-1--letter-spacing: -0.018em;
+  --text-title-2: 22px;      --text-title-2--line-height: 28px;      --text-title-2--font-weight: 700;     --text-title-2--letter-spacing: -0.012em;
+  --text-title-3: 20px;      --text-title-3--line-height: 25px;      --text-title-3--font-weight: 600;     --text-title-3--letter-spacing: -0.01em;
+  --text-headline: 17px;     --text-headline--line-height: 22px;     --text-headline--font-weight: 600;    --text-headline--letter-spacing: -0.006em;
+  --text-body: 17px;         --text-body--line-height: 24px;
+  --text-callout: 16px;      --text-callout--line-height: 22px;
+  --text-subhead: 15px;      --text-subhead--line-height: 20px;
+  --text-footnote: 13px;     --text-footnote--line-height: 18px;
+  --text-caption: 12px;      --text-caption--line-height: 16px;      --text-caption--font-weight: 500;     --text-caption--letter-spacing: 0.01em;
+  /* guest-display is responsive via the CSS var: use class `text-guest-display font-brand` */
+  --text-guest-display: var(--guest-display-size); --text-guest-display--line-height: var(--guest-display-leading);
+  --text-guest-display--font-weight: 600; --text-guest-display--letter-spacing: -0.024em;
+
+  --radius-xs: 6px; --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 22px;
+
+  /* utilities: shadow-elev-1/2/3 (raw --shadow-N stay theme-switchable in :root) */
+  --shadow-elev-1: var(--shadow-1);
+  --shadow-elev-2: var(--shadow-2);
+  --shadow-elev-3: var(--shadow-3);
+
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(.32, .72, 0, 1);
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  /* Tailwind's default spacing unit is already 4px (--spacing: .25rem): p-4 = 16px = --space-4. */
 }
 
-@utility bar-material {
-  @apply material-bar;
+/* ---------- Legacy Tailwind names used by core-ui primitives ------------ */
+@theme inline {
+  --breakpoint-side: 1180px; /* side: == xl: (sidebar shell) */
+
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fill-hover: var(--fill-hover);
+  --color-label: var(--label);
+  --color-label-2: var(--label-2);
+  --color-label-3: var(--label-3);
+  --color-control-border: var(--control-border);
+  --color-accent-text: var(--accent-text);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-accent-bg: var(--accent-bg);
+  --color-accent-bg-hover: var(--accent-bg-hover);
+  --color-on-accent: var(--on-accent);
+  --color-green: var(--green);   --color-green-bg: var(--green-bg);   --color-green-text: var(--green-text);   --color-green-solid: var(--green-solid);
+  --color-orange: var(--orange); --color-orange-bg: var(--orange-bg); --color-orange-text: var(--orange-text);
+  --color-red: var(--red);       --color-red-bg: var(--red-bg);       --color-red-text: var(--red-text);
+  --color-red-solid: var(--red-solid); --color-red-solid-hover: var(--red-solid-hover);
+  --color-danger-solid: var(--danger-solid); --color-danger-solid-pressed: var(--danger-solid-pressed);
+  --color-yellow: var(--yellow); --color-yellow-bg: var(--yellow-bg); --color-yellow-text: var(--yellow-text);
+  --color-purple: var(--purple); --color-purple-bg: var(--purple-bg); --color-purple-text: var(--purple-text);
+  --color-gray: var(--gray);     --color-gray-bg: var(--gray-bg);     --color-gray-text: var(--gray-text);
+  --color-switch-off: var(--switch-off);
+  --color-backdrop: var(--backdrop);
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+
+  --text-body--font-weight: 400;
+  --text-body--letter-spacing: -0.006em;
+
+  --ease-ios: var(--ease-standard);
+  --ease-ios-out: var(--ease-emphasized);
+
+  --animate-sheet-up: sheet-up var(--duration-slow) var(--ease-emphasized) both;
+  --animate-pop-in: pop-in var(--duration-base) var(--ease-emphasized) both;
+  --animate-fade-in: fade-in var(--duration-fast) var(--ease-standard) both;
+  --animate-toast-in: toast-in var(--duration-base) var(--ease-emphasized) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes sheet-up {
+    from { transform: translateY(calc(var(--motion-distance) * 3)); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { transform: scale(0.97); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes toast-in {
+    from { transform: translateY(calc(var(--motion-distance) * -1.5)); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes shimmer {
+    0% { opacity: 1; }
+    50% { opacity: 0.55; }
+    100% { opacity: 1; }
+  }
 }
 
-/* ---- Base ---------------------------------------------------------------- */
+/* ---------- Base ------------------------------------------------------- */
 @layer base {
   html {
-    background: var(--bg);
+    background: var(--bg-grouped);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
-
   body {
     min-height: 100dvh;
-    background: var(--bg);
-    color: var(--label);
-    font-family: var(--font-system);
-    font-size: 17px;
-    line-height: 22px;
+    background: var(--bg-grouped);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
+  /* A theme set on a subtree (host stand) also repaints its own canvas text. */
+  [data-theme] { color: var(--text-primary); }
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    text-wrap: balance;
-  }
+  h1, h2, h3, h4 { text-wrap: balance; }
 
   /* One global, always-visible keyboard focus ring. */
   :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: var(--focus-width) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
-  :focus:not(:focus-visible) {
-    outline: none;
-  }
+  :focus:not(:focus-visible) { outline: none; }
 
-  button,
-  [role="button"],
-  [role="radio"],
-  [role="switch"],
-  select,
-  summary,
-  a {
+  button, [role="button"], [role="radio"], [role="switch"], select, summary, a {
     touch-action: manipulation;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
   select:not(:disabled),
-  summary {
-    cursor: pointer;
-  }
+  summary { cursor: pointer; }
 
-  ::placeholder {
-    color: var(--label-2);
-    opacity: 1;
-  }
-
-  ::selection {
-    background: color-mix(in srgb, var(--accent) 28%, transparent);
-  }
+  input, textarea { caret-color: var(--accent); }
+  ::placeholder { color: var(--text-secondary); opacity: 1; }
+  ::selection { background: var(--accent-tint); color: var(--text-primary); }
 }
 
-/* ---- Materials (utilities, so variants like side:hairline-r work) --------- */
-
-/* Translucent blurred bar with an opaque fallback. */
+/* ---------- Utilities ---------------------------------------------------- */
+/* Translucent bar material: only the top nav bar and the guest bottom action bar. */
 @utility material-bar {
-  background: var(--bar-bg-opaque);
+  background: var(--bg-elevated);
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background: var(--bar-bg);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
   }
   @media (prefers-reduced-transparency: reduce) {
-    background: var(--bar-bg-opaque);
+    background: var(--bg-elevated);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
+@utility bar-material {
+  @apply material-bar;
+}
 
 /* Hairline separators drawn inside the element (no layout shift). */
-@utility hairline-b {
-  box-shadow: inset 0 -1px 0 var(--separator);
-}
-@utility hairline-t {
-  box-shadow: inset 0 1px 0 var(--separator);
-}
-@utility hairline-r {
-  box-shadow: inset -1px 0 0 var(--separator);
-}
+@utility hairline-b { box-shadow: inset 0 -1px 0 var(--separator); }
+@utility hairline-t { box-shadow: inset 0 1px 0 var(--separator); }
+@utility hairline-r { box-shadow: inset -1px 0 0 var(--separator); }
 
-/* Times, countdowns, money. */
+/* Every time, countdown, party size, cover count, table number and price. */
 @utility tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: var(--font-numeric);
 }
+@utility font-brand-display { font-family: var(--font-brand-display); }
 
 /* Forced colours (Windows high contrast): keep boundaries visible. */
 @media (forced-colors: active) {
-  .material-bar {
-    border: 1px solid CanvasText;
-  }
+  .material-bar { border: 1px solid CanvasText; }
 }
 
-/* ---- Motion: fully disabled when the user asks for reduced motion -------- */
+/* ---------- Reduced motion: no movement, no loops ---------------------- */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root {
+    --motion-distance: 0px;
+    --duration-fast: var(--duration-instant);
+    --duration-base: var(--duration-instant);
+    --duration-slow: var(--duration-instant);
+  }
+  *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
@@ -496,4 +499,6 @@
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+  /* No press-scale under reduced motion. */
+  .active\:scale-\[0\.98\]:active, .active\:scale-95:active { scale: none; }
 }

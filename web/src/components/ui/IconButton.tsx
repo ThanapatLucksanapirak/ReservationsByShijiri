@@ -14,10 +14,10 @@ export interface IconButtonProps
 }
 
 const variants = {
-  plain: "text-accent-text hover:bg-accent-bg active:bg-accent-bg",
-  gray: "bg-fill text-label hover:bg-fill-hover active:bg-fill-hover",
-  tinted: "bg-accent-bg text-accent-text hover:bg-accent-bg-hover",
-  filled: "bg-accent-solid text-on-accent hover:bg-accent-solid-hover",
+  plain: "text-accent hover:bg-accent-tint active:bg-accent-tint",
+  gray: "bg-fill text-text-primary hover:bg-fill-strong active:bg-fill-strong",
+  tinted: "bg-accent-tint text-accent hover:bg-accent-bg-hover",
+  filled: "bg-accent text-text-on-accent hover:bg-accent-pressed",
 } as const;
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(

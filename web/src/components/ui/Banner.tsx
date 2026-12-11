@@ -17,11 +17,11 @@ export interface BannerProps {
 }
 
 const tones: Record<BannerTone, { box: string; icon: IconName; text: string }> = {
-  info: { box: "bg-accent-bg", icon: "info", text: "text-accent-text" },
-  success: { box: "bg-green-bg", icon: "check-circle", text: "text-green-text" },
-  warning: { box: "bg-orange-bg", icon: "alert", text: "text-orange-text" },
-  error: { box: "bg-red-bg", icon: "x-circle", text: "text-red-text" },
-  mock: { box: "bg-yellow-bg border border-dashed border-yellow-text/50", icon: "flask", text: "text-yellow-text" },
+  info: { box: "bg-accent-tint", icon: "info", text: "text-accent" },
+  success: { box: "bg-success-bg", icon: "check-circle", text: "text-success-text" },
+  warning: { box: "bg-warning-bg", icon: "alert", text: "text-warning-text" },
+  error: { box: "bg-danger-bg", icon: "x-circle", text: "text-danger-text" },
+  mock: { box: "bg-fill", icon: "flask", text: "text-text-secondary" },
 };
 
 /** Inline message. "error" uses role="alert"; the rest are role="status". */
@@ -44,7 +44,7 @@ export function Banner({
       <Icon name={icon ?? t.icon} size={20} className={cn("mt-px", t.text)} />
       <div className="min-w-0 flex-1">
         {title && <p className={cn("text-subhead font-semibold", t.text)}>{title}</p>}
-        {children && <div className="text-subhead text-label">{children}</div>}
+        {children && <div className="text-subhead text-text-primary">{children}</div>}
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       {onDismiss && (
@@ -53,7 +53,7 @@ export function Banner({
           aria-label="Dismiss"
           onClick={onDismiss}
           className={cn(
-            "-my-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10",
+            "-my-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)]",
             t.text,
           )}
         >

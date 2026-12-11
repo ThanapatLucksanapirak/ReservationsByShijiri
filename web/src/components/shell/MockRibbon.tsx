@@ -17,8 +17,8 @@ export function MockRibbon({
       role="note"
       aria-label="Demo notice"
       className={cn(
-        "flex min-h-7 w-full items-center justify-center gap-1.5 bg-yellow-bg px-3 py-1",
-        "text-center text-caption font-semibold text-yellow-text",
+        "flex min-h-7 w-full items-center justify-center gap-1.5 bg-fill px-3 py-1",
+        "text-center text-footnote text-text-secondary",
         className,
       )}
     >

@@ -34,6 +34,9 @@ import {
   iconNames,
   useToast,
   type StatusKind,
+  type StatusRole,
+  type IconName,
+  roleClasses,
 } from "@/components/ui";
 import { MockRibbon } from "@/components/shell/MockRibbon";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
@@ -64,7 +67,7 @@ function Section({
 function Row({ children, label }: { children: ReactNode; label?: string }) {
   return (
     <div className="flex flex-col gap-2">
-      {label && <p className="text-footnote font-medium uppercase tracking-wide text-label-2">{label}</p>}
+      {label && <p className="text-footnote font-semibold text-text-secondary">{label}</p>}
       <div className="flex flex-wrap items-center gap-3">{children}</div>
     </div>
   );
@@ -85,21 +88,44 @@ const sections = [
 ] as const;
 
 const swatches: { name: string; className: string; text: string }[] = [
-  { name: "bg", className: "bg-bg", text: "text-label" },
-  { name: "surface", className: "bg-surface", text: "text-label" },
-  { name: "surface-2", className: "bg-surface-2", text: "text-label" },
-  { name: "fill", className: "bg-fill", text: "text-label" },
-  { name: "accent", className: "bg-accent", text: "text-black" },
-  { name: "accent-solid", className: "bg-accent-solid", text: "text-on-accent" },
-  { name: "accent-bg", className: "bg-accent-bg", text: "text-accent-text" },
-  { name: "red-solid", className: "bg-red-solid", text: "text-on-accent" },
-  { name: "green-bg", className: "bg-green-bg", text: "text-green-text" },
-  { name: "orange-bg", className: "bg-orange-bg", text: "text-orange-text" },
-  { name: "red-bg", className: "bg-red-bg", text: "text-red-text" },
-  { name: "yellow-bg", className: "bg-yellow-bg", text: "text-yellow-text" },
-  { name: "purple-bg", className: "bg-purple-bg", text: "text-purple-text" },
-  { name: "gray-bg", className: "bg-gray-bg", text: "text-gray-text" },
+  { name: "bg", className: "bg-bg", text: "text-text-primary" },
+  { name: "bg-grouped", className: "bg-bg-grouped", text: "text-text-primary" },
+  { name: "bg-elevated", className: "bg-bg-elevated", text: "text-text-primary" },
+  { name: "bg-elevated-2", className: "bg-bg-elevated-2", text: "text-text-primary" },
+  { name: "bg-inset", className: "bg-bg-inset", text: "text-text-secondary" },
+  { name: "fill", className: "bg-fill", text: "text-text-primary" },
+  { name: "accent", className: "bg-accent", text: "text-text-on-accent" },
+  { name: "accent-pressed", className: "bg-accent-pressed", text: "text-text-on-accent" },
+  { name: "accent-tint", className: "bg-accent-tint", text: "text-accent" },
+  { name: "brand-accent", className: "bg-bg-elevated", text: "text-brand-accent" },
+  { name: "danger-solid", className: "bg-danger-solid", text: "text-text-on-accent" },
+  { name: "status-available", className: "bg-status-available-bg", text: "text-status-available-text" },
+  { name: "status-reserved-soon", className: "bg-status-reserved-soon-bg", text: "text-status-reserved-soon-text" },
+  { name: "status-seated", className: "bg-status-seated-bg", text: "text-status-seated-text" },
+  { name: "status-over-turn", className: "bg-status-over-turn-bg", text: "text-status-over-turn-text" },
+  { name: "status-check-dropped", className: "bg-status-check-dropped-bg", text: "text-status-check-dropped-text" },
+  { name: "status-blocked", className: "bg-status-blocked-bg", text: "text-status-blocked-text" },
+  { name: "waitlist-waiting", className: "bg-waitlist-waiting-bg", text: "text-waitlist-waiting-text" },
+  { name: "waitlist-notified", className: "bg-waitlist-notified-bg", text: "text-waitlist-notified-text" },
+  { name: "alert-late", className: "bg-alert-late-bg", text: "text-alert-late-text" },
+  { name: "alert-vip", className: "bg-alert-vip-bg", text: "text-alert-vip-text" },
+  { name: "alert-allergy", className: "bg-alert-allergy-bg", text: "text-alert-allergy-text" },
 ];
+
+const rolePills: { role: StatusRole; icon: IconName; label: string }[] = [
+  { role: "status-available", icon: "circle", label: "Open" },
+  { role: "status-reserved-soon", icon: "clock", label: "19:30" },
+  { role: "status-seated", icon: "user", label: "Seated · 1h 12m" },
+  { role: "status-over-turn", icon: "alert", label: "Over by 12 min" },
+  { role: "status-check-dropped", icon: "receipt", label: "Check dropped" },
+  { role: "status-blocked", icon: "lock", label: "Held" },
+  { role: "waitlist-waiting", icon: "hourglass", label: "Waiting 18 min" },
+  { role: "waitlist-notified", icon: "bell", label: "Notified · 4:12" },
+  { role: "alert-allergy", icon: "leaf", label: "Shellfish" },
+  { role: "alert-vip", icon: "star", label: "VIP" },
+  { role: "alert-late", icon: "clock", label: "Late 10 min" },
+];
+
 
 const typeScale = [
   ["text-large-title", "Large Title 34"],
@@ -147,9 +173,10 @@ export function Gallery() {
   const [nested, setNested] = useState(false);
   const [bannerOpen, setBannerOpen] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div data-mode="operate" data-theme={theme === "system" ? undefined : theme} className="flex min-h-dvh flex-col bg-bg-grouped text-text-primary">
       <SkipLink />
       <MockRibbon />
       <NavBar
@@ -182,7 +209,20 @@ export function Gallery() {
         <PageHeader
           eyebrow="Reservations by Shijiri"
           title="Design gallery"
-          subtitle="Every primitive in every state. Light and dark follow your system setting."
+          subtitle="Every primitive in every state, on the DESIGN.md tokens. Appearance follows your system unless you pick one."
+          actions={
+            <SegmentedControl
+              aria-label="Appearance"
+              size="sm"
+              options={[
+                { value: "system", label: "System" },
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+              ]}
+              value={theme}
+              onChange={setTheme}
+            />
+          }
         />
         <PageBody className="gap-12 pb-24">
           <Section
@@ -190,11 +230,11 @@ export function Gallery() {
             title="Colour tokens"
             note="Each swatch shows its token name in the text colour designed to sit on it. All pairs pass WCAG AA."
           >
-            <ul role="list" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+            <ul role="list" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {swatches.map((s) => (
                 <li
                   key={s.name}
-                  className={`flex h-20 items-end rounded-md p-2.5 text-footnote font-semibold shadow-1 ${s.className} ${s.text}`}
+                  className={`flex h-20 items-end rounded-md p-2.5 text-footnote font-semibold shadow-elev-1 ring-1 ring-separator ${s.className} ${s.text}`}
                 >
                   {s.name}
                 </li>
@@ -203,12 +243,16 @@ export function Gallery() {
             <Card>
               <p className="text-body text-label">Label: primary text</p>
               <p className="text-body text-label-2">Label 2: secondary text</p>
-              <p className="text-body text-accent-text">Accent text: links and plain buttons</p>
+              <p className="text-body text-accent">Accent: links, plain buttons, selection (never status)</p>
+              <p className="text-headline text-brand-accent">Brand accent: wordmark only (swappable)</p>
+              <p className="tabular text-title-2">7:30 · 12:45 · $120.00 · 18 guests</p>
               <p className="mt-2 flex items-center gap-2 text-subhead text-label-2">
                 Radii
+                <span className="inline-block size-10 rounded-xs bg-fill" aria-label="6 pixel radius" role="img" />
                 <span className="inline-block size-10 rounded-sm bg-fill" aria-label="10 pixel radius" role="img" />
                 <span className="inline-block size-10 rounded-md bg-fill" aria-label="12 pixel radius" role="img" />
                 <span className="inline-block size-10 rounded-lg bg-fill" aria-label="16 pixel radius" role="img" />
+                <span className="inline-block size-10 rounded-xl bg-fill" aria-label="22 pixel radius" role="img" />
                 <span className="inline-block size-10 rounded-full bg-fill" aria-label="Full radius" role="img" />
               </p>
             </Card>
@@ -487,6 +531,17 @@ export function Gallery() {
             <Row label="Table">
               {tableKinds.map((k) => (
                 <StatusPill key={k} kind={k} />
+              ))}
+            </Row>
+            <Row label="DESIGN.md roles (alerts stack: allergy, VIP, late)">
+              {rolePills.map((p) => (
+                <span
+                  key={p.role}
+                  className={`tabular inline-flex h-6 items-center gap-1 rounded-full pl-1.5 pr-2 text-caption font-semibold ${roleClasses[p.role]}`}
+                >
+                  <Icon name={p.icon} size={14} strokeWidth={2} />
+                  {p.label}
+                </span>
               ))}
             </Row>
             <Row label="Small, custom label">

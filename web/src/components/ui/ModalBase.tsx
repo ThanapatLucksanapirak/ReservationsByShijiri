@@ -150,7 +150,7 @@ function ModalLayer({
       <div
         aria-hidden="true"
         data-modal-backdrop=""
-        className="absolute inset-0 animate-fade-in bg-backdrop"
+        className="absolute inset-0 animate-fade-in bg-overlay"
         onClick={() => {
           if (dismissible) onClose();
         }}
@@ -163,10 +163,10 @@ function ModalLayer({
         aria-describedby={describedBy}
         tabIndex={-1}
         className={cn(
-          "relative flex w-full flex-col bg-surface text-label shadow-2 outline-none",
+          "relative flex w-full flex-col bg-bg-elevated text-text-primary shadow-elev-3 outline-none [--group-bg:var(--bg-elevated-2)] [--group-hover:var(--fill)]",
           placement === "sheet"
-            ? "max-h-[92dvh] animate-sheet-up rounded-t-[20px] md:max-h-[min(86dvh,860px)] md:animate-pop-in md:rounded-[20px]"
-            : "max-h-[86dvh] animate-pop-in rounded-[20px]",
+            ? "max-h-[92dvh] animate-sheet-up rounded-t-xl md:max-h-[min(86dvh,860px)] md:animate-pop-in md:rounded-xl"
+            : "max-h-[86dvh] animate-pop-in rounded-xl",
           panelClassName,
         )}
       >

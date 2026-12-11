@@ -46,10 +46,10 @@ export interface ToastApi {
 const ToastContext = createContext<ToastApi | null>(null);
 
 const toneStyles: Record<ToastTone, { icon: IconName; color: string }> = {
-  info: { icon: "info", color: "text-accent-text" },
-  success: { icon: "check-circle", color: "text-green-text" },
-  warning: { icon: "alert", color: "text-orange-text" },
-  error: { icon: "x-circle", color: "text-red-text" },
+  info: { icon: "info", color: "text-accent" },
+  success: { icon: "check-circle", color: "text-success-text" },
+  warning: { icon: "alert", color: "text-warning-text" },
+  error: { icon: "x-circle", color: "text-danger-text" },
 };
 
 function makeApi(
@@ -149,7 +149,7 @@ function ToastCard({
       }}
       className={cn(
         "pointer-events-auto flex w-full max-w-[440px] animate-toast-in items-start gap-3 rounded-lg",
-        "bg-surface py-2 pl-4 pr-2 text-label shadow-2",
+        "bg-bg-elevated py-2 pl-4 pr-2 text-text-primary shadow-elev-2",
       )}
     >
       <Icon name={icon} size={22} className={cn("mt-[11px]", color)} />

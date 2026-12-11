@@ -5,3 +5,6 @@ export { PageBody, PageHeader, type PageBodyProps, type PageHeaderProps } from "
 export { GUEST_BOOKING_LINK, STAFF_NAV, SidebarNav, TabBarNav, type StaffNavItem } from "./StaffNav";
 export { StaffShell, type StaffShellProps } from "./StaffShell";
 export { Wordmark, type WordmarkProps } from "./Wordmark";
+export { BrandMark, type BrandMarkProps } from "./BrandMark";
+export { brand } from "./brand";
+export { ThemeScope, ThemeToggle, useThemeScope, type ThemeChoice, type ThemeScopeProps } from "./ThemeScope";

@@ -19,11 +19,11 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
   ref,
 ) {
   const classes = cn(
-    "block rounded-lg bg-surface text-label",
-    !flat && "shadow-1",
+    "block rounded-md bg-[var(--group-bg)] text-text-primary",
+    !flat && "shadow-[var(--group-shadow)]",
     paddings[padding],
     href &&
-      "transition-[transform,box-shadow,background-color] duration-200 ease-ios hover:shadow-2 active:scale-[0.99]",
+      "transition-[transform,box-shadow,background-color] duration-200 ease-ios hover:shadow-elev-2 active:scale-[0.99]",
     className,
   );
   if (href) {

@@ -47,7 +47,7 @@ export function SidebarNav() {
                 className={cn(
                   "flex min-h-11 items-center gap-3 rounded-sm px-3 text-body transition-colors duration-200",
                   active
-                    ? "bg-accent-bg font-semibold text-accent-text"
+                    ? "bg-accent-tint font-semibold text-accent"
                     : "text-label hover:bg-fill",
                 )}
               >
@@ -91,7 +91,7 @@ export function TabBarNav() {
                 className={cn(
                   "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-sm text-caption font-medium",
                   "transition-colors duration-200 focus-visible:-outline-offset-2",
-                  active ? "text-accent-text" : "text-label-2 hover:text-label",
+                  active ? "text-accent" : "text-text-secondary hover:text-text-primary",
                 )}
               >
                 <Icon name={item.icon} size={24} strokeWidth={active ? 2.1 : 1.75} />

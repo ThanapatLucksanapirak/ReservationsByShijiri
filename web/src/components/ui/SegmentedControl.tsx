@@ -124,13 +124,13 @@ export function SegmentedControl<T extends string | number>({
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
               "relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[8px] px-3.5",
-              "whitespace-nowrap font-medium transition-[background-color,box-shadow,color] duration-200 ease-ios",
+              "whitespace-nowrap font-medium transition-[background-color,box-shadow,color] duration-[var(--duration-fast)] ease-standard",
               // 44px hit area even though the track is inset by 2px
               "after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']",
               size === "md" ? "text-subhead" : "text-footnote after:-inset-y-1",
               selected
-                ? "bg-surface font-semibold text-label shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)] dark:bg-[#636366]"
-                : "text-label hover:bg-fill-hover",
+                ? "bg-segment-selected font-semibold text-text-primary shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)]"
+                : "text-text-primary hover:bg-fill-strong",
               option.disabled && !disabled && "opacity-45",
             )}
           >

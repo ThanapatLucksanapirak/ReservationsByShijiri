@@ -11,8 +11,8 @@ export type Tone =
   | "purple";
 
 export const toneClasses: Record<Tone, string> = {
-  neutral: "bg-gray-bg text-gray-text",
-  blue: "bg-accent-bg text-accent-text",
+  neutral: "bg-fill text-text-secondary",
+  blue: "bg-accent-tint text-accent",
   green: "bg-green-bg text-green-text",
   orange: "bg-orange-bg text-orange-text",
   red: "bg-red-bg text-red-text",
@@ -39,7 +39,7 @@ export function Badge({
     <span
       className={cn(
         "inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full font-semibold",
-        size === "sm" ? "px-2 py-0.5 text-caption" : "px-2.5 py-[3px] text-footnote",
+        size === "sm" ? "h-5 px-2 text-caption" : "h-6 px-2 text-caption",
         toneClasses[tone],
         className,
       )}

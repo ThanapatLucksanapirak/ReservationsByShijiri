@@ -51,7 +51,7 @@ export function LocationSwitcher({
         htmlFor={id}
         className={cn(
           showLabel
-            ? "px-1 text-footnote font-medium uppercase tracking-wide text-label-2"
+            ? "px-1 text-footnote font-semibold text-text-secondary"
             : "sr-only",
         )}
       >

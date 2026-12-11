@@ -39,7 +39,7 @@ export function GroupedList({
           {header ? (
             <h3
               id={headerId}
-              className="text-footnote font-medium uppercase tracking-wide text-label-2"
+              className="text-footnote font-semibold text-text-secondary"
             >
               {header}
             </h3>
@@ -50,13 +50,13 @@ export function GroupedList({
         </div>
       )}
       {asList ? (
-        <ul role="list" className="overflow-hidden rounded-lg bg-surface shadow-1">
+        <ul role="list" className="overflow-hidden rounded-md bg-[var(--group-bg)] shadow-[var(--group-shadow)]">
           {children}
         </ul>
       ) : (
-        <div className="overflow-hidden rounded-lg bg-surface shadow-1">{children}</div>
+        <div className="overflow-hidden rounded-md bg-[var(--group-bg)] shadow-[var(--group-shadow)]">{children}</div>
       )}
-      {footer && <p className="px-4 pt-2 text-footnote text-label-2">{footer}</p>}
+      {footer && <p className="px-4 pt-2 text-footnote text-text-secondary">{footer}</p>}
     </section>
   );
 }
@@ -106,7 +106,7 @@ export function ListRow({
         <span
           className={cn(
             "text-body [overflow-wrap:anywhere]",
-            destructive ? "text-red-text" : selected ? "font-semibold text-label" : "text-label",
+            destructive ? "text-danger-text" : selected ? "font-semibold text-label" : "text-label",
           )}
         >
           {title}
@@ -124,16 +124,16 @@ export function ListRow({
     </>
   );
   const rowClasses = cn(
-    "flex min-h-11 w-full items-center gap-3 px-4",
+    "flex min-h-[var(--row-min)] w-full items-center gap-3 px-4",
     interactive &&
-      "transition-colors duration-200 hover:bg-surface-2 active:bg-fill focus-visible:-outline-offset-2",
+      "transition-colors duration-[var(--duration-fast)] hover:bg-[var(--group-hover)] active:bg-fill focus-visible:-outline-offset-2",
     disabled && "opacity-45",
   );
   return (
     <li
       className={cn(
         "relative before:absolute before:left-4 before:right-0 before:top-0 before:h-px before:bg-separator before:content-[''] first:before:hidden",
-        selected && "bg-accent-bg/50",
+        selected && "bg-accent-tint",
         className,
       )}
     >
