@@ -5,7 +5,8 @@
 > Inputs: PRODUCT.md (binding), docs/PLAN.md §3–4, docs/FEATURES.md C/D/E/N/O, research 04 + 10, docs/build/BOSS_PLAN.md.
 > Visual tokens: DESIGN.md + docs/design/tokens.css (sibling agent `design-system`). Where this file and DESIGN.md disagree
 > on a **value**, DESIGN.md wins; where they disagree on **behaviour or layout of /host or /admin**, this file wins.
-> Comp: `docs/design/comps/host-floor-dark.html` (+ `host-floor-dark-1180x820.png`).
+> Comps (use tokens.css directly): `docs/design/comps/host-floor-dark.html` (+ `host-floor-dark-1180x820.png`) and
+> `docs/design/comps/admin-payments-light.html` (+ `admin-payments-light-1440x900.png`).
 >
 > **Inferences.** The owner could not be asked during this pass. Anything marked **[inferred]** is my reading of PRODUCT.md
 > and the research; it is a sensible default, not an owner decision. List of the big ones in §12.
@@ -33,7 +34,7 @@ The floor is the map; a single right-hand rail is the to-do list; everything els
 ### 1.1 Regions (all sizes)
 
 ```
-┌──────────────────────────── Top bar (60) ──────────────────────────────────────────────┐
+┌──────────────────────────── Top bar (56) ──────────────────────────────────────────────┐
 │ [Location ▾ Mock] Dinner · Fri, Dec 11      ● Live  [◷ 5:40 PM Demo time]  🔍  🔔2  [+ Reservation] [+ Walk-in] │
 ├──────────────────────────────────────────────────────────┬─────────────────────────────┤
 │ [Floor | Timeline]               9 of 30 seats · 1 open  │  Rail                        │
@@ -47,7 +48,7 @@ The floor is the map; a single right-hand rail is the to-do list; everything els
 └──────────────────────────────────────────────────────────┴─────────────────────────────┘
 ```
 
-- **Top bar** (StaffShell content header for /host, 60 px): location switcher, service period + date (tap = date picker,
+- **Top bar** (StaffShell content header for /host, 56 px = `--nav-h`): location switcher, service period + date (tap = date picker,
   defaults to today; viewing another day shows a persistent "Viewing Sat, Dec 12 · Back to today" chip), live indicator,
   demo clock chip, search, alerts bell, `+ Reservation` (tinted), `+ Walk-in` (filled, the only filled button in the bar).
 - **Main pane:** `Floor` | `Timeline` segmented control. Floor is default. Remember the last choice per device (localStorage).
@@ -63,7 +64,7 @@ with a `Floor` toggle as a full-screen view.)
 
 | Viewport | Main pane | Rail | Detail | Notes |
 |---|---|---|---|---|
-| iPad landscape **1180×820** (primary) | fluid (~764 px floor) | **384 px** | **pushes into the rail** (rail becomes the detail, back arrow returns to list) | Floor always visible during seat flow. Comp is at this size. |
+| iPad landscape **1180×820** (primary) | fluid (~764 px floor) | **380 px** (`--host-panel`) | **pushes into the rail** (rail becomes the detail, back arrow returns to list) | Floor always visible during seat flow. Comp is at this size. |
 | iPad landscape **1024×768** (older iPads) | fluid (~640 px) | **340 px** | pushes into the rail | Floor tables scale to fit (see 2.4); legend collapses to a `Key` button; top-bar `+ Reservation` becomes icon-only (with label in `aria-label`); the demo clock drops its "Demo time" text tag but keeps the dashed outline. |
 | Laptop **1440×900** | fluid (~680 px) | 380 px | **docks as a 3rd column, 360 px**, to the right of the rail, when something is selected; closes with Esc | Keyboard shortcuts on (§5.4). Hover states on. |
 | iPad portrait / < 1000 px wide | full width | bottom sheet (40% height, draggable to 90%) | full-height sheet | Supported, not optimised. **[inferred]** |
@@ -98,18 +99,19 @@ widths < 1280** so the floor gets the room. Request to core-ui if the shell does
 
 - Rows = tables (grouped by area, same order as floor), columns = time across the service period (5 PM → close),
   **15-min gridlines, hour labels**, a vertical **now line** (accent, 2 px, with time label) auto-scrolled to 1/3 from left.
-- Blocks: reservations (outlined, reserved-soon style), visits (filled, seated style), over-turn extension (hatched tail
-  past expectedEnd), holds (grey cross-hatch). Block label: `6:30 Haddad · 4` + flag icons; min block width shows at least
+- Blocks: reservations (outlined, reserved-soon style), visits (filled, seated style), over-turn extension (over-turn tail
+  past expectedEnd), holds (grey diagonal hatch). Built on DESIGN.md's **Service line** component (host register). Block label: `6:30 Haddad · 4` + flag icons; min block width shows at least
   name initial + party.
 - Row height 52 px at 1180 (10 rows = 520 px) – fits without vertical scroll for the seed. Horizontal scroll is allowed.
 - Tap a block = select (same detail as rail). **Drag a block to another row = move table** (laptop and iPad long-press,
   v1 only; Phase 1: use the `Move` action in detail). Drag in time is **not** allowed (time changes go through Edit).
 - Conflicts are drawn: when a seated visit's predicted end overlaps the next reservation block on that row, the overlap
-  region is hatched in `status-over-turn` and the next block gets a warning glyph.
+  region is tinted `--status-over-turn-bg` and the next block gets a warning glyph.
 
 ### 1.6 The rail
 
-**Tabs and default sort**
+**Tabs and default sort** (three segments; DESIGN.md's Upcoming / Waitlist pair plus Seated, which hosts need to finish
+tables quickly. This file wins on host behaviour.)
 
 | Tab | Shows | Sort | Row primary action |
 |---|---|---|---|
@@ -207,8 +209,8 @@ action.
 
 | Status | Pill (never colour alone) | Row primary | Secondary (in `…` / swipe) |
 |---|---|---|---|
-| waiting | `○ Waiting` neutral (`waitlist-waiting`) | `Notify` (tinted). When a fitting table is free *now*, the row shows "T6 fits" and `Notify` becomes filled | Seat now, Re-quote, Edit, Remove (reason: walked away / no answer / guest cancelled / duplicate) |
-| notified | `🔔 Notified 4 min` purple (`waitlist-notified`), with grace countdown "4 of 10 min" | `Seat` (filled) | Notify again, Back to waiting, Remove |
+| waiting | hourglass glyph + `Waiting` (`waitlist-waiting`, slate) | `Notify` (tinted). When a fitting table is free *now*, the row shows "T6 fits" and `Notify` becomes filled | Seat now, Re-quote, Edit, Remove (reason: walked away / no answer / guest cancelled / duplicate) |
+| notified | bell glyph + `Notified 4 min` (`waitlist-notified`, teal), with grace countdown "4 of 10 min" | `Seat` (filled) | Notify again, Back to waiting, Remove |
 | waited past quote | adds `Over quote` warning text in the waited line ("waited 34 min · quoted 20–30") | unchanged | Re-quote (sends a polite update, mock) |
 | seated / left | moves to collapsed "Done tonight" | — | `Re-add` (requeue) |
 
@@ -244,8 +246,8 @@ red badges for informational things.
 
 ### 2.1 Principle
 
-Status is carried by **four redundant channels**: border **style** (solid / dashed / double), **fill** (none / tint /
-hatch / cross-hatch), an **icon**, and a **text label**. Colour is the fifth channel and the first one you notice, but the
+Status is carried by **four redundant channels** (DESIGN.md "Three Signals Rule" plus shape): border **style/weight** (solid / dashed / heavy), **fill** (none / tint /
+hatch), an **icon**, and a **text label**. Colour is the fifth channel and the first one you notice, but the
 display reads correctly in greyscale and for deuteranopes. Test: screenshot → desaturate → every table still identifiable.
 
 ### 2.2 Table anatomy (rectangle; round tables centre the same stack)
@@ -265,15 +267,15 @@ Min sizes at 1180: 2-top 150×120, 4-top 170×136, round 6-top 150 Ø. Table nam
 
 ### 2.3 Statuses
 
-| Domain status → token role | Border | Fill | Icon | Status line text | Sub line |
+| Domain status → token role (DESIGN.md hue) | Border | Fill | Glyph (DESIGN.md set) | Status line text | Sub line |
 |---|---|---|---|---|---|
-| `open` → **status-available** | 2 px **solid**, green at 70% | **none** (transparent; the calmest thing on the floor) | check | `Open` | `until 8:00 · 2 h 20 m` or `all night` |
-| `reserved_soon` → **status-reserved-soon** | 2 px **dashed**, blue | faint blue tint 8% | clock | `6:30 · 4` (next arrival time · party) | surname |
-| `seated` → **status-seated** | 2 px solid, indigo 55% | indigo tint 20% | person | `4 · 2:10 left` | `Haruki · next 8:00` + progress bar |
-| `over_time` → **status-over-turn** | 2 px solid, orange | **diagonal hatch** orange 26/14% | warning triangle | `+14 min` | `over · Weber` + full orange bar |
-| check dropped (v1, manual/Square) → **status-check-dropped** | 2 px solid, cyan | cyan tint 18% | receipt | `Check · 0:20` | `Haruki` |
-| `held` / blocked → **status-blocked** | 2 px solid grey | **cross-hatch** grey | lock | `Held` | `frees 6:00` / reason |
-| `inactive` | hidden on floor (shown ghosted only in Admin) | — | — | — | — |
+| `open` → **status-available** (green) | 2 px **solid** `--status-available` | **none** (transparent: "an empty table", the calmest thing on the floor) | check / open circle | `Open` | `until 8:00 · 2 h 20 m` or `all night` |
+| `reserved_soon` → **status-reserved-soon** (amber) | 2 px **dashed** `--status-reserved-soon` | none (`--bg-elevated`) | clock | `6:30 · 4` (next arrival time · party) | surname |
+| `seated` → **status-seated** (blue) | 2 px solid `--status-seated` | `--status-seated-bg` | person (filled) | `4 · 2:10 left` | `Haruki · next 8:00` + turn bar |
+| `over_time` → **status-over-turn** (coral red) | **3 px** solid `--status-over-turn` (one step heavier = the "ring") | `--status-over-turn-bg` | exclamation in triangle | `+14 min` | `over · Weber` + full bar |
+| check dropped (later, Square) → **status-check-dropped** (purple) | 2 px solid | `--status-check-dropped-bg` | receipt | `Check · 0:20` | surname |
+| `held` → **status-blocked** (grey) | 2 px solid `--status-blocked` | **diagonal hatch, no fill** | lock | `Held` | `frees 6:00` / reason |
+| `inactive` → status-blocked | hidden on /host floor (ghosted "Off" only in Admin) | — | — | `Off` | — |
 
 Definitions (**[inferred]**, aligned with `deriveTableStates`):
 - **Open** only if the table can take a new party for at least the **shortest turn that fits it** before its next lock.
@@ -281,46 +283,57 @@ Definitions (**[inferred]**, aligned with `deriveTableStates`):
   a 2–4 h-turn room: green must mean "you can seat a walk-in here".
 - **Reserved soon** = empty and the next reservation starts within that window (or the party has arrived and is waiting).
 - **Over turn** shows from `expectedEndAt` (visual), but the Needs-you alert only fires at `overTurnAlertMin` (+10).
-- A **late** reservation keeps reserved-soon styling plus a late flag (hourglass) top-right and the sub line in
-  `alert-late-text`: "Okafor · 10 min late".
-- **Selected** (by tap or linked row): 3 px accent **outline offset 4 px** (outside the border, so status border stays
-  readable). **Suggested**: same outline + rank badge.
+- A **late** reservation keeps reserved-soon styling plus an `alert-late` flag (clock-with-exclamation glyph, `-bg` chip)
+  top-right and the sub line in `--alert-late-text`: "Okafor · 10 min late". Amber (reserved soon) and orange (late) are
+  close hues, so **late is carried by the glyph chip and the words "min late"**, never by hue alone.
+- **Selected** (by tap or linked row): 3 px `--accent` **outline at 2 px offset** (outside the border, so the status border
+  stays readable). **Suggested**: same outline + rank badge (accent fill, `--text-on-accent` numeral).
 
-### 2.4 Token role names (for `docs/design/tokens.css`)
+### 2.4 Token roles (authority: DESIGN.md + docs/design/tokens.css)
 
-Each role needs: base (border/icon), `-bg` (tint for fills), `-text` (≥ 4.5:1 on `--surface` and on its own `-bg`). Values
-below are the comp's placeholders; the design-system agent owns final values.
+Use the tokens exactly as tokens.css defines them; each role has base (border/icon, ≥3:1), `-bg` (tint for chips/fills),
+`-text` (≥4.5:1 on its `-bg` and on `--bg-elevated`). Role → use on /host and /admin:
 
-| Role | Dark (host-stand default) | Light | Meaning |
-|---|---|---|---|
-| `status-available` | #30D158 / text #5FE08A | #248A3D / text #1E7B35 | can seat now |
-| `status-reserved-soon` | #0A84FF / text #6CB2FF | #0066D6 / text #0058B8 | arrival coming |
-| `status-seated` | #8E8CF5 / text #B3B1FF | #5856D6 / text #4B49C8 | occupied, on time |
-| `status-over-turn` | #FF9F0A / text #FFB84D | #C76A00 / text #A35700 | past expected end |
-| `status-check-dropped` | #40C8E0 / text #7FDCEC | #0E7C8C / text #0B6A78 | about to free |
-| `status-blocked` | #8E8E93 / text #B4B4BA | #6E6E73 / text #5A5A5F | held / unavailable |
-| `waitlist-waiting` | label-2 | label-2 | neutral queue |
-| `waitlist-notified` | #BF5AF2 / text #D595F7 | #8E3FC2 / text #7A33A8 | guest has been texted |
-| `alert-late` | = warning family | | late arrival |
-| `alert-vip` | #FFD60A / text #FFE066 | #A07800 / text #7A5C00 | VIP (star) |
-| `alert-allergy` | #FF453A / text #FF7A72 | #D70015 / text #B5000F | allergy (octagon !) |
-| `success` / `warning` / `danger` | #30D158 / #FF9F0A / #FF453A | #248A3D / #C76A00 / #D70015 | generic feedback |
-| `accent-fill` (new) | #0A6CD8 | #0066D6 | filled-button background that passes 4.5:1 with white (#0A84FF does not: 3.6:1) |
+| Role | Used for here |
+|---|---|
+| `status-available` | Open tables; "Here 3 min" arrived pill (`-bg`/`-text`); success toasts |
+| `status-reserved-soon` | Reserved-soon tables (dashed); also = `warning` (banners, "Reconnecting…") |
+| `status-seated` | Seated tables, turn bars, Seated tab |
+| `status-over-turn` | Over-turn tables; also = `danger` (destructive buttons, error banner) |
+| `status-check-dropped` | Reserved for Square-driven "check" state (later) |
+| `status-blocked` | Held tables, inactive in Admin |
+| `waitlist-waiting` | Waiting pill (hourglass glyph) |
+| `waitlist-notified` | Notified pill (bell) + grace countdown; the "T6 fits Tanaka" card icon |
+| `alert-late` | Late flag on table/row, late Needs-you card icon, bell count chip |
+| `alert-vip` | VIP star pill/flag (never red) |
+| `alert-allergy` | Allergy pill/flag, **always** leaf-with-exclamation glyph + allergen word ("Shellfish") |
+| `success` / `warning` / `danger` | aliases above (tokens.css maps them) |
+| `accent` / `accent-tint` / `text-on-accent` | filled primary buttons (`--accent` bg + `--text-on-accent` text: dark text in dark mode, white in light, both AA), tinted secondary buttons (`--accent-tint` bg + `--accent` text), selection |
 
-Rules: allergy and danger share red on purpose (allergy is a safety signal) but allergy **always** carries the octagon
-icon + allergen word; VIP never uses red. Seated is deliberately the *least* saturated status, because it is the most
-common state on a busy night; the eye should go to what needs action (over turn, late), not to what is fine.
+Neutrals: page `--bg` (host) / `--bg-grouped` (admin canvas), panels and cards `--bg-elevated`, raised (seat bar, chips)
+`--bg-elevated-2` / `--fill` / `--fill-strong`, text `--text-primary` / `--text-secondary`, lines `--separator`.
+No raw hex in components. **Never put white text on `--accent` in dark mode** (`#8592FF` + white fails AA): always
+`--text-on-accent`.
+
+Rules: VIP never uses red; allergy pink-magenta is distinct from danger coral and always carries its glyph + allergen.
+Seated (blue tint) is the most common state on a busy night, so it gets a quiet tint; the eye should go to what needs
+action (over turn, late), not to what is fine.
+
+### 2.4b Contrast fixes made during the comp pass
+- Filled buttons and rank badges originally used white on blue (3.6:1, fails AA); now `--accent` + `--text-on-accent`.
+- Light-mode policy-version text used base `warning` on white (3.8:1, fails AA for 13 px); now `--warning-text`.
+  Rule for builders: **any text uses a `-text` token, never the base role colour.**
 
 ### 2.5 Dark mode (host default) and light mode
 
 - `/host` follows the system by default but offers a **host-stand theme toggle** (Dark / Light / System) in the top bar
   overflow, remembered per device. **[inferred]** dim room → dark is the practical default; the setting exists because
   a daytime lunch service may want light.
-- Dark surfaces are near-black neutrals (`#0B0B0D` bg, `#161618` surface, `#1F1F23` raised); never pure `#000` for large
+- Dark surfaces are near-black neutrals (`--bg`, `--bg-elevated`, `--bg-elevated-2` from tokens.css); never pure `#000` for large
   areas (halation in dim rooms). Fills are **low-alpha tints**, never saturated blocks; saturated colour is reserved for
   borders, icons and short text.
 - Equal quality: every status has light-mode values tested for 3:1 (border/icon vs surface, WCAG 1.4.11) and 4.5:1 (text).
-- Respect `prefers-reduced-motion` and `prefers-contrast: more` (thicker 3 px borders, hatch density doubled).
+- Respect `prefers-reduced-motion` and `prefers-contrast: more` (all status borders +1 px, hatch density doubled).
 
 ---
 
@@ -360,9 +373,9 @@ common state on a busy night; the eye should go to what needs action (over turn,
 |---|---|---|---|---|---|
 | Late (`late_arrival`) | hourglass flag on table + "10 min late" on row/table | at `lateAlertMin` (10) | "Okafor is 10 min late" / "Party of 2 · T4 · 5:30. No-show option at 5:50." | `Text guest` (mock "running late?") · `Arrived` | on arrive/seat/cancel |
 | No-show prompt (`no_show_prompt`) | — | at `noShowGraceMin` (20), replaces the late card | "Okafor hasn't arrived (20 min)." / "Card on file: $50 no-show fee needs a manager." | `Mark no-show` · `Keep waiting 10 min` | on arrive |
-| Over turn (`over_turn`) | hatch + "+14 min" on table | at `overTurnAlertMin` (+10) **only if** a booking or waitlist party needs that table within `conflictLookaheadMin`; otherwise ambient only | "P1 is 14 min over. Haddad (4) is due at 6:30 on T7." | `+15 min` · `Move next booking` | on finish |
+| Over turn (`over_turn`) | heavy border + "+14 min" on table | at `overTurnAlertMin` (+10) **only if** a booking or waitlist party needs that table within `conflictLookaheadMin`; otherwise ambient only | "P1 is 14 min over. Haddad (4) is due at 6:30 on T7." | `+15 min` · `Move next booking` | on finish |
 | Upcoming conflict (`upcoming_conflict`) | warning glyph on the next booking's row | yes | "T2 is still seated (Ito). Sato (VIP, 2) arrives at 7:30." | `Suggest another table` · `Dismiss` | when table clears or booking moved |
-| VIP arriving | star pill always on row | 30 min before, **info** tier (blue icon, no count on bell) | "Aiko Sato (VIP) at 7:30. Note: prefers the window." | `Open` | on seat |
+| VIP arriving | star pill always on row | 30 min before, **info** tier (accent icon, no count on bell) | "Aiko Sato (VIP) at 7:30. Note: prefers the window." | `Open` | on seat |
 | Allergy arriving | allergy pill always on row + table flag | 30 min before, info tier; **also** shown as heads-up strip at seat time | "Brennan (6) at 7:00 · Shellfish allergy. Tell the kitchen." | `Kitchen told` (ack, records who/when) | on ack |
 | Hold released (`hold_released`) | table changes from Held to Open | no card; toast only | "P2 released for online booking (hold rule, 2 h before)." | — | — |
 | Waitlist no response | notified countdown on row | at `waitlistNotifyGraceMin` | "Tanaka hasn't come back (10 min)." | `Notify again` · `Remove` | on seat |
@@ -378,7 +391,7 @@ common state on a busy night; the eye should go to what needs action (over turn,
 6. **Over-turn is only interruptive when it hurts someone.** A table running long with nothing waiting is ambient only.
    This is the biggest fatigue win in a 2–4 h room where many tables run long harmlessly.
 7. **Snooze/dismiss is always one tap** and dismissed alerts don't return unless the condition gets worse (escalation).
-8. Severity colours: info = accent, warning = orange, critical = red. VIP/allergy cards use their own icon, not red.
+8. Severity colours: info = `accent`, warning = `alert-late`, critical = `danger`. VIP/allergy cards use their own icon, not red.
 9. Every card is **a sentence a host could say out loud**, with the table and party size in it.
 
 ---
@@ -428,8 +441,8 @@ Single-letter shortcuts are disabled while focus is in a text field. Show the ke
 - Double-tap protection: buttons go to `loading` state on first tap and ignore further taps until settled.
 
 ### 5.6 Live updates (polling)
-- `useStaffSnapshot` polls every 3 s. The **Live** indicator: green dot + "Live" when the last fetch < 6 s ago; amber
-  "Reconnecting…" 6–30 s; red banner > 30 s (see §3.1). Tooltip/long-press: "Updated 2 s ago".
+- `useStaffSnapshot` polls every 3 s. The **Live** indicator: `success` dot + "Live" when the last fetch < 6 s ago; `warning`
+  "Reconnecting…" 6–30 s; `danger` banner > 30 s (see §3.1). Tooltip/long-press: "Updated 2 s ago".
 - Changes from **another device** get a one-time 1.2 s soft highlight (accent tint fading out) on the changed table/row,
   so the host notices "someone else seated T6". No toast for remote changes (noise), except when it invalidates what *this*
   host is doing (open seat flow on that table → conflict message above).
@@ -450,7 +463,7 @@ Keep it to **one location list and one location editor with sections**. No dashb
   before taking bookings."
 
 ### 6.2 Location editor layout (1440×900)
-Left column (240 px) = section nav; right = the section form (max 760 px wide for forms; the floor editor uses full width).
+Left column (`--admin-sidebar`, 260 px; comp uses 240) = section nav; right = the section form (max 760 px wide for forms; the floor editor uses full width).
 Sections, in this order:
 1. **Details** — name, address, phone, time zone, Square location (placeholder `MOCK-SQ-LOC-1`, read-only with "Connect
    Square in Phase 3"), Active switch ("Inactive locations don't show to guests").
@@ -549,7 +562,7 @@ location zone), durations `2 h 30 m`, waits as ranges `20–30 min`; party as `p
 ## 8. Do / Don't for builders
 
 **Do**
-- Use only semantic token roles (`status-*`, `waitlist-*`, `alert-*`, `success/warning/danger`, `accent`, `accent-fill`);
+- Use only semantic token roles (`status-*`, `waitlist-*`, `alert-*`, `success/warning/danger`, `accent`, `accent-tint`, `text-on-accent`) from tokens.css;
   no raw hex in components.
 - Pair every status colour with an icon **and** text; check the floor in greyscale.
 - Keep the floor fully visible during seat and walk-in flows; flows live in the rail/seat bar.
@@ -571,7 +584,8 @@ location zone), durations `2 h 30 m`, waits as ranges `20–30 min`; party as `p
 - Don't let polling reorder rows under the host's finger.
 - Don't silently auto-seat, auto-cancel or auto-no-show; the engine suggests, the host confirms.
 - Don't type card numbers anywhere; payments show mock labels only.
-- Don't use red for VIP or for "seated"; red is danger and allergy only.
+- Don't use red for VIP or for "seated"; coral-red is over-turn/danger only, and allergy has its own pink + glyph.
+- Don't put white text on `--accent` (fails AA in dark); use `--text-on-accent`.
 - Don't truncate times or party sizes; truncate names.
 - Don't add enterprise chrome to Admin (no analytics tiles, no multi-location bulk edit).
 
@@ -618,7 +632,7 @@ Tagged **MVP-now** (fits Phase 1 with mock data, high value) or **Later** (v1+).
 | `WaitlistPanel`, `WalkInButton` (+ walk-in sheet), `GuestProfileSheet`, `GuestTags`, `/w/[token]` | **feat-waitlist** | Walk-in sheet must call the shared seat mode for "Seat anyway" (expose a callback prop or event; coordinate with feat-host). |
 | `AlertsCenter`, `DemoClockChip`, ops ticker | **feat-ops** | Must honour §4 anti-fatigue rules and §1.12 clock styling. |
 | `/admin/**` | **feat-admin** | Floor editor should reuse the host floor renderer if feat-host exports it from `@/features/host` (request via Boss). |
-| Tokens incl. `accent-fill` and status roles | **design-system / core-ui** | Request: add `--accent-fill`, all `-bg`/`-text` variants. |
+| Tokens and status roles | **design-system / core-ui** | Already in tokens.css; no new tokens needed. Request: StaffShell sidebar collapses on /host < 1280 px. |
 
 ## 11. Accessibility checklist (host/admin)
 - Floor: each table is a `button` with a full-sentence `aria-label`; area groups are `role="group"` with `aria-label`.
@@ -626,8 +640,7 @@ Tagged **MVP-now** (fits Phase 1 with mock data, high value) or **Later** (v1+).
 - Rail tabs = `tablist`; counts included in accessible name ("Waitlist, 3").
 - Countdown text updates must not be live regions (too chatty); alerts are announced once.
 - Focus returns to the originating row after closing detail. Visible 2 px focus ring on everything.
-- Contrast: text 4.5:1, borders/icons 3:1 against `--surface` in both themes; `#0A84FF` with white text is **not** AA → use
-  `accent-fill`.
+- Contrast: text 4.5:1, borders/icons 3:1 against `--bg-elevated` in both themes; filled buttons use `--text-on-accent` (dark text on the light indigo in dark mode).
 
 ## 12. Inferences to confirm with the owner later
 1. Dark theme as the host-stand default (dim dining room).

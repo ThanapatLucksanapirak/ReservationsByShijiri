@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: Admin, Payments rules with live policy preview (light, 1440x900)</title>
+<!-- STATIC DESIGN COMP, not app code. Spec: docs/design/host-admin.md §6.5. tokens.css (design-system) overrides the placeholders. -->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg-grouped);color:var(--text-primary);font-family:var(--font-ui);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block;flex:none}
+.app{display:grid;grid-template-columns:240px 1fr;width:1440px;height:900px;overflow:hidden}
+.nav{background:var(--bg-elevated);border-right:1px solid var(--separator);padding:20px 12px;display:flex;flex-direction:column;gap:2px}
+.back{font-size:15px;color:var(--accent);padding:8px 10px;margin-bottom:8px;display:flex;align-items:center;gap:4px}
+.locname{font-size:20px;font-weight:700;padding:0 10px 2px}
+.locsub{font-size:13px;color:var(--text-secondary);padding:0 10px 16px;display:flex;gap:6px;align-items:center}
+.badge{font-size:12px;font-weight:600;border:1px solid var(--separator);border-radius:6px;padding:0 6px;color:var(--text-secondary)}
+.nav a{display:flex;align-items:center;height:44px;padding:0 12px;border-radius:10px;font-weight:500;color:var(--text-primary);text-decoration:none}
+.nav a[aria-current]{background:var(--accent-tint);color:var(--accent);font-weight:600}
+.content{display:grid;grid-template-columns:1fr 440px;gap:32px;padding:28px 40px 0;overflow:hidden;position:relative}
+h1{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.lead{color:var(--text-secondary);margin:4px 0 20px;max-width:60ch}
+.rules{display:flex;flex-direction:column;gap:12px}
+.rule{background:var(--bg-elevated);border-radius:var(--radius-lg);border:1px solid var(--separator);padding:16px 18px}
+.rule.sel{border:2px solid var(--accent);padding:15px 17px}
+.rule-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.order{width:28px;height:28px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--text-secondary)}
+.rule-h .nm{font-size:17px;font-weight:600;flex:1}
+.switch{width:51px;height:31px;border-radius:16px;background:var(--success);position:relative}
+.switch::after{content:"";position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 16px}
+.f label{display:block;font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:6px}
+.input{height:44px;border-radius:10px;border:1px solid var(--separator);background:var(--bg-elevated);display:flex;align-items:center;padding:0 12px;font-size:16px}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:3px;height:44px}
+.seg button{flex:1;border-radius:8px;font-weight:600;font-size:14px;color:var(--text-secondary)}
+.seg button[aria-pressed=true]{background:var(--bg-elevated);color:var(--text-primary);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.span2{grid-column:span 2}
+.help{font-size:13px;color:var(--text-secondary);margin-top:12px}
+.summary{display:flex;gap:16px;font-size:15px;color:var(--text-secondary)}
+.summary b{color:var(--text-primary)}
+.add{height:44px;border-radius:12px;border:1.5px dashed var(--separator);color:var(--accent);font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.preview{position:sticky;top:0;display:flex;flex-direction:column;gap:12px}
+.pv-h{font-size:13px;font-weight:600;color:var(--text-secondary);letter-spacing:.02em}
+.tester{background:var(--bg-elevated);border:1px solid var(--separator);border-radius:var(--radius-lg);padding:14px 16px;display:flex;gap:12px;align-items:end}
+.stepper{display:flex;align-items:center;height:44px;border:1px solid var(--separator);border-radius:10px;overflow:hidden}
+.stepper button{width:44px;height:44px;font-size:20px;color:var(--accent)}
+.stepper span{min-width:36px;text-align:center;font-weight:600;font-size:17px}
+.match{font-size:13px;color:var(--text-secondary);margin-top:2px}
+.match b{color:var(--text-primary)}
+.guest{background:var(--bg-elevated);border-radius:var(--radius-lg);border:1px solid var(--separator);padding:22px 22px 20px;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+.guest .gt{font-family:var(--font-brand-display);font-size:20px;font-weight:600;margin-bottom:10px}
+.guest p{font-size:16px;line-height:1.5;color:var(--text-primary)}
+.consent{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding-top:16px;border-top:1px solid var(--separator);font-size:15px}
+.box{width:24px;height:24px;border-radius:6px;border:2px solid var(--text-tertiary);flex:none}
+.mock{display:inline-flex;font-size:12px;font-weight:600;color:var(--text-secondary);border:1px dashed var(--text-tertiary);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.ver{font-size:13px;color:var(--text-secondary);background:var(--bg-elevated);border-radius:var(--radius-md);padding:10px 14px;border:1px solid var(--separator)}
+.ver b{color:var(--warning-text)}
+.example{font-size:15px;padding:0 2px;color:var(--text-secondary)}
+.example b{color:var(--text-primary)}
+.savebar{position:absolute;left:40px;right:512px;bottom:20px;height:64px;background:var(--bg-elevated);border-radius:var(--radius-lg);box-shadow:0 8px 28px rgba(0,0,0,.14);display:flex;align-items:center;padding:0 12px 0 20px;gap:10px;border:1px solid var(--separator)}
+.savebar .t{flex:1;font-weight:600}
+.btn{height:44px;padding:0 18px;border-radius:12px;font-weight:600;font-size:16px}
+.btn-plain{color:var(--accent)}
+.btn-primary{background:var(--accent);color:var(--text-on-accent)}
+.handle{color:var(--text-tertiary)}
+</style>
+</head>
+<body data-mode="operate">
+<div class="app">
+  <nav class="nav" aria-label="Location settings">
+    <button class="back"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Locations</button>
+    <div class="locname">Shijiri Demo</div>
+    <div class="locsub"><span class="badge">Mock</span>America/New_York</div>
+    <a href="#">Details</a>
+    <a href="#">Hours</a>
+    <a href="#">Floor &amp; tables</a>
+    <a href="#">Turn times</a>
+    <a href="#">Booking rules</a>
+    <a href="#" aria-current="page">Payments</a>
+    <a href="#">Staff</a>
+  </nav>
+
+  <main class="content">
+    <section>
+      <h1>Payments</h1>
+      <p class="lead">Card holds and deposits protect your seats. The first rule that matches a booking applies. Fees are only charged after a manager approves.</p>
+
+      <div class="rules">
+        <article class="rule sel" aria-label="Rule 1, Deposit for large parties">
+          <div class="rule-h">
+            <svg class="handle" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="5.5" cy="4" r="1.3"/><circle cx="10.5" cy="4" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="10.5" cy="12" r="1.3"/></g></svg>
+            <span class="order">1</span><span class="nm">Deposit for large parties</span><span class="switch" role="switch" aria-checked="true" aria-label="Active"></span>
+          </div>
+          <div class="grid">
+            <div class="f span2"><label>Type</label><div class="seg"><button aria-pressed="false">None</button><button aria-pressed="false">Card hold</button><button aria-pressed="true">Deposit</button></div></div>
+            <div class="f"><label>Party size</label><div class="input">6 or more</div></div>
+            <div class="f"><label>Days</label><div class="input">Every day</div></div>
+            <div class="f"><label>Deposit per guest</label><div class="input">$ 20</div></div>
+            <div class="f"><label>Full refund until</label><div class="input">48 h before</div></div>
+          </div>
+          <p class="help">Charged at booking and applied to the bill.</p>
+        </article>
+
+        <article class="rule" aria-label="Rule 2, Card hold">
+          <div class="rule-h">
+            <svg class="handle" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="5.5" cy="4" r="1.3"/><circle cx="10.5" cy="4" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12" r="1.3"/><circle cx="10.5" cy="12" r="1.3"/></g></svg>
+            <span class="order">2</span><span class="nm">Card hold</span><span class="switch" role="switch" aria-checked="true" aria-label="Active"></span>
+          </div>
+          <div class="summary"><span><b>Card hold</b> · parties of 1–5</span><span>Every day</span><span><b>$25</b> per guest if they cancel late or don't arrive</span><span>24 h window</span></div>
+        </article>
+
+        <button class="add"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add rule</button>
+      </div>
+    </section>
+
+    <aside class="preview" aria-label="Guest preview">
+      <div class="pv-h">WHAT GUESTS SEE</div>
+      <div class="tester">
+        <div><div class="f"><label>Party size</label></div><div class="stepper"><button aria-label="Fewer guests">−</button><span>6</span><button aria-label="More guests">+</button></div></div>
+        <div style="flex:1"><div class="f"><label>Date</label><div class="input">Sat, Dec 19</div></div></div>
+      </div>
+      <div class="match">Rule 1 applies: <b>Deposit for large parties</b></div>
+      <div class="guest">
+        <div class="gt">A deposit secures your table <span class="mock">Mock</span></div>
+        <p>A deposit of <b>$20 per guest</b> is charged today and <b>applied to your bill</b>. Cancel at least <b>48 hours</b> ahead for a full refund; later cancellations and no-shows forfeit the deposit.</p>
+        <div class="consent"><span class="box" aria-hidden="true"></span><span>I agree to the cancellation and no-show policy.</span></div>
+      </div>
+      <div class="example">Party of 6: <b>$120 deposit today</b>, applied to the bill.</div>
+      <div class="ver">Wording changed. Policy <b>deposit-v1 → deposit-v2</b> when you save. Existing bookings keep the version they agreed to.</div>
+    </aside>
+
+    <div class="savebar" role="region" aria-label="Unsaved changes">
+      <span class="t">Unsaved changes</span>
+      <button class="btn btn-plain">Discard</button>
+      <button class="btn btn-primary">Save</button>
+    </div>
+  </main>
+</div>
+</body>
+</html>

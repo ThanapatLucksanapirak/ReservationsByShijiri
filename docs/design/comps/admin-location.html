@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: admin, location settings (1440)</title>
+<link rel="stylesheet" href="comps.css">
+<script>const t=new URLSearchParams(location.search).get('theme'); if(t) document.documentElement.dataset.theme=t;</script>
+<style>
+  body { display: grid; grid-template-columns: var(--admin-sidebar) 1fr; min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; padding: var(--space-4) var(--space-3); border-right: var(--hairline) solid var(--separator); background: var(--bg-elevated); display: flex; flex-direction: column; gap: var(--space-5); }
+  .side .loc { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-3); border-radius: var(--radius-sm); background: var(--fill); font-size: var(--text-subhead); font-weight: 600; }
+  .nav a { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target-min); padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--text-primary); text-decoration: none; font-size: var(--text-callout); }
+  .nav a .icon { color: var(--accent); }
+  .nav a[aria-current="page"] { background: var(--accent-tint); font-weight: 600; }
+  .nav h2 { padding: 0 var(--space-3) var(--space-1); font-size: var(--text-footnote); font-weight: 600; color: var(--text-secondary); }
+  .side-foot { margin-top: auto; padding: 0 var(--space-3); }
+
+  .main { min-width: 0; }
+  .navbar { justify-content: space-between; padding: 0 var(--space-8); }
+  .content { max-width: var(--admin-content); margin: 0 auto; padding: var(--space-8) var(--space-8) var(--space-20); }
+  .title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+  .content .seg { margin-top: var(--space-6); width: 480px; }
+  section { margin-top: var(--space-10); }
+  .row-title { font-size: var(--text-body); }
+  .row .tabular.row-value { min-width: 9ch; text-align: right; }
+  .field { display: grid; grid-template-columns: 1fr 1fr; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+  .inline-input { height: 36px; width: 96px; padding: 0 var(--space-3); border-radius: var(--radius-sm); border: var(--hairline) solid var(--separator-strong); background: var(--bg-elevated); text-align: right; font-weight: 600; }
+  .policy { margin-top: var(--space-2); }
+  .save-bar { position: sticky; bottom: 0; display: flex; justify-content: flex-end; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-8); border-top: var(--hairline) solid var(--separator); }
+</style>
+</head>
+<body data-mode="operate">
+  <aside class="side" aria-label="Settings navigation">
+    <button class="loc"><svg class="icon icon-16" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>Shijiri Demo<svg class="icon icon-16 c-2" viewBox="0 0 24 24" style="margin-left:auto"><path d="M7 10l5 5 5-5"/></svg></button>
+    <nav class="nav">
+      <h2>Location</h2>
+      <a href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Hours &amp; turns</a>
+      <a href="#"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><circle cx="16.5" cy="16.5" r="3.5"/></svg>Tables &amp; floor</a>
+      <a href="#"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M3 10.5h18"/></svg>Holds &amp; deposits</a>
+      <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Booking rules</a>
+      <h2 style="margin-top:var(--space-5)">Group</h2>
+      <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Locations</a>
+      <a href="#"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>Guests</a>
+    </nav>
+    <div class="side-foot t-footnote c-2">Demo data · resets on restart</div>
+  </aside>
+
+  <div class="main">
+    <header class="navbar bar-material">
+      <span class="t-subhead c-2">Settings</span>
+      <span class="t-subhead c-2 tabular">Changes apply to bookings made after saving</span>
+    </header>
+    <main class="content">
+      <div class="title-row">
+        <div>
+          <h1 class="t-large-title">Hours &amp; turns</h1>
+          <p class="t-callout c-2" style="margin-top:var(--space-2)">When guests can book, and how long each party keeps its table.</p>
+        </div>
+      </div>
+
+      <div class="seg" role="radiogroup" aria-label="Service period">
+        <button role="radio" aria-checked="true">Dinner</button>
+        <button role="radio" aria-checked="false">Weekend lunch</button>
+        <button role="radio" aria-checked="false"><svg class="icon icon-16" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+      </div>
+
+      <section>
+        <div class="group-header">Dinner</div>
+        <div class="group">
+          <div class="row"><div class="row-main row-title">Open on</div><span class="row-value">Every day</span><svg class="icon chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+          <div class="row"><div class="row-main row-title">Service hours</div><span class="row-value tabular">5:00 – 11:00 PM</span><svg class="icon chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+          <div class="row"><div class="row-main"><div class="row-title">Seatings</div><div class="row-sub">First and last time a party can be seated</div></div><span class="row-value tabular">5:00 – 9:00 PM</span><svg class="icon chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+          <div class="row"><div class="row-main row-title">Time slots every</div><div class="stepper tabular"><button aria-label="Fewer minutes"><svg class="icon icon-16" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><output>15 min</output><button aria-label="More minutes"><svg class="icon icon-16" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+          <div class="row"><div class="row-main"><div class="row-title">Pacing</div><div class="row-sub">Most covers that can start in one slot</div></div><div class="stepper tabular"><button aria-label="Fewer covers"><svg class="icon icon-16" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><output>10</output><button aria-label="More covers"><svg class="icon icon-16" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div></div>
+          <div class="row"><div class="row-main row-title">Accept online bookings</div><span class="switch" role="switch" aria-checked="true" aria-label="Accept online bookings"></span></div>
+        </div>
+      </section>
+
+      <section class="split">
+        <div>
+          <div class="group-header">Turn times</div>
+          <div class="group">
+            <div class="row"><div class="row-main row-title tabular">1–2 guests</div><input class="inline-input tabular" value="2h 00m" aria-label="Turn time for 1 to 2 guests"></div>
+            <div class="row"><div class="row-main row-title tabular">3–4 guests</div><input class="inline-input tabular" value="2h 30m" aria-label="Turn time for 3 to 4 guests"></div>
+            <div class="row"><div class="row-main row-title tabular">5–6 guests</div><input class="inline-input tabular" value="3h 00m" aria-label="Turn time for 5 to 6 guests"></div>
+            <div class="row"><div class="row-main row-title tabular">7+ guests</div><input class="inline-input tabular" value="4h 00m" aria-label="Turn time for 7 or more guests"></div>
+          </div>
+          <p class="group-footer">Smart assignment uses these to keep tables from overlapping.</p>
+        </div>
+        <div>
+          <div class="group-header">Alerts for the host</div>
+          <div class="group">
+            <div class="row"><div class="row-main"><div class="row-title">Late after</div></div><span class="pill late" style="margin-right:var(--space-2)"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/></svg>Late</span><input class="inline-input tabular" value="10 min" aria-label="Late after minutes"></div>
+            <div class="row"><div class="row-main"><div class="row-title">No-show after</div></div><input class="inline-input tabular" value="20 min" aria-label="No-show after minutes"></div>
+            <div class="row"><div class="row-main"><div class="row-title">Over turn after</div></div><span class="pill over" style="margin-right:var(--space-2)"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/></svg>Over</span><input class="inline-input tabular" value="+10 min" aria-label="Over turn after minutes"></div>
+            <div class="row"><div class="row-main"><div class="row-title">Waitlist reply window</div></div><input class="inline-input tabular" value="10 min" aria-label="Waitlist reply window minutes"></div>
+          </div>
+          <p class="group-footer">Alerts appear on the host stand; nothing is sent to guests.</p>
+        </div>
+      </section>
+    </main>
+    <div class="save-bar bar-material">
+      <span class="t-subhead c-2">2 unsaved changes</span>
+      <button class="btn btn-gray">Discard</button>
+      <button class="btn btn-filled">Save changes</button>
+    </div>
+  </div>
+</body>
+</html>

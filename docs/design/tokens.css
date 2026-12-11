@@ -87,6 +87,7 @@
   --bg-grouped: #F2F2F6;
   --bg-elevated: #FFFFFF;
   --bg-elevated-2: #F7F7F9;
+  --bg-inset: #F2F2F6;          /* a block/chip/group sitting on plain --bg (never use --bg-grouped as a fill) */
   --fill: #EBEBEF;
   --fill-strong: #DEDEE3;
   --segment-selected: #FFFFFF;
@@ -130,7 +131,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E;
+    --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E; --bg-inset: #1C1C1F;
     --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
     --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
     --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
@@ -155,7 +156,7 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E;
+  --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E; --bg-inset: #1C1C1F;
   --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
   --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
   --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
@@ -264,6 +265,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   --color-bg-grouped: var(--bg-grouped);
   --color-bg-elevated: var(--bg-elevated);
   --color-bg-elevated-2: var(--bg-elevated-2);
+  --color-bg-inset: var(--bg-inset);
   --color-fill: var(--fill);
   --color-fill-strong: var(--fill-strong);
   --color-segment-selected: var(--segment-selected);

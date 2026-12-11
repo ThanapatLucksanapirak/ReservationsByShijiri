@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: host floor (1180 x 820)</title>
+<link rel="stylesheet" href="comps.css">
+<script>const t=new URLSearchParams(location.search).get('theme'); if(t) document.documentElement.dataset.theme=t;</script>
+<style>
+  body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-grouped); }
+  .navbar { flex: none; gap: var(--space-4); }
+  .loc { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target-min); padding: 0 var(--space-3); border-radius: var(--radius-sm); background: var(--fill); font-size: var(--text-subhead); font-weight: 600; }
+  .nav-title { flex: 1; display: flex; align-items: baseline; gap: var(--space-3); }
+  .chip-clock { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-full); background: var(--fill); font-size: var(--text-subhead); font-weight: 600; }
+  .bell { position: relative; color: var(--text-primary); }
+  .bell .badge { position: absolute; top: 6px; right: 5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: var(--text-on-accent); font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; }
+
+  .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr var(--host-panel); }
+  .floor-col { display: flex; flex-direction: column; padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5); gap: var(--space-4); min-width: 0; }
+  .floor-head { display: flex; align-items: center; gap: var(--space-5); }
+  .counts { display: flex; gap: var(--space-5); margin-left: auto; }
+  .counts div { display: grid; line-height: 1.1; }
+  .counts b { font-size: var(--text-title-3); font-weight: 600; }
+
+  /* Service line, host register */
+  .service { background: var(--bg-elevated); border-radius: var(--radius-md); padding: var(--space-6) var(--space-4) var(--space-2); box-shadow: var(--shadow-1); }
+  .service-track { position: relative; height: 24px; }
+  .service-track .lane { position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: var(--radius-full); background: var(--fill); }
+  .service-track .b { position: absolute; top: 9px; height: 6px; border-radius: var(--radius-full); }
+  .service-track .now { position: absolute; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--text-primary); }
+  .service-track .now span { position: absolute; top: -18px; left: -14px; padding: 0 4px; border-radius: 4px; background: var(--text-primary); color: var(--bg-elevated); line-height: 16px; font-size: var(--text-caption); font-weight: 600; }
+  .ticks { display: flex; justify-content: space-between; color: var(--text-secondary); }
+
+  /* Floor canvas */
+  .floor { position: relative; flex: 1; background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); overflow: hidden; }
+  .area-label { position: absolute; color: var(--text-secondary); }
+  .divider { position: absolute; top: 24px; bottom: 24px; border-left: var(--hairline) dashed var(--separator-strong); }
+  .tbl { position: absolute; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 10px 0; border-radius: var(--radius-sm); color: var(--text-primary); text-align: left; overflow: hidden; }
+  .tbl.round { border-radius: var(--radius-full); align-items: center; text-align: center; padding-top: 14px; }
+  .tbl .name { font-size: var(--text-headline); font-weight: 700; line-height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .tbl .meta { font-size: var(--text-subhead); line-height: 18px; color: var(--text-secondary); }
+  .tbl .meta strong { font-weight: 600; }
+  .tbl .turn { height: 3px; margin: 8px -10px 0; background: color-mix(in srgb, currentColor 18%, transparent); }
+  .tbl .turn i { display: block; height: 100%; }
+  .tbl .glyph { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .tbl.available { box-shadow: inset 0 0 0 1.5px var(--status-available); }
+  .tbl.available .glyph { color: var(--status-available); }
+  .tbl.soon { box-shadow: none; outline: 1.5px dashed var(--status-reserved-soon); outline-offset: -1.5px; }
+  .tbl.soon .glyph { color: var(--status-reserved-soon); }
+  .tbl.soon .meta strong { color: var(--status-reserved-soon-text); }
+  .tbl.seated { background: var(--status-seated-bg); }
+  .tbl.seated .glyph { color: var(--status-seated); }
+  .tbl.seated .turn { color: var(--status-seated); } .tbl.seated .turn i { background: var(--status-seated); }
+  .tbl.over { background: var(--status-over-turn-bg); box-shadow: inset 0 0 0 2px var(--status-over-turn); }
+  .tbl.over .glyph { color: var(--status-over-turn); }
+  .tbl.over .meta strong { color: var(--status-over-turn-text); }
+  .tbl.over .turn i { background: var(--status-over-turn); }
+  .tbl.blocked { background: repeating-linear-gradient(135deg, var(--status-blocked-bg) 0 6px, transparent 6px 12px); box-shadow: inset 0 0 0 1px var(--separator-strong); }
+  .tbl.blocked .glyph { color: var(--status-blocked-text); }
+  .tbl.selected { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); color: var(--text-secondary); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 18px; height: 14px; border-radius: 4px; }
+
+  /* Right panel */
+  .panel { display: flex; flex-direction: column; min-height: 0; background: var(--bg-elevated); border-left: var(--hairline) solid var(--separator); }
+  .panel-head { padding: var(--space-4) var(--space-4) var(--space-3); }
+  .panel .seg { width: 100%; }
+  .list { overflow: auto; flex: 1; }
+  .res { position: relative; display: grid; grid-template-columns: 58px 1fr auto; gap: var(--space-3); align-items: center; padding: 12px var(--space-4); min-height: 64px; }
+  .res + .res::before { content: ""; position: absolute; top: 0; right: 0; left: 86px; border-top: var(--hairline) solid var(--separator); }
+  .res .time { font-size: var(--text-headline); font-weight: 600; line-height: 22px; }
+  .res .time small { display: block; font-size: var(--text-caption); font-weight: 500; color: var(--text-secondary); }
+  .res .who { min-width: 0; }
+  .res .nm { font-size: var(--text-headline); font-weight: 600; line-height: 22px; }
+  .res .sub { font-size: var(--text-subhead); line-height: 20px; color: var(--text-secondary); }
+  .res .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .res.active { background: var(--accent-tint); }
+  .section-label { padding: var(--space-4) var(--space-4) var(--space-2); font-size: var(--text-footnote); font-weight: 600; color: var(--text-secondary); }
+  .btn-sm { min-height: 36px; padding: 0 14px; font-size: var(--text-subhead); }
+  .seat-btn { position: relative; }
+  .seat-btn::after { content: ""; position: absolute; inset: -4px; } /* 44px hit area */
+</style>
+</head>
+<body data-mode="operate">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-open" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-seated" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="currentColor"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" fill="currentColor"/></symbol>
+  <symbol id="i-over" viewBox="0 0 24 24"><path d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/></symbol>
+  <symbol id="i-late" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5M12 16h.01"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 004 0"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 4 8 5 8 8.5s-8 4.5-8 8.5M16 3.5c0 4-8 5-8 8.5s8 4.5 8 8.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M3 10.5h18"/></symbol>
+</svg>
+
+  <header class="navbar bar-material">
+    <button class="loc"><svg class="icon icon-16" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>Shijiri Demo<svg class="icon icon-16 c-2" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+    <div class="nav-title"><h1 class="t-title-3">Tonight</h1><span class="t-subhead c-2">Friday, Dec 11 · Dinner</span></div>
+    <span class="chip-clock tabular"><svg class="icon icon-16 c-2" viewBox="0 0 24 24"><use href="#i-clock"/></svg>5:40 PM <span class="t-caption c-2">demo</span></span>
+    <button class="icon-btn bell" aria-label="Alerts, 2 active"><svg class="icon icon-24" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge tabular">2</span></button>
+    <button class="btn btn-filled"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Walk-in</button>
+  </header>
+
+  <div class="body">
+    <section class="floor-col" aria-label="Floor">
+      <div class="floor-head">
+        <div class="seg" role="radiogroup" aria-label="View" style="width:220px">
+          <button role="radio" aria-checked="true">Floor</button>
+          <button role="radio" aria-checked="false">Timeline</button>
+        </div>
+        <div class="counts tabular">
+          <div><b>8</b><span class="t-caption c-2">Seated covers</span></div>
+          <div><b>22</b><span class="t-caption c-2">Still to come</span></div>
+          <div><b>3</b><span class="t-caption c-2">Waiting</span></div>
+          <div><b>30</b><span class="t-caption c-2">Seats</span></div>
+        </div>
+      </div>
+
+      <div class="service" aria-label="Service line, 5 PM to 11 PM">
+        <div class="service-track">
+          <span class="lane"></span>
+          <span class="b" style="left:0;width:11%;background:var(--status-seated)"></span>
+          <span class="b" style="left:11.5%;width:6%;background:var(--status-reserved-soon)"></span>
+          <span class="b" style="left:18%;width:44%;background:color-mix(in srgb, var(--text-secondary) 55%, transparent)"></span>
+          <span class="now" style="left:11.1%"><span class="tabular">5:40</span></span>
+        </div>
+        <div class="ticks t-caption tabular"><span>5 PM</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11 PM</span></div>
+      </div>
+
+      <div class="floor">
+        <span class="area-label t-footnote" style="left:20px;top:14px;font-weight:600">Dining room</span>
+        <span class="area-label t-footnote" style="right:20px;top:14px;font-weight:600">Patio</span>
+        <span class="divider" style="left:76%"></span>
+
+        <!-- 2-tops -->
+        <button class="tbl soon" style="left:24px;top:48px;width:120px;height:84px">
+          <span class="name tabular">T1 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-clock"/></svg></span>
+          <span class="meta tabular"><strong>6:00</strong> · 2</span><span></span>
+        </button>
+        <button class="tbl seated" style="left:156px;top:48px;width:120px;height:84px">
+          <span class="name tabular">T2 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-seated"/></svg></span>
+          <span class="meta tabular">2 · <strong>1h 30m</strong> left</span>
+          <span class="turn"><i style="width:25%"></i></span>
+        </button>
+        <button class="tbl soon" style="left:300px;top:48px;width:120px;height:84px">
+          <span class="name tabular">T3 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-clock"/></svg></span>
+          <span class="meta tabular"><strong>Arrived</strong> · 2</span><span></span>
+        </button>
+        <button class="tbl soon selected" style="left:432px;top:48px;width:120px;height:84px">
+          <span class="name tabular">T4 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-clock"/></svg></span>
+          <span class="meta tabular"><strong>5:30</strong> · 2 · late</span><span></span>
+        </button>
+
+        <!-- 4-tops row -->
+        <button class="tbl seated" style="left:24px;top:168px;width:160px;height:96px">
+          <span class="name tabular">T5 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-seated"/></svg></span>
+          <span class="meta tabular">4 · <strong>2h 05m</strong> left</span>
+          <span class="turn"><i style="width:17%"></i></span>
+        </button>
+        <button class="tbl available" style="left:196px;top:168px;width:160px;height:96px">
+          <span class="name tabular">T6 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-open"/></svg></span>
+          <span class="meta tabular">Open · 2–4</span><span></span>
+        </button>
+        <button class="tbl soon" style="left:368px;top:168px;width:160px;height:96px">
+          <span class="name tabular">T7 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-clock"/></svg></span>
+          <span class="meta tabular"><strong>6:30</strong> · 4</span><span></span>
+        </button>
+
+        <!-- 6-top -->
+        <button class="tbl available round" style="left:208px;top:300px;width:136px;height:136px">
+          <span class="name tabular" style="justify-content:center">T8</span>
+          <span class="meta tabular">Open · 4–6<br>next 7:00</span>
+          <svg class="glyph" viewBox="0 0 24 24" style="margin-bottom:14px"><use href="#i-open"/></svg>
+        </button>
+
+        <!-- Patio -->
+        <button class="tbl over" style="right:24px;top:48px;width:132px;height:96px">
+          <span class="name tabular">P1 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-over"/></svg></span>
+          <span class="meta tabular">2 · <strong>Over 5 min</strong></span>
+          <span class="turn"><i style="width:100%"></i></span>
+        </button>
+        <button class="tbl blocked" style="right:24px;top:160px;width:132px;height:96px">
+          <span class="name tabular">P2 <svg class="glyph" viewBox="0 0 24 24"><use href="#i-lock"/></svg></span>
+          <span class="meta">Held · 8:00</span><span></span>
+        </button>
+      </div>
+
+      <div class="legend t-footnote">
+        <span><svg class="icon icon-16" viewBox="0 0 24 24" style="color:var(--status-available)"><use href="#i-open"/></svg>Open</span>
+        <span><svg class="icon icon-16" viewBox="0 0 24 24" style="color:var(--status-reserved-soon)"><use href="#i-clock"/></svg>Reserved soon</span>
+        <span><svg class="icon icon-16" viewBox="0 0 24 24" style="color:var(--status-seated)"><use href="#i-seated"/></svg>Seated</span>
+        <span><svg class="icon icon-16" viewBox="0 0 24 24" style="color:var(--status-over-turn)"><use href="#i-over"/></svg>Over turn</span>
+        <span><svg class="icon icon-16" viewBox="0 0 24 24" style="color:var(--status-blocked-text)"><use href="#i-lock"/></svg>Held / off</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Upcoming and waitlist">
+      <div class="panel-head">
+        <div class="seg" role="radiogroup" aria-label="List">
+          <button role="radio" aria-checked="true">Upcoming <span class="count tabular">6</span></button>
+          <button role="radio" aria-checked="false">Waitlist <span class="count tabular">3</span></button>
+        </div>
+      </div>
+      <div class="list">
+        <div class="section-label">Needs you now</div>
+        <div class="res active">
+          <div class="time tabular">5:30<small>T4</small></div>
+          <div class="who"><div class="nm">Mori</div><div class="sub tabular">2 guests · card hold</div>
+            <div class="tags"><span class="pill late"><svg class="icon" viewBox="0 0 24 24"><use href="#i-late"/></svg><span class="tabular">Late 10 min</span></span></div></div>
+          <button class="btn btn-gray btn-sm">Arrived</button>
+        </div>
+        <div class="res">
+          <div class="time tabular">5:45<small>T3</small></div>
+          <div class="who"><div class="nm">Tanaka</div><div class="sub tabular">2 guests · arrived 5:38</div>
+            <div class="tags"><span class="pill vip"><svg class="icon" viewBox="0 0 24 24"><use href="#i-star"/></svg>VIP</span></div></div>
+          <button class="btn btn-filled btn-sm seat-btn">Seat</button>
+        </div>
+        <div class="section-label">Later</div>
+        <div class="res">
+          <div class="time tabular">6:00<small>T1</small></div>
+          <div class="who"><div class="nm">Alvarez</div><div class="sub tabular">2 guests · anniversary</div>
+            <div class="tags"><span class="pill allergy"><svg class="icon" viewBox="0 0 24 24"><use href="#i-leaf"/></svg>Shellfish</span></div></div>
+          <span></span>
+        </div>
+        <div class="res">
+          <div class="time tabular">6:30<small>T7</small></div>
+          <div class="who"><div class="nm">Chen</div><div class="sub tabular">4 guests · card hold</div></div>
+          <span></span>
+        </div>
+        <div class="res">
+          <div class="time tabular">7:00<small>T8</small></div>
+          <div class="who"><div class="nm">Okafor</div><div class="sub tabular">6 guests · deposit paid</div>
+            <div class="tags"><span class="pill available"><svg class="icon" viewBox="0 0 24 24"><use href="#i-check"/></svg><span class="tabular">$120 deposit</span></span></div></div>
+          <span></span>
+        </div>
+        <div class="res">
+          <div class="time tabular">7:30<small>T2</small></div>
+          <div class="who"><div class="nm">Sato</div><div class="sub tabular">2 guests · birthday</div>
+            <div class="tags"><span class="pill vip"><svg class="icon" viewBox="0 0 24 24"><use href="#i-star"/></svg>VIP</span><span class="pill allergy"><svg class="icon" viewBox="0 0 24 24"><use href="#i-leaf"/></svg>No pork</span></div></div>
+          <span></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

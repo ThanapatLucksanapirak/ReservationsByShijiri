@@ -7,6 +7,7 @@ colors:
   bg-grouped: "#F2F2F6"
   bg-elevated: "#FFFFFF"
   bg-elevated-2: "#F7F7F9"
+  bg-inset: "#F2F2F6"
   fill: "#EBEBEF"
   separator: "#D8D8DE"
   separator-strong: "#C6C6CC"
@@ -202,7 +203,8 @@ Restrained strategy: cool-neutral greys with the faintest ink tint, one indigo a
 
 ### Neutral
 - **Canvas** (`--bg` #FFFFFF / #0B0B0D): plain pages, guest steps without grouped lists.
-- **Grouped canvas** (`--bg-grouped` #F2F2F6 / #0B0B0D): behind grouped lists, settings, host panels.
+- **Grouped canvas** (`--bg-grouped` #F2F2F6 / #0B0B0D): a *page canvas* behind grouped lists, settings, host panels. In dark mode it equals `--bg` by design (as in iOS), so it must never be used as the fill of a block, chip or group.
+- **Inset** (`--bg-inset` #F2F2F6 / #1C1C1F): the fill for a block that sits on the plain `--bg` canvas: guest summary rows, date and time chips, a grouped list placed on a white guest page, search fields. Visible in both themes.
 - **Raised** (`--bg-elevated` #FFFFFF / #1C1C1F) and **raised 2** (`--bg-elevated-2` #F7F7F9 / #2A2A2E): list groups, sheets, popovers; level 2 for rows inside a raised panel and hover.
 - **Fill** (`--fill` #EBEBEF / #2C2C30): segmented-control track, stepper buttons, search fields, inactive chips.
 - **Separator** (`--separator` #D8D8DE / #2E2E33, hairline 1px; 0.5px on 2x screens via the `--hairline` token) and `--separator-strong` #C6C6CC / #3A3A40 for input borders.
@@ -233,6 +235,8 @@ Domain mapping (BOSS_PLAN `TableLiveStatus`): `open → status-available`, `rese
 
 ### Named Rules
 **The Three Signals Rule.** Every status shows colour, a glyph and a word (or a number with a unit). Remove the colour and the screen must still be fully readable; this is how deuteranopes and a glare-washed iPad both get the truth.
+
+**The Canvas Is Not a Fill Rule.** Groups and chips use `--bg-elevated` when the page is `--bg-grouped`, and `--bg-inset` when the page is `--bg`. `--bg-grouped` and `--bg` are canvases only; in dark mode they are the same colour, so using either as a block fill makes the block disappear.
 
 **The One Ink Rule.** `--accent` means "you can act here" or "this is selected". It never decorates, never marks status, and is never used for a heading.
 
