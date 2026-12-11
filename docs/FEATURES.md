@@ -1,6 +1,8 @@
 # Reservations by Shijiri: Feature List
 
 > **Status:** research complete, **no code written yet**. The framework and stack will be decided in the next session.
+>
+> **Confirmed by owner (Dec 11):** the system runs on the restaurant's own **Debian Linux server**. Guests click **Book** on the restaurant website and reach the booking page through **Cloudflare Tunnel**, so **online booking is in the MVP**. The POS is **Square**, and it will be integrated. The owner wants **every OpenTable operator feature**, including smart/automatic ones (auto table combining, time-based releases, etc.).
 > **Goal:** one reservation and waitlist system for **one restaurant**. It takes the best of OpenTable (reservation book, operator tools, policies) and Yelp (waitlist, flat-cost model, simplicity). The restaurant **owns its guest data** and pays **no per-cover fees**.
 >
 > Built from the 7 research reports in [`docs/research/`](./research). See [`THOUGHT_PROCESS_MAP.md`](./THOUGHT_PROCESS_MAP.md) for how these decisions were reached.
@@ -184,7 +186,7 @@
 
 | # | Feature | Priority | Source |
 |---|---|---|---|
-| J1 | **One local server** (dedicated mini PC + backup battery/UPS) owning a **SQLite** DB; tablets and laptops are browsers on the restaurant network | MVP | L |
+| J1 | **One on-prem server: the restaurant's Debian Linux box** (on a UPS) owning the database; tablets and laptops are browsers on the restaurant network | MVP | L, owner |
 | J2 | **Live updates** pushed to all screens (SSE or WebSocket) | MVP | L |
 | J3 | **Postgres-ready schema**: UUIDs, money in cents, UTC timestamps + restaurant time zone + `service_date`, check-constrained enums, `restaurant_id` everywhere | MVP | L |
 | J4 | **No double-booking**: transactional writes, optimistic version column, idempotency keys | MVP | L |
@@ -193,7 +195,8 @@
 | J7 | **Encrypted, automatic, off-machine backups** + periodic restore test; full-disk encryption on the server | MVP | L |
 | J8 | Seed / fake data generator for development | MVP | L |
 | J9 | Privacy: retention policy, guest deletion via anonymisation | v1 | L, C |
-| J10 | **Path to hosted backend**, triggered by online booking, Stripe webhooks, inbound SMS (these need a public URL or tunnel) | v1 decision | L |
+| J10 | **Cloudflare Tunnel** (`cloudflared` on Debian) exposes the public booking page + webhook endpoints (Stripe/Square/SMS). **Cloudflare Access** protects the staff/admin UI; webhook paths stay public but signature-verified. No inbound ports opened. | MVP | owner, L |
+| J11 | Health monitoring + alert if the server or tunnel goes down (guests can't book then); static "call us" fallback page on Cloudflare | MVP | owner |
 
 ## K. Integrations
 
@@ -203,7 +206,7 @@
 | K2 | Stripe | v1 | S |
 | K3 | Google Business Profile "Book" link | MVP | C |
 | K4 | Reserve with Google (via partner) | v1–v2 | C |
-| K5 | POS (Square or Toast): auto table status, spend → profile, deposit tender | v2 | OT-R, C |
+| K5 | **Square POS** integration: auto table status, spend → profile, deposit applied to bill (details: research 09) | v1 (promoted) | OT-R, C, owner |
 | K6 | Email-marketing export (e.g. Mailchimp) | v2 | OT-R |
 
 ## L. Compliance checklist
@@ -241,10 +244,10 @@ v2   ─ Grow
 ## Open decisions for the framework session
 
 1. **Stack language:** Node/TypeScript vs Python (both fit the data plan).
-2. **SQLite now → Postgres later**, or **Postgres from day one**? (Postgres-now if online booking lands within ~6 months.)
-3. **Is online guest booking in the MVP?** If yes, we need a hosted backend or tunnel right away.
+2. **SQLite or Postgres on the Debian server?** Online booking is in the MVP via Cloudflare Tunnel, which pushes toward **Postgres from day one** (native on Debian, stronger overlap constraints for no-double-booking).
+3. ~~Is online guest booking in the MVP?~~ **Decided: yes, via Cloudflare Tunnel to the Debian server.**
 4. **Table model:** assign a table at booking (strict) vs pacing-only, assigning at arrival.
 5. **Default no-show protection:** card guarantee for all, or only large parties / peak nights?
 6. **SMS provider** and budget (about $50/mo estimated for a busy restaurant, plus 10DLC fees).
-7. **Server hardware:** a dedicated mini PC, or start on a laptop?
-8. **POS** in use (Square? Toast?), since it affects deposits and future table-status integration.
+7. ~~Server hardware~~ **Decided: the restaurant's Debian server.**
+8. ~~POS~~ **Decided: Square.** Still open: **Stripe vs Square** for card holds and deposits (see research 09).

@@ -184,25 +184,33 @@ flowchart TD
 
 Why **not** authorization holds by default: they expire in about 7 days (Visa merchant-initiated: 5), so they can't cover a booking weeks out. Extended holds are for hotels and car rentals, not restaurants.
 
-## 7. Local data architecture (for now)
+## 7. Architecture (confirmed: Debian server + Cloudflare Tunnel)
 
 ```mermaid
 flowchart LR
+    subgraph WEB["Internet"]
+        G["Guest on restaurant website<br/>clicks Book"]
+        WH["Webhooks:<br/>Stripe · Square · SMS replies"]
+        CF{{"Cloudflare edge<br/>(TLS, WAF, Access for staff)"}}
+        G --> CF
+        WH --> CF
+    end
     subgraph LAN["Restaurant network"]
-        S[("Mini PC server<br/>+ UPS<br/>SQLite")]
-        H["Host tablet<br/>(browser)"]
-        M["Manager laptop<br/>(browser)"]
-        K["Kiosk tablet<br/>(browser)"]
-        H <-- "HTTP + SSE live updates" --> S
+        T["cloudflared tunnel<br/>(outbound only, no open ports)"]
+        S[("Debian server<br/>app + database<br/>on UPS")]
+        H["Host tablet"]
+        M["Manager laptop"]
+        K["Kiosk tablet"]
+        T --> S
+        H <-- "live updates" --> S
         M <--> S
         K <--> S
     end
-    S -- "outbox (retries when online)" --> NET{{"Internet"}}
-    NET --> SMS["SMS provider"]
-    NET --> EM["Email provider"]
-    NET --> ST["Stripe"]
+    CF <--> T
+    S -- "outbox (retries)" --> SMS["SMS / email providers"]
+    S -- API --> ST["Stripe"]
+    S -- API --> SQ["Square POS"]
     S -. "encrypted nightly backup" .-> BK[("Off-site backup")]
-    G["Guests booking online,<br/>Stripe webhooks,<br/>SMS replies"] -. "need a public URL:<br/>tunnel or hosted backend<br/>(decision for tomorrow)" .-> S
 ```
 
 The data model has these entities: Restaurant · ServicePeriod/Shift · Area · Table · TableCombination · Guest · Tag · Reservation · WaitlistEntry · NotifyRequest · Visit · PaymentHold (Stripe IDs only) · MessageLog/Outbox · StaffUser/Role · AuditLog. Full fields and ER diagram: [`research/07-local-data-handling.md`](./research/07-local-data-handling.md).
@@ -211,17 +219,16 @@ The data model has these entities: Restaurant · ServicePeriod/Shift · Area · 
 
 ```mermaid
 flowchart TD
-    Q1{"Online guest booking<br/>in the MVP?"}
-    Q1 -- yes --> H1["Hosted backend from day one<br/>(or local + tunnel)<br/>→ lean Postgres"]
-    Q1 -- "no (staff-entered first)" --> H2["Local server + SQLite<br/>→ migrate when booking goes online"]
-    H1 & H2 --> Q2{"Stack language?"}
+    D0["✅ Decided: Debian server · Cloudflare Tunnel ·<br/>online booking in MVP · Square POS · all OpenTable smart features"]
+    D0 --> Q1{"Database on Debian?"}
+    Q1 -- "recommended" --> PG["Postgres<br/>(overlap constraints, concurrency)"]
+    Q1 -- "simpler" --> SL["SQLite"]
+    PG & SL --> Q2{"Stack language?"}
     Q2 -- "Node / TypeScript" --> N1["e.g. Drizzle or Prisma<br/>+ web framework"]
     Q2 -- Python --> P1["e.g. Django or<br/>FastAPI + SQLAlchemy"]
-    N1 & P1 --> Q3{"Table model?"}
-    Q3 -- "assign at booking" --> T1["Strict table inventory<br/>(stronger overlap checks)"]
-    Q3 -- "pacing only" --> T2["Assign on arrival<br/>(simpler, OpenTable-lite)"]
-    T1 & T2 --> Q4{"Default no-show protection?"}
-    Q4 --> Q5{"POS in use?<br/>SMS provider + budget?"}
+    N1 & P1 --> Q3{"Card holds / deposits:<br/>Stripe or Square?"}
+    Q3 --> Q4{"Table model:<br/>assign at booking (smart auto-assign)<br/>vs pacing only?"}
+    Q4 --> Q5{"SMS + email provider<br/>and budget?"}
 ```
 
 ---
