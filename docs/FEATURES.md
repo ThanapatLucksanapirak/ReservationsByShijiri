@@ -5,7 +5,7 @@
 > **Confirmed by owner (Dec 11):** the system runs on the restaurant's own **Debian Linux server**. Guests click **Book** on the restaurant website and reach the booking page through **Cloudflare Tunnel**, so **online booking is in the MVP**. The POS is **Square**, and it will be integrated. The owner wants **every OpenTable operator feature**, including smart/automatic ones (auto table combining, time-based releases, etc.).
 > **Goal:** one reservation and waitlist system for **one restaurant**. It takes the best of OpenTable (reservation book, operator tools, policies) and Yelp (waitlist, flat-cost model, simplicity). The restaurant **owns its guest data** and pays **no per-cover fees**.
 >
-> Built from the 7 research reports in [`docs/research/`](./research). See [`THOUGHT_PROCESS_MAP.md`](./THOUGHT_PROCESS_MAP.md) for how these decisions were reached.
+> Built from the 10 research reports in [`docs/research/`](./research). See [`THOUGHT_PROCESS_MAP.md`](./THOUGHT_PROCESS_MAP.md) for how these decisions were reached.
 
 ---
 
@@ -21,7 +21,7 @@
 | **Skip** | Deliberately not building (marketplace and network features that make no sense for one restaurant). |
 
 **Source tags** (which research report backs each feature)
-`OT-D` OpenTable, diner side (01) · `OT-R` OpenTable, restaurant side (02) · `Y` Yelp Reservations / Guest Manager (03) · `W` Waitlists (04) · `C` Competitors and gaps (05) · `S` Stripe (06) · `L` Local data (07) · ★ = **our improvement** over both incumbents
+`OT-D` OpenTable, diner side (01) · `OT-R` OpenTable, restaurant side (02) · `Y` Yelp Reservations / Guest Manager (03) · `W` Waitlists (04) · `C` Competitors and gaps (05) · `S` Stripe (06) · `L` Local data (07) · `N` SMS & email (08) · `SQ` Square (09) · `AI` OpenTable smart automation (10) · ★ = **our improvement** over both incumbents
 
 ---
 
@@ -35,6 +35,7 @@
 | Guest profile with tags, notes, visit history | Simple guestbook filterable by tags | Google: "N parties ahead + range" wait display | Confirm and cancel by **link**, not paid SMS replies |
 | Card guarantee and cancellation policy | Live queue status page for guests | Toast/Square: POS-driven table status | Full data ownership, CSV export, no lock-in |
 | Separate online and offline inventory, auto-release holds | Two-way texting inbox | | Restaurant-owned block list instead of platform bans |
+| Smart Assign, Table Automations, flexible turn controls, POS-driven status | | Square: deposit as gift card on the bill | Plus combos suggested from floor-plan adjacency (v2) |
 
 ---
 
@@ -133,26 +134,37 @@
 
 ## F. Communications (SMS + email)
 
+> **Recommended stack (report 08):** **Twilio** SMS via a Messaging Service (or **Telnyx**, about half the price), behind a provider-agnostic interface. One local **10DLC** number with a Standard brand + Low-Volume Mixed campaign (about $61 one-time, $1.50–10/mo, **2–4 weeks to register, so start early**). **Postmark** for email from a subdomain with SPF/DKIM/DMARC. Never send mail directly from the Debian server. Estimated **about $140–230/month** at 3,000 reservations + 2,000 waitlist parties/month.
+
+
 | # | Feature | Priority | Source |
 |---|---|---|---|
 | F1 | **Confirmation** (email + SMS) | MVP | all |
 | F2 | **Reminder** (e.g. 24 hours before and/or same day) with **one-tap confirm/cancel link** ★ (links, not paid reply codes) | MVP | OT-D, C |
 | F3 | **Editable message templates** with variables | MVP | OT-R |
 | F4 | **Message log per reservation** (one thread for everything sent and received) | MVP | OT-R |
-| F5 | **Transactional-only content** in reservation and waitlist SMS (no promotions) | MVP | W, C |
+| F5 | **Transactional-only content** in reservation and waitlist SMS (no promotions) | MVP | W, C, N |
+| F5a | **Signed, single-use, expiring tokens** for confirm/cancel links; links open a page with a button (link previews and email scanners must not trigger a cancel) | MVP | N |
+| F5b | **Short links on the restaurant's own domain** (never bit.ly etc.) | MVP | N |
+| F5c | **Every queued message has an expiry**, so a "table ready" text never goes out late after an outage | MVP | N |
+| F5d | Reply "CANCEL" = **both** an SMS opt-out **and** a reservation cancellation request; handle both | MVP | N |
+| F5e | Quiet hours for non-urgent messages (state mini-TCPA laws) | MVP | N |
 | F6 | **Two-way SMS inbox** for reservations (e.g. "running 10 min late") | v1 | Y, OT-R |
 | F7 | **Private post-visit feedback** (1–2 hours after), manager alert on low scores; neutral review link for **all** respondents (no gating; never ask for Yelp reviews) | v1 | C, Y |
 | F8 | Birthday / anniversary / win-back email automation (separate marketing consent) | v2 | C |
 | F9 | Missed-call text-back → later, an AI phone agent (buy, don't build) | v2 | C, Y |
 
-## G. Payments & table holding (Stripe)
+## G. Payments & table holding (Stripe or Square: decide tomorrow)
+
+> **New finding (report 09):** because the restaurant runs Square, **Square can do the same card-on-file + no-show-fee pattern** (Cards API with 3DS, later charge with `customer_id`), with **no dispute fee**. Card-on-file charges are 3.5% + 15¢ and online payments 2.9–3.3% + 30¢. Deposits show up in Square reporting, and a deposit can be issued as a **Square digital gift card** that the server redeems on the bill. **Stripe** has better hosted consent/setup tooling (Checkout `mode=setup`). The research recommends **Square** for one-processor simplicity; the features below apply to either. Stripe object names are kept for reference.
+
 
 | # | Feature | Priority | Source |
 |---|---|---|---|
 | G1 | **Policy engine**: per shift / date / party size choose **None · Card guarantee · Deposit · Prepay** | v1 | S, C |
 | G2 | **Card guarantee (default)**: save card at booking via **Stripe Checkout `mode=setup`** (SetupIntent, `off_session`) | v1 | S |
 | G3 | **No-show / late-cancel fee** charged off-session **only after manager approval**, idempotency key per reservation, within about 7 days | v1 | S |
-| G4 | **Deposit** for large parties / peak nights (PaymentIntent + `setup_future_usage`); credited at the POS as an "online deposit" tender; refunded per policy | v1 | S |
+| G4 | **Deposit** for large parties / peak nights; applied to the bill. With Square: **issue the deposit as a digital gift card** redeemed as a normal tender (fallback: "Other" tender; never a discount, which breaks tax and reporting). Refund per policy | v1 | S, SQ |
 | G5 | **Full prepayment** for ticketed experiences (Checkout `mode=payment`), transferable / reschedulable | v2 | S |
 | G6 | **Phone bookings**: text the guest a Stripe-hosted link. Staff **never** type in card numbers (keeps PCI at SAQ A). | v1 | S |
 | G7 | **Consent capture**: unchecked box + versioned policy text + timestamp + IP saved with the reservation (dispute evidence) | v1 | S |
@@ -163,6 +175,36 @@
 | G12 | Authorization holds (`capture_method=manual`), only an option for bookings under 5 days out; **not default** | Skip/optional | S |
 | G13 | Stripe Terminal / Tap to Pay at host stand | Skip (for now) | S |
 | G14 | Stripe Connect | **Not needed** (single merchant) | S |
+
+## N. Smart automation (the "OpenTable brain"): owner wants all of it
+
+> OpenTable documents *what* these do (Smart Assign, auto-releasing holds, Table Automations, flexible turn controls, POS-driven status) but not *how*. The designs below are our own algorithm sketches from research report 10. Rules default to **suggest + host confirms**; automatic actions are opt-in.
+
+| # | Feature | Priority | Source |
+|---|---|---|---|
+| N1 | **Smart table assignment**: score every table/combo (wasted seats, prefer single tables over combos, requested area, keep big tables for big parties, avoid unusable gaps, server balance, VIP/priority tables) and pick the best; host can override | MVP | AI, OT-R |
+| N2 | **Automatic table combining** from **predefined combos** (owner defines which tables join); combos checked against pacing and conflicts | MVP | AI, OT-R |
+| N3 | **Only offer times that can really be seated** (feasibility check against tables, turn times, pacing), not just "covers remaining" | MVP | AI |
+| N4 | **Time-rule engine ("knows the time")**: one clock-driven engine running all time rules: | MVP | AI |
+| | · release held/blocked tables at T−X min before shift or slot | MVP | AI, OT-R |
+| | · release walk-in holds at shift start (configurable) | MVP | AI |
+| | · same-day online cutoff (e.g. stop online booking 1 hour before) | MVP | AI |
+| | · late-arrival alert at +X min; **assisted no-show** (host confirms) at grace end | MVP | AI |
+| | · over-turn-time alert; upcoming-conflict alert ("T12 is booked at 8:00 but still occupied") | MVP | AI |
+| | · large tables accept only big parties early, **loosen minimums** as service nears (OpenTable "Table Automations") | v1 | AI |
+| | · auto-cancel unconfirmed bookings; fully automatic no-show | v1 (opt-in) | AI |
+| N5 | **Walk-in seating suggestion**: best table that's free now *and* until the next booking | MVP | AI |
+| N6 | **Turn-time countdown** on each seated table | MVP | AI |
+| N7 | **VIP / allergy arrival alerts** to host | MVP | AI |
+| N8 | **Re-optimiser**: reshuffle unseated bookings across tables to open space for new requests ("Tetris") | v1 | AI |
+| N9 | **Pacing rules by occupancy**; **slot shaping** / minimum-turns-per-table targets (OpenTable flexible turn controls) | v1 | AI |
+| N10 | **Learned turn times**: median of actual turns by party size × day-part, shown as *suggestions* (better with Square "paid" times) | v1 | AI, SQ |
+| N11 | **Waitlist quotes simulated from the live floor** (predicted table-free times) + auto "table ready" prompt | v1 | AI, W |
+| N12 | **No-show risk score** (rule-based: history, lead time, unconfirmed, party size) → require card / reminder escalation | v1 | AI, C |
+| N13 | **Combos suggested from floor-plan adjacency** | v2 | AI |
+| N14 | ML turn-time model (with guard-rails), conservative **overbooking** from predicted no-shows | v2 | AI |
+| N15 | Course-level statuses and spend alerts (only if Square open-ticket events prove available) | v2 | AI, SQ |
+| N16 | Infra prerequisites: **NTP on, restaurant time zone set, DST-safe scheduler**; serialised booking writes | MVP | AI, L |
 
 ## H. Reporting
 
@@ -195,24 +237,31 @@
 | J7 | **Encrypted, automatic, off-machine backups** + periodic restore test; full-disk encryption on the server | MVP | L |
 | J8 | Seed / fake data generator for development | MVP | L |
 | J9 | Privacy: retention policy, guest deletion via anonymisation | v1 | L, C |
-| J10 | **Cloudflare Tunnel** (`cloudflared` on Debian) exposes the public booking page + webhook endpoints (Stripe/Square/SMS). **Cloudflare Access** protects the staff/admin UI; webhook paths stay public but signature-verified. No inbound ports opened. | MVP | owner, L |
+| J10 | **Cloudflare Tunnel** (`cloudflared` on Debian) exposes the public booking page + webhook endpoints (Stripe/Square/SMS). **Cloudflare Access** protects the staff/admin UI; webhook paths stay public but signature-verified, excluded from Access and **Bot Fight Mode off** (it can't be bypassed per-path). WebSockets/SSE work through the tunnel. No inbound ports opened. | MVP | owner, L, N, SQ |
 | J11 | Health monitoring + alert if the server or tunnel goes down (guests can't book then); static "call us" fallback page on Cloudflare | MVP | owner |
 
 ## K. Integrations
 
 | # | Feature | Priority | Source |
 |---|---|---|---|
-| K1 | SMS provider (e.g. Twilio) with **10DLC / toll-free verification**; email provider | MVP | W, C |
+| K1 | SMS provider (**Twilio** or Telnyx) with **10DLC** registration; email via **Postmark** | MVP | W, C, N |
 | K2 | Stripe | v1 | S |
 | K3 | Google Business Profile "Book" link | MVP | C |
 | K4 | Reserve with Google (via partner) | v1–v2 | C |
-| K5 | **Square POS** integration: auto table status, spend → profile, deposit applied to bill (details: research 09) | v1 (promoted) | OT-R, C, owner |
+| K5 | **Square: guest sync**: match Square Customers ↔ our Guests by phone/email; write our tags/fields onto Square profiles (custom attributes). Keep SMS/marketing **consent in our system** (Square doesn't expose it) | v1 | SQ |
+| K5a | **Square: "Paid" + spend** via `payment.updated` / `order.updated` webhooks → mark Visit paid, table-free-soon, spend to guest profile | v1 | SQ, AI |
+| K5b | **Order ↔ Visit matching**: Square customer ID, check-name convention ("T12 Smith"), deposit gift card, or a host one-tap **"unmatched checks" tray** | v1 | SQ |
+| K5c | **Limits:** Square's public API has **no tables, floor plan, course or check-dropped status**, and we can't push a check onto the POS. Seated comes from our host app; cleared is a host tap or timer. Every automation keeps a **manual button**. | — | SQ |
+| K5d | Square auth: personal access token for MVP → **OAuth with minimal scopes** for v1; webhook HMAC verified against the **exact registered URL** (not rebuilt behind the tunnel); duplicate-event handling + **reconciliation poller** | v1 | SQ |
+| K5e | **Offline POS**: payments may upload up to 72 hours late, so never infer no-show/unpaid from missing Square data | v1 | SQ |
+| K5f | Square Loyalty for reservation guests; Gift cards to sell experiences | v2 | SQ |
 | K6 | Email-marketing export (e.g. Mailchimp) | v2 | OT-R |
 
 ## L. Compliance checklist
 
 - **Accessibility:** WCAG 2.1 AA booking page (food service was about 21% of 2025 ADA web lawsuits). (C)
-- **SMS:** transactional texts have separate consent from marketing texts; STOP/CANCEL/etc. honored (FCC 2025 rule); 10DLC registered; no promotions inside waitlist/reservation texts. (W, C)
+- **SMS:** transactional texts have separate consent from marketing texts; STOP/CANCEL/REVOKE/etc. honored (FCC 2025 rule, **narrowed by a Sept 2026 FCC order**: an opt-out from informational texts covers only that category; verify the effective date); 10DLC registered; no promotions inside waitlist/reservation texts; quiet hours. (W, C, N)
+- **Email:** SPF, DKIM, DMARC; one-click unsubscribe on marketing email (Gmail/Yahoo sender rules). (N)
 - **Reviews:** no review gating; never solicit Yelp reviews. (C)
 - **Payments:** PCI SAQ A (Stripe-hosted fields only); clear policy disclosure + stored consent. (S)
 - **Privacy:** privacy notice; CCPA/GDPR-style access/delete handling; retention limits. (C, L)
@@ -226,18 +275,22 @@ Diner marketplace and discovery · public review platform · platform loyalty po
 ## Phased roadmap summary
 
 ```
-MVP  ─ Replace the paper book & phone
-       booking page + widget · shifts/pacing/turn times · table list · host view (list + timeline)
-       walk-in & remote waitlist with SMS · confirmations/reminders with links · guest profiles
-       roles + audit log · CSV export · local server + SQLite + live sync + outbox · backups
+MVP  ─ Replace the paper book & phone (online booking via Cloudflare Tunnel from day one)
+       booking page + widget · shifts/pacing/turn times · tables + predefined combos
+       smart table assignment · time-rule engine (releases, cutoffs, late/no-show alerts)
+       host view (list + timeline + countdowns) · walk-in & remote waitlist with SMS
+       confirmations/reminders with signed links (Twilio + Postmark) · guest profiles
+       roles + audit log · CSV export · Debian server + live sync + outbox · backups · health alerts
 
 v1   ─ Protect revenue, start retention
-       Stripe card guarantee / deposits / fee charging · Notify-me (sequential hold)
+       card guarantee / deposits / fee charging (Square or Stripe) · Notify-me (sequential hold)
+       Square: guest sync, Paid + spend webhooks, deposit gift cards · re-optimiser
+       learned turn times · live-floor waitlist quotes · no-show risk score · occupancy pacing
        visual floor plan + combinations · seating areas · auto-tags · private feedback
-       two-way SMS inbox · kiosk · reports · move to hosted backend (online booking/webhooks)
+       two-way SMS inbox · kiosk · reports
 
 v2   ─ Grow
-       prepaid experiences · POS integration · marketing automation · smart pacing
+       prepaid experiences · adjacency combos · ML turn times · overbooking · marketing automation
        Reserve/Join with Google · phone AI (bought) · multi-language
 ```
 
@@ -248,6 +301,8 @@ v2   ─ Grow
 3. ~~Is online guest booking in the MVP?~~ **Decided: yes, via Cloudflare Tunnel to the Debian server.**
 4. **Table model:** assign a table at booking (strict) vs pacing-only, assigning at arrival.
 5. **Default no-show protection:** card guarantee for all, or only large parties / peak nights?
-6. **SMS provider** and budget (about $50/mo estimated for a busy restaurant, plus 10DLC fees).
+6. **Notification budget:** about $140–230/mo estimated (see F).
 7. ~~Server hardware~~ **Decided: the restaurant's Debian server.**
-8. ~~POS~~ **Decided: Square.** Still open: **Stripe vs Square** for card holds and deposits (see research 09).
+8. ~~POS~~ **Decided: Square.** Still open: **Square vs Stripe** for card holds and deposits. The research leans **Square** (one processor, no dispute fee, deposit-as-gift-card on the bill).
+9. **Twilio or Telnyx** for SMS (Telnyx saves about $75–90/mo; Twilio has better docs and tooling). **Start 10DLC registration early** (2–4 weeks).
+10. **Which smart automations run fully automatically** vs "suggest, host confirms" (default: suggest).
