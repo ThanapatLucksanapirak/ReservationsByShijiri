@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comp: Host floor (dark, iPad landscape 1180x820)</title>
+<!--
+  STATIC DESIGN COMP, not app code. Spec: docs/design/host-admin.md
+  Placeholder variables below use the semantic role names; docs/design/tokens.css (sibling agent
+  "design-system") is linked AFTER them, so its values win wherever the names match.
+-->
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#0b0b0d; --surface:#161618; --surface-2:#1f1f23; --surface-3:#2a2a2f;
+  --label:#f4f4f5; --label-2:#a9a9b0; --label-3:#6c6c74; --separator:#2e2e33;
+  --accent:#0a84ff; --accent-fill:#0a6cd8; --accent-text:#5eaaff; --on-accent:#fff;
+
+  /* table status roles (fill = low-alpha tint, edge = border/icon, text = AA on surface) */
+  --status-available:#30d158;     --status-available-text:#5fe08a;
+  --status-reserved-soon:#0a84ff; --status-reserved-soon-text:#6cb2ff;
+  --status-seated:#8e8cf5;        --status-seated-text:#b3b1ff;
+  --status-over-turn:#ff9f0a;     --status-over-turn-text:#ffb84d;
+  --status-check-dropped:#40c8e0; --status-check-dropped-text:#7fdcec;
+  --status-blocked:#8e8e93;       --status-blocked-text:#b4b4ba;
+  --waitlist-waiting:#a9a9b0;     --waitlist-notified:#bf5af2; --waitlist-notified-text:#d595f7;
+  --alert-late:#ff9f0a;  --alert-late-text:#ffb84d;
+  --alert-vip:#ffd60a;   --alert-vip-text:#ffe066;
+  --alert-allergy:#ff453a; --alert-allergy-text:#ff7a72;
+  --success:#30d158; --warning:#ff9f0a; --danger:#ff453a;
+
+  --radius-s:8px; --radius-m:12px; --radius-l:16px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+</style>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--label);font-family:var(--font);font-size:15px;line-height:1.35;
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block;flex:none}
+.app{display:grid;grid-template-rows:60px 1fr;width:1180px;height:820px;overflow:hidden}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--separator)}
+.loc{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:var(--radius-m);background:var(--surface-2);font-weight:600;font-size:17px}
+.loc small{font-weight:500;font-size:12px;color:var(--label-2);border:1px solid var(--separator);border-radius:6px;padding:1px 6px}
+.svc{color:var(--label-2);font-size:15px}
+.svc b{color:var(--label);font-weight:600}
+.spacer{flex:1}
+.clock{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:var(--radius-m);
+  border:1.5px dashed var(--label-3);font-size:15px;color:var(--label)}
+.clock .t{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.clock .tag{font-size:12px;color:var(--label-2)}
+.live{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--label-2)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--success)}
+.icon-btn{width:44px;height:44px;border-radius:var(--radius-m);display:grid;place-items:center;background:var(--surface-2);position:relative}
+.icon-btn .count{position:absolute;top:4px;right:3px;min-width:18px;height:18px;border-radius:9px;background:var(--warning);color:#000;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.btn{height:44px;padding:0 16px;border-radius:var(--radius-m);font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--accent-fill);color:var(--on-accent)}
+.btn-tinted{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-text)}
+.kbd{font-size:11px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.7}
+
+/* ---------- body ---------- */
+.main{display:grid;grid-template-columns:1fr 384px;min-height:0}
+.floor-wrap{display:flex;flex-direction:column;min-width:0;padding:12px 16px 12px}
+.toolbar{display:flex;align-items:center;gap:12px;height:44px;margin-bottom:10px}
+.seg{display:flex;background:var(--surface-2);border-radius:10px;padding:3px;height:40px}
+.seg button{padding:0 16px;border-radius:8px;font-weight:600;font-size:15px;color:var(--label-2)}
+.seg button[aria-pressed=true]{background:var(--surface-3);color:var(--label)}
+.covers{font-size:15px;color:var(--label-2)}
+.covers b{color:var(--label);font-weight:600}
+
+.floor{position:relative;flex:1;background:var(--surface);border-radius:var(--radius-l);border:1px solid var(--separator);overflow:hidden}
+.area-label{position:absolute;font-size:13px;font-weight:600;color:var(--label-2);letter-spacing:.02em}
+.patio{position:absolute;left:12px;right:12px;bottom:12px;height:168px;border:1px dashed var(--separator);border-radius:var(--radius-m)}
+
+/* ---------- table ---------- */
+.tbl{position:absolute;border-radius:14px;padding:10px 12px 12px;display:flex;flex-direction:column;justify-content:space-between;
+  background:var(--surface-2);border:2px solid var(--separator);overflow:hidden;text-align:left}
+.tbl.round{border-radius:999px;align-items:center;text-align:center;justify-content:center;gap:2px;padding:10px}
+.tbl .nm{font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1}
+.tbl .st{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:600;line-height:1.2}
+.tbl.round .st{justify-content:center}
+.tbl .sub{font-size:13px;color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tbl .head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.seats{font-size:12px;color:var(--label-2);font-weight:600}
+
+/* open: hollow, calm, solid green edge */
+.s-open{background:transparent;border-color:color-mix(in srgb,var(--status-available) 70%,transparent)}
+.s-open .st{color:var(--status-available-text)}
+/* reserved soon: dashed blue edge, faint tint */
+.s-soon{border-style:dashed;border-color:var(--status-reserved-soon);background:color-mix(in srgb,var(--status-reserved-soon) 8%,var(--surface))}
+.s-soon .st{color:var(--status-reserved-soon-text)}
+/* seated: solid tinted fill */
+.s-seated{border-color:color-mix(in srgb,var(--status-seated) 55%,transparent);background:color-mix(in srgb,var(--status-seated) 20%,var(--surface))}
+.s-seated .st{color:var(--status-seated-text)}
+/* over turn: tinted fill + diagonal hatch */
+.s-over{border-color:var(--status-over-turn);
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--status-over-turn) 26%,var(--surface)) 0 10px,color-mix(in srgb,var(--status-over-turn) 14%,var(--surface)) 10px 20px)}
+.s-over .st{color:var(--status-over-turn-text)}
+/* blocked/held: grey cross-hatch, lock */
+.s-held{border-color:var(--status-blocked);border-style:solid;
+  background:repeating-linear-gradient(45deg,transparent 0 8px,color-mix(in srgb,var(--status-blocked) 16%,transparent) 8px 10px),var(--surface)}
+.s-held .st{color:var(--status-blocked-text)}
+
+.bar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--label) 12%,transparent);overflow:hidden;width:100%}
+.bar i{display:block;height:100%;background:var(--status-seated);border-radius:2px}
+.s-over .bar i{background:var(--status-over-turn)}
+
+/* flags on tables */
+.flags{display:flex;gap:4px}
+.flag{width:22px;height:22px;border-radius:6px;display:grid;place-items:center}
+.flag.vip{background:color-mix(in srgb,var(--alert-vip) 22%,transparent);color:var(--alert-vip-text)}
+.flag.allergy{background:color-mix(in srgb,var(--alert-allergy) 22%,transparent);color:var(--alert-allergy-text)}
+.flag.late{background:color-mix(in srgb,var(--alert-late) 22%,transparent);color:var(--alert-late-text)}
+
+/* suggestion overlay (seat flow) */
+.suggest{outline:3px solid var(--accent);outline-offset:4px}
+.rank{position:absolute;top:-14px;left:-14px;width:28px;height:28px;border-radius:50%;background:var(--accent-fill);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 3px var(--surface);z-index:2}
+.tbl.suggest{overflow:visible}
+.combo-link{position:absolute;height:6px;border-radius:3px;background:var(--accent)}
+
+.seatbar{position:absolute;left:320px;right:16px;bottom:28px;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-radius:var(--radius-m);background:var(--surface-3);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.sb-txt{flex:1;min-width:0}.sb-t{font-weight:600;font-size:16px}.sb-d{font-size:13px;color:var(--label-2)}.sb-d b{color:var(--label)}
+.legend{display:flex;gap:16px;align-items:center;margin-top:10px;font-size:13px;color:var(--label-2);flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.sw{width:22px;height:14px;border-radius:4px;border:2px solid}
+
+/* ---------- rail ---------- */
+.rail{background:var(--surface);border-left:1px solid var(--separator);display:flex;flex-direction:column;min-height:0}
+.rail-tabs{display:flex;gap:4px;padding:12px 12px 8px}
+.rail-tabs button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:15px;color:var(--label-2);display:flex;align-items:center;justify-content:center;gap:6px}
+.rail-tabs button[aria-selected=true]{background:var(--surface-3);color:var(--label)}
+.rail-tabs .n{font-size:13px;color:var(--label-2);font-weight:600}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;padding:10px 16px 6px;font-size:13px;font-weight:600;color:var(--label-2)}
+.needs{margin:0 12px;display:flex;flex-direction:column;gap:8px}
+.card{border-radius:var(--radius-m);background:var(--surface-2);padding:10px 12px;display:grid;grid-template-columns:28px 1fr;gap:2px 10px;align-items:start}
+.card .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;grid-row:span 2}
+.card .ttl{font-weight:600;font-size:15px}
+.card .dsc{font-size:13px;color:var(--label-2)}
+.card .acts{grid-column:2;display:flex;gap:8px;margin-top:8px}
+.chip-btn{height:44px;padding:0 14px;border-radius:10px;font-weight:600;font-size:15px;background:var(--surface-3)}
+.chip-btn.pri{background:var(--accent-fill);color:#fff}
+.ic.warn{background:color-mix(in srgb,var(--warning) 20%,transparent);color:var(--alert-late-text)}
+.ic.info{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent-text)}
+.ic.wl{background:color-mix(in srgb,var(--waitlist-notified) 22%,transparent);color:var(--waitlist-notified-text)}
+
+.list{overflow:hidden;flex:1;margin-top:4px}
+.row{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;min-height:60px;padding:8px 16px;border-top:1px solid var(--separator)}
+.row .time{font-size:17px;font-weight:600}
+.row .time small{display:block;font-size:12px;font-weight:500;color:var(--label-2)}
+.row .who{min-width:0}
+.row .name{font-weight:600;font-size:16px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.row .meta{font-size:13px;color:var(--label-2);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.party{display:inline-flex;align-items:center;gap:3px;font-weight:600;color:var(--label)}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:600}
+.pill.vip{background:color-mix(in srgb,var(--alert-vip) 18%,transparent);color:var(--alert-vip-text)}
+.pill.allergy{background:color-mix(in srgb,var(--alert-allergy) 18%,transparent);color:var(--alert-allergy-text)}
+.pill.dep{background:var(--surface-3);color:var(--label-2)}
+.pill.late{background:color-mix(in srgb,var(--alert-late) 18%,transparent);color:var(--alert-late-text)}
+.pill.arrived{background:color-mix(in srgb,var(--success) 18%,transparent);color:var(--status-available-text)}
+.seat-btn{height:44px;min-width:64px;padding:0 14px;border-radius:10px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-text);font-weight:600}
+.row.selected{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tablelbl{font-weight:600;color:var(--label)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6V8l2.4 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-person" viewBox="0 0 16 16"><circle cx="8" cy="5.2" r="2.6" fill="currentColor"/><path d="M2.8 14c.5-3 2.6-4.6 5.2-4.6s4.7 1.6 5.2 4.6z" fill="currentColor"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 1.8L15 14H1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.3v3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.8" r=".95" fill="currentColor"/></symbol>
+    <symbol id="i-star" viewBox="0 0 16 16"><path d="M8 1.6l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.2l-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="currentColor"/></symbol>
+    <symbol id="i-allergy" viewBox="0 0 16 16"><path d="M5.2 1.5h5.6l3.7 3.7v5.6l-3.7 3.7H5.2l-3.7-3.7V5.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 4.6v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.1" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.4 7V5.2a2.6 2.6 0 015.2 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11.5V7.2a4 4 0 018 0v4.3l1.2 1.2H2.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.6 14.3a1.5 1.5 0 002.8 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.5 6.2L8 9.8l3.5-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 16 16"><path d="M4 1.8h8M4 14.2h8M5 1.8c0 3.4 6 3.6 6 6.2S5 10.8 5 14.2M11 1.8c0 3.4-6 3.6-6 6.2s6 2.8 6 6.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="top">
+    <button class="loc" aria-label="Location: Shijiri Demo. Change location">Shijiri Demo <small>Mock</small><svg width="16" height="16"><use href="#i-chev"/></svg></button>
+    <div class="svc"><b>Dinner</b> · Fri, Dec 11</div>
+    <div class="spacer"></div>
+    <div class="live" title="Last update 2 s ago"><i></i>Live</div>
+    <button class="clock" aria-label="Demo time 5:40 PM. Change demo time"><svg width="16" height="16"><use href="#i-clock"/></svg><span class="t">5:40 PM</span><span class="tag">Demo time</span></button>
+    <button class="icon-btn" aria-label="Search guests"><svg width="20" height="20"><use href="#i-search"/></svg></button>
+    <button class="icon-btn" aria-label="Alerts, 2 need attention"><svg width="20" height="20"><use href="#i-bell"/></svg><span class="count">2</span></button>
+    <button class="btn btn-tinted"><svg width="16" height="16"><use href="#i-plus"/></svg>Reservation</button>
+    <button class="btn btn-primary"><svg width="16" height="16"><use href="#i-plus"/></svg>Walk-in</button>
+  </header>
+
+  <div class="main">
+    <!-- FLOOR -->
+    <section class="floor-wrap" aria-label="Floor">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="View">
+          <button aria-pressed="true">Floor</button><button aria-pressed="false">Timeline</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="covers"><b>9</b> of 30 seats in use · <b>1</b> table open now</div>
+      </div>
+
+      <div class="floor">
+        <div class="area-label" style="left:20px;top:14px">DINING ROOM</div>
+
+        <!-- Row 1: two-tops -->
+        <button class="tbl s-soon" style="left:20px;top:40px;width:170px;height:132px" aria-label="T1, 2 seats, reserved 6:00 PM, Mori, party of 2">
+          <div class="head"><span class="nm">T1</span><span class="seats">2</span></div>
+          <div><div class="st"><svg width="15" height="15"><use href="#i-clock"/></svg>6:00 · 2</div><div class="sub">Mori</div></div>
+        </button>
+        <button class="tbl s-seated" style="left:204px;top:40px;width:170px;height:132px" aria-label="T2, seated party of 2, 1 hour 25 minutes left">
+          <div class="head"><span class="nm">T2</span><span class="seats">2</span></div>
+          <div><div class="st"><svg width="15" height="15"><use href="#i-person"/></svg>2 · 1:25 left</div><div class="sub" style="margin-bottom:6px">Ito · next 7:30</div><div class="bar"><i style="width:29%"></i></div></div>
+        </button>
+        <button class="tbl s-soon suggest" style="left:388px;top:40px;width:170px;height:132px" aria-label="T3, 2 seats, Lindqvist arrived, suggested table">
+          <span class="rank">1</span>
+          <div class="head"><span class="nm">T3</span><span class="seats">2</span></div>
+          <div><div class="st"><svg width="15" height="15"><use href="#i-clock"/></svg>5:45 · 2</div><div class="sub">Lindqvist · here</div></div>
+        </button>
+        <button class="tbl s-soon" style="left:572px;top:40px;width:170px;height:132px" aria-label="T4, reserved 5:30 PM, Okafor, 10 minutes late">
+          <div class="head"><span class="nm">T4</span><span class="flags"><span class="flag late" title="Late"><svg width="14" height="14"><use href="#i-hourglass"/></svg></span></span></div>
+          <div><div class="st"><svg width="15" height="15"><use href="#i-clock"/></svg>5:30 · 2</div><div class="sub" style="color:var(--alert-late-text)">Okafor · 10 min late</div></div>
+        </button>
+
+        <!-- Row 2: four-tops + six-top -->
+        <button class="tbl s-seated" style="left:20px;top:196px;width:180px;height:144px" aria-label="T5, seated party of 4, 2 hours 10 minutes left">
+          <div class="head"><span class="nm">T5</span><span class="seats">4</span></div>
+          <div><div class="st"><svg width="15" height="15"><use href="#i-person"/></svg>4 · 2:10 left</div><div class="sub" style="margin-bottom:6px">Haruki · next 8:00</div><div class="bar"><i style="width:13%"></i></div></div>
+        </button>
+        <button class="tbl s-open suggest" style="left:214px;top:196px;width:180px;height:144px" aria-label="T6, open until 8:00 PM, second suggestion">
+          <span class="rank">2</span>
+          <div class="head"><span class="nm">T6</span><span class="seats">2–4</span></div>
+          <div><div class="st"><svg width="15" height="15"><use href="#i-check"/></svg>Open</div><div class="sub">until 8:00 · 2 h 20 m</div></div>
+        </button>
+        <button class="tbl s-soon" style="left:408px;top:196px;width:180px;height:144px" aria-label="T7, reserved 6:30 PM, Haddad, party of 4">
+          <div class="head"><span class="nm">T7</span><span class="seats">2–4</span></div>
+          <div><div class="st"><svg width="15" height="15"><use href="#i-clock"/></svg>6:30 · 4</div><div class="sub">Haddad</div></div>
+        </button>
+        <button class="tbl round s-soon" style="left:602px;top:192px;width:150px;height:150px" aria-label="T8, 6 seats, reserved 7:00 PM, Brennan party of 6, allergy noted">
+          <span class="nm">T8</span>
+          <span class="st"><svg width="15" height="15"><use href="#i-clock"/></svg>7:00 · 6</span>
+          <span class="sub">Brennan</span>
+          <span class="flags" style="margin-top:4px"><span class="flag allergy" title="Allergy"><svg width="14" height="14"><use href="#i-allergy"/></svg></span></span>
+        </button>
+
+        <!-- Patio -->
+        <div class="patio"></div>
+        <div class="area-label" style="left:28px;bottom:156px">PATIO</div>
+        <button class="tbl round s-over" style="left:36px;bottom:24px;width:120px;height:120px" aria-label="P1, seated party of 2, 5 minutes over turn time">
+          <span class="nm">P1</span>
+          <span class="st"><svg width="15" height="15"><use href="#i-alert"/></svg>+5 min</span>
+          <span class="sub">over · Weber</span>
+        </button>
+        <button class="tbl round s-held" style="left:176px;bottom:24px;width:120px;height:120px" aria-label="P2, held for owner's guests, releases at 6:00 PM">
+          <span class="nm">P2</span>
+          <span class="st"><svg width="15" height="15"><use href="#i-lock"/></svg>Held</span>
+          <span class="sub">frees 6:00</span>
+        </button>
+        <div class="seatbar" role="region" aria-label="Seating Lindqvist">
+          <div class="sb-txt"><div class="sb-t">Seat Lindqvist · 2</div><div class="sb-d"><b>T3</b> exact fit, set for them. Or tap any table.</div></div>
+          <button class="chip-btn">Cancel</button><button class="chip-btn pri">Seat at T3</button>
+        </div>
+      </div>
+
+      <div class="legend" aria-label="Legend">
+        <span><i class="sw" style="border-color:var(--status-available)"></i>Open</span>
+        <span><i class="sw" style="border-style:dashed;border-color:var(--status-reserved-soon)"></i>Reserved soon</span>
+        <span><i class="sw" style="border-color:var(--status-seated);background:color-mix(in srgb,var(--status-seated) 30%,transparent)"></i>Seated</span>
+        <span><i class="sw" style="border-color:var(--status-over-turn);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--status-over-turn) 45%,transparent) 0 3px,transparent 3px 6px)"></i>Over turn</span>
+        <span><i class="sw" style="border-color:var(--status-blocked);background:repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--status-blocked) 45%,transparent) 3px 5px)"></i>Held</span>
+      </div>
+    </section>
+
+    <!-- RAIL -->
+    <aside class="rail" aria-label="Service">
+      <div class="rail-tabs" role="tablist">
+        <button role="tab" aria-selected="true">Upcoming <span class="n">9</span></button>
+        <button role="tab" aria-selected="false">Waitlist <span class="n">3</span></button>
+        <button role="tab" aria-selected="false">Seated <span class="n">3</span></button>
+      </div>
+
+      <div class="sec-h"><span>NEEDS YOU</span><span>2</span></div>
+      <div class="needs">
+        <div class="card">
+          <span class="ic warn"><svg width="16" height="16"><use href="#i-hourglass"/></svg></span>
+          <span class="ttl">Okafor is 10 min late</span>
+          <span class="dsc">Party of 2 · T4 · 5:30. No-show option at 5:50.</span>
+          <div class="acts"><button class="chip-btn">Text guest</button><button class="chip-btn">Arrived</button></div>
+        </div>
+        <div class="card">
+          <span class="ic wl"><svg width="16" height="16"><use href="#i-bell"/></svg></span>
+          <span class="ttl">T6 fits Tanaka (2)</span>
+          <span class="dsc">Waiting 18 min, quoted 20–30. Free until 8:00.</span>
+          <div class="acts"><button class="chip-btn pri">Notify Tanaka</button><button class="chip-btn">Not now</button></div>
+        </div>
+      </div>
+
+      <div class="sec-h" style="padding-top:16px"><span>NEXT UP</span><span>Fri · 6 more tonight</span></div>
+      <div class="list" role="list">
+        <div class="row selected" role="listitem">
+          <div class="time">5:45<small>2 · T3</small></div>
+          <div class="who"><div class="name">Lindqvist</div><div class="meta"><span class="pill arrived"><svg width="12" height="12"><use href="#i-check"/></svg>Here 3 min</span>Anniversary</div></div>
+          <button class="seat-btn">Seat</button>
+        </div>
+        <div class="row" role="listitem">
+          <div class="time">6:00<small>2 · T1</small></div>
+          <div class="who"><div class="name">Mori</div><div class="meta">Confirmed · Regular, 6th visit</div></div>
+          <button class="seat-btn">Seat</button>
+        </div>
+        <div class="row" role="listitem">
+          <div class="time">6:30<small>4 · T7</small></div>
+          <div class="who"><div class="name">Haddad</div><div class="meta">Confirmed · Birthday</div></div>
+          <button class="seat-btn">Seat</button>
+        </div>
+        <div class="row" role="listitem">
+          <div class="time">7:00<small>6 · T8</small></div>
+          <div class="who"><div class="name">Brennan</div><div class="meta"><span class="pill allergy"><svg width="12" height="12"><use href="#i-allergy"/></svg>Shellfish</span><span class="pill dep">Deposit $120</span></div></div>
+          <button class="seat-btn">Seat</button>
+        </div>
+        <div class="row" role="listitem">
+          <div class="time">7:30<small>2 · T2</small></div>
+          <div class="who"><div class="name">Aiko Sato <span class="pill vip"><svg width="12" height="12"><use href="#i-star"/></svg>VIP</span></div><div class="meta">Not confirmed yet</div></div>
+          <button class="seat-btn">Seat</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

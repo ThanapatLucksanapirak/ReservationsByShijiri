@@ -12,9 +12,13 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
 
 # next.js
 /.next/
+# per-agent build dirs (NEXT_DIST_DIR=.next-<label>)
+/.next-*/
 /out/
 
 # production

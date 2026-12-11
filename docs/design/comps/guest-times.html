@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan your evening · Book · Shijiri (comp)</title>
+<!-- Static comp of /book Step 2 (When). Spec: docs/design/guest-flow.md §3 Step 2.
+     ?state=full shows the fully-booked state; ?theme=dark forces dark. -->
+<link rel="stylesheet" href="../tokens.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-primary);
+    font-family: var(--font-ui); font-size: var(--text-body); line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body); -webkit-font-smoothing: antialiased;
+  }
+  .tabular { font-feature-settings: var(--font-numeric); font-variant-numeric: tabular-nums lining-nums; }
+  :focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+  ::selection { background: var(--accent-tint); }
+
+  .mock { background: var(--fill); color: var(--text-secondary); font-size: var(--text-footnote);
+    line-height: var(--leading-footnote); text-align: center; padding: 6px 16px; }
+  .mock b { color: var(--text-primary); font-weight: 600; }
+
+  .bar { position: sticky; top: 0; z-index: 2; height: var(--nav-h); display: grid;
+    grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 4px;
+    background: var(--bar-bg); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: var(--hairline) solid var(--separator); }
+  .back { justify-self: start; min-width: var(--target-min); min-height: var(--target-min); display: inline-flex;
+    align-items: center; gap: 2px; padding: 0 12px 0 8px; border: 0; background: none; color: var(--accent);
+    font: inherit; font-size: var(--text-body); border-radius: var(--radius-sm); cursor: pointer; }
+  .back svg { width: 12px; height: 20px; }
+  .brand { text-align: center; line-height: 1.1; }
+  .wordmark { font-family: var(--font-brand-display); font-size: var(--text-title-3); font-weight: 600;
+    letter-spacing: .04em; color: var(--brand-accent); }
+  .loc { display: block; font-size: var(--text-caption); line-height: var(--leading-caption); color: var(--text-secondary);
+    font-weight: 500; letter-spacing: var(--tracking-caption); }
+
+  main { max-width: var(--guest-column); margin: 0 auto; padding: 24px 20px 168px; }
+  .step { margin: 0 0 6px; font-size: var(--text-footnote); line-height: var(--leading-footnote); color: var(--text-secondary); }
+  h1 { margin: 0; font-family: var(--font-brand-display); font-size: var(--guest-display-size);
+    line-height: var(--guest-display-leading); font-weight: var(--weight-guest-display);
+    letter-spacing: var(--tracking-guest-display); text-wrap: balance; }
+  .rule { width: 32px; height: 1px; background: var(--brand-accent); margin: 16px 0 12px; opacity: .6; }
+  .intro { margin: 0; font-size: var(--text-callout); line-height: var(--leading-callout); color: var(--text-secondary); max-width: 34ch; }
+
+  section { margin-top: 32px; }
+  .label { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px;
+    font-size: var(--text-footnote); line-height: var(--leading-footnote); font-weight: 600; color: var(--text-secondary); }
+  .label .val { font-weight: 400; }
+
+  /* Stepper */
+  body { --inset: var(--bg-grouped); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) body { --inset: var(--bg-elevated); } }
+  [data-theme=dark] body { --inset: var(--bg-elevated); }
+  .party { display: flex; align-items: center; justify-content: space-between; background: var(--inset);
+    border-radius: var(--radius-md); padding: 6px 6px 6px 16px; min-height: 56px; }
+  .party .n { font-size: var(--text-headline); font-weight: 600; }
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .stepper button { width: 44px; height: 44px; border: 0; border-radius: var(--radius-sm); background: var(--bg-elevated-2);
+    box-shadow: var(--shadow-1); color: var(--text-primary); display: grid; place-items: center; cursor: pointer; }
+  .stepper button svg { width: 16px; height: 16px; }
+  .stepper output { min-width: 36px; text-align: center; font-size: var(--text-title-3); font-weight: 600; }
+
+  /* Date strip */
+  .dates { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 2px 20px 6px;
+    scrollbar-width: none; }
+  .dates::-webkit-scrollbar { display: none; }
+  .day { flex: 0 0 auto; scroll-snap-align: start; width: 56px; min-height: 72px; border: 0; border-radius: var(--radius-md);
+    background: var(--fill); color: var(--text-primary); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; font: inherit; cursor: pointer; padding: 6px 0; }
+  .day .dow { font-size: var(--text-caption); line-height: var(--leading-caption); font-weight: 600;
+    letter-spacing: .04em; color: var(--text-secondary); text-transform: uppercase; }
+  .day .num { font-size: var(--text-title-3); line-height: var(--leading-title-3); font-weight: 600; }
+  .day .sub { font-size: var(--text-caption); line-height: var(--leading-caption); color: var(--text-secondary); min-height: 16px; }
+  .day[aria-checked="true"] { background: var(--accent); color: var(--text-on-accent); }
+  .day[aria-checked="true"] .dow, .day[aria-checked="true"] .sub { color: var(--text-on-accent); opacity: .85; }
+  .day[aria-disabled="true"] { background: transparent; box-shadow: inset 0 0 0 1px var(--separator); cursor: default; }
+  .day[aria-disabled="true"] .num { color: var(--text-tertiary); }
+  .day.more { width: 72px; background: transparent; box-shadow: inset 0 0 0 1px var(--separator-strong); color: var(--accent); }
+  .day.more .num { font-size: var(--text-subhead); line-height: 1.2; text-align: center; }
+
+  /* Times */
+  .period { margin: 20px 0 8px; font-size: var(--text-subhead); line-height: var(--leading-subhead); font-weight: 600; }
+  .period:first-of-type { margin-top: 4px; }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (min-width: 768px) { .slots { grid-template-columns: repeat(4, 1fr); } }
+  .slot { min-height: 48px; border: 0; border-radius: var(--radius-sm); background: var(--fill); color: var(--text-primary);
+    font: inherit; display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; line-height: 1;
+    transition: background-color var(--duration-fast) var(--ease-standard); }
+  .slot .t { font-size: var(--text-headline); font-weight: 600; }
+  .slot .m { padding-top: 2px; font-size: var(--text-footnote); color: var(--text-secondary); font-weight: 500; }
+  .slot:hover { background: var(--fill-strong); }
+  .slot[aria-checked="true"] { background: var(--accent); color: var(--text-on-accent); }
+  .slot[aria-checked="true"] .m { color: var(--text-on-accent); opacity: .85; }
+  .few { margin: 12px 0 0; font-size: var(--text-footnote); line-height: var(--leading-footnote); color: var(--text-secondary);
+    display: flex; align-items: center; gap: 6px; }
+  .few::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--status-reserved-soon); }
+
+  /* Fully booked card */
+  .card { background: var(--inset); border-radius: var(--radius-lg); padding: 20px 16px 8px; }
+  .card h2 { margin: 0 0 4px; font-size: var(--text-headline); line-height: var(--leading-headline); font-weight: 600; }
+  .card p { margin: 0 0 8px; font-size: var(--text-subhead); line-height: var(--leading-subhead); color: var(--text-secondary); }
+  .card .alt { margin: 16px 0 8px; font-size: var(--text-subhead); font-weight: 600; }
+  .card .slot { background: var(--bg-elevated); box-shadow: var(--shadow-1); }
+  .plain { min-height: 44px; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--text-body);
+    padding: 0; margin-top: 8px; cursor: pointer; }
+
+  .tz { margin: 10px 0 0; font-size: var(--text-footnote); color: var(--text-secondary); }
+
+  /* Action bar */
+  .action { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--bar-bg);
+    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-top: var(--hairline) solid var(--separator); padding: 10px 20px calc(16px + env(safe-area-inset-bottom)); }
+  .action .inner { max-width: var(--guest-column); margin: 0 auto; }
+  .summary { margin: 0 0 8px; text-align: center; font-size: var(--text-subhead); line-height: var(--leading-subhead); color: var(--text-secondary); }
+  .summary b { color: var(--text-primary); font-weight: 600; }
+  .primary { width: 100%; min-height: 50px; border: 0; border-radius: var(--radius-sm); background: var(--accent);
+    color: var(--text-on-accent); font: inherit; font-size: var(--text-headline); font-weight: 600; cursor: pointer; }
+  .primary:active { background: var(--accent-pressed); }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-mode="guest">
+<div class="mock" role="note"><b>Demo</b> · no real booking or payment</div>
+<header class="bar">
+  <button class="back" aria-label="Back to choose a location">
+    <svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg>Back
+  </button>
+  <div class="brand"><span class="wordmark">Shijiri</span><span class="loc">Shijiri Demo</span></div>
+  <span></span>
+</header>
+
+<main>
+  <p class="step">Step 2 of 4</p>
+  <h1 tabindex="-1">Plan your evening</h1>
+  <div class="rule" aria-hidden="true"></div>
+  <p class="intro">Choose your party and a time. Your table is yours for about 2 hours.</p>
+
+  <section aria-labelledby="g-l">
+    <div class="party" role="group" aria-labelledby="g-l">
+      <span class="n" id="g-l">Guests</span>
+      <div class="stepper">
+        <button aria-label="Fewer guests"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+        <output class="tabular" aria-live="polite">2</output>
+        <button aria-label="More guests"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="d-l">
+    <p class="label" id="d-l">Date</p>
+    <div class="dates" role="radiogroup" aria-labelledby="d-l">
+      <button class="day" role="radio" aria-checked="false" tabindex="-1" aria-label="Thursday, December 11"><span class="dow">Thu</span><span class="num tabular">11</span><span class="sub">Dec</span></button>
+      <button class="day" role="radio" aria-checked="true" tabindex="0" aria-label="Friday, December 12"><span class="dow">Fri</span><span class="num tabular">12</span><span class="sub"></span></button>
+      <button class="day" role="radio" aria-checked="false" tabindex="-1" aria-label="Saturday, December 13"><span class="dow">Sat</span><span class="num tabular">13</span><span class="sub"></span></button>
+      <button class="day" role="radio" aria-checked="false" tabindex="-1" aria-label="Sunday, December 14"><span class="dow">Sun</span><span class="num tabular">14</span><span class="sub"></span></button>
+      <button class="day" role="radio" aria-checked="false" aria-disabled="true" tabindex="-1" aria-label="Monday, December 15, closed"><span class="dow">Mon</span><span class="num tabular">15</span><span class="sub">Closed</span></button>
+      <button class="day" role="radio" aria-checked="false" tabindex="-1" aria-label="Tuesday, December 16"><span class="dow">Tue</span><span class="num tabular">16</span><span class="sub"></span></button>
+      <button class="day" role="radio" aria-checked="false" tabindex="-1" aria-label="Wednesday, December 17"><span class="dow">Wed</span><span class="num tabular">17</span><span class="sub"></span></button>
+      <button class="day more"><span class="num">More dates</span></button>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-l" id="times">
+    <p class="label" id="t-l">Times <span class="val">Friday, December 12</span></p>
+    <div id="available">
+      <p class="period" id="p-din">Dinner</p>
+      <div class="slots" role="radiogroup" aria-labelledby="p-din">
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="5:00 PM"><span class="t tabular">5:00</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="5:15 PM"><span class="t tabular">5:15</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="5:45 PM"><span class="t tabular">5:45</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="6:30 PM"><span class="t tabular">6:30</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="7:00 PM"><span class="t tabular">7:00</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="true"  tabindex="0"  aria-label="7:30 PM"><span class="t tabular">7:30</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="8:15 PM"><span class="t tabular">8:15</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="8:45 PM"><span class="t tabular">8:45</span><span class="m">PM</span></button>
+        <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="9:00 PM"><span class="t tabular">9:00</span><span class="m">PM</span></button>
+      </div>
+    </div>
+    <div id="full" hidden>
+      <div class="card" role="region" aria-labelledby="full-h">
+        <h2 id="full-h">Friday is fully booked for 2 guests.</h2>
+        <p>These nearby evenings still have tables:</p>
+        <p class="alt" id="a1">Saturday, December 13</p>
+        <div class="slots" role="radiogroup" aria-labelledby="a1">
+          <button class="slot" role="radio" aria-checked="false" tabindex="0" aria-label="Saturday, December 13, 5:30 PM"><span class="t tabular">5:30</span><span class="m">PM</span></button>
+          <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="Saturday, December 13, 8:45 PM"><span class="t tabular">8:45</span><span class="m">PM</span></button>
+        </div>
+        <p class="alt" id="a2">Sunday, December 14</p>
+        <div class="slots" role="radiogroup" aria-labelledby="a2">
+          <button class="slot" role="radio" aria-checked="false" tabindex="0" aria-label="Sunday, December 14, 6:00 PM"><span class="t tabular">6:00</span><span class="m">PM</span></button>
+          <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="Sunday, December 14, 7:00 PM"><span class="t tabular">7:00</span><span class="m">PM</span></button>
+          <button class="slot" role="radio" aria-checked="false" tabindex="-1" aria-label="Sunday, December 14, 7:30 PM"><span class="t tabular">7:30</span><span class="m">PM</span></button>
+        </div>
+        <button class="plain">See more dates</button>
+      </div>
+    </div>
+  </section>
+  <p class="sr" aria-live="polite" id="announce">9 times available for 2 guests on Friday, December 12.</p>
+</main>
+
+<div class="action">
+  <div class="inner">
+    <p class="summary tabular" id="sum"><b>Fri, Dec 12 · 7:30 PM</b> · 2 guests</p>
+    <button class="primary" id="go">Continue</button>
+  </div>
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme')) document.documentElement.setAttribute('data-theme', q.get('theme'));
+  if (q.get('state') === 'full') {
+    document.getElementById('available').hidden = true;
+    document.getElementById('full').hidden = false;
+    document.getElementById('sum').textContent = 'Choose a time to continue';
+    document.getElementById('announce').textContent = 'Friday is fully booked. Nearby evenings shown.';
+  }
+  // radiogroup behaviour for the comp (select, arrows)
+  document.querySelectorAll('[role=radiogroup]').forEach(g => {
+    const items = () => [...g.querySelectorAll('[role=radio]:not([aria-disabled=true])')];
+    g.addEventListener('click', e => {
+      const b = e.target.closest('[role=radio]'); if (!b || b.getAttribute('aria-disabled') === 'true') return;
+      document.querySelectorAll(g.closest('#times') ? '#times [role=radio]' : '[role=radio]').forEach(x => {
+        if (g.contains(x) || g.closest('#times')) { x.setAttribute('aria-checked', 'false'); x.tabIndex = -1; }
+      });
+      b.setAttribute('aria-checked', 'true'); b.tabIndex = 0;
+    });
+    g.addEventListener('keydown', e => {
+      const list = items(); const i = list.indexOf(document.activeElement); if (i < 0) return;
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+      e.preventDefault(); const n = list[(i + d + list.length) % list.length]; n.focus(); n.click();
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comp: guest, choose a time (390)</title>
+<link rel="stylesheet" href="comps.css">
+<script>const t=new URLSearchParams(location.search).get('theme'); if(t) document.documentElement.dataset.theme=t;</script>
+<style>
+  body { background: var(--bg); }
+  .page { max-width: var(--guest-column); margin: 0 auto; padding: var(--space-6) var(--space-5) 160px; }
+  .navbar { justify-content: center; }
+  .navbar .back { position: absolute; left: var(--space-1); }
+  .lede { margin-top: var(--space-2); color: var(--text-secondary); }
+  .context { margin-top: var(--space-6); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-grouped); border-radius: var(--radius-md); }
+  .context .row-main { font-size: var(--text-subhead); line-height: var(--leading-subhead); }
+
+  .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); margin-top: var(--space-6); }
+  .day { min-height: 64px; border-radius: var(--radius-sm); display: grid; place-content: center; gap: 2px; text-align: center; color: var(--text-primary); background: var(--bg-grouped); }
+  .day .dow { font-size: var(--text-footnote); line-height: 16px; color: var(--text-secondary); font-weight: 500; }
+  .day .num { font-size: var(--text-title-3); line-height: 24px; font-weight: 600; }
+  .day[aria-pressed="true"] { background: var(--text-primary); color: var(--bg); }
+  .day[aria-pressed="true"] .dow { color: inherit; opacity: .8; }
+  .day.full .num { color: var(--text-tertiary); }
+  .day.full .dow::after { content: " · full"; }
+
+  /* Service line: the evening at a glance */
+  .service { margin-top: var(--space-8); }
+  .service-track { position: relative; height: 6px; border-radius: var(--radius-full); background: var(--fill); margin-top: var(--space-3); }
+  .service-track .avail { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-full); background: var(--accent-tint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .service-track .pin { position: absolute; top: -5px; width: 2px; height: 16px; border-radius: 1px; background: var(--accent); }
+  .service-ticks { display: flex; justify-content: space-between; margin-top: var(--space-2); color: var(--text-secondary); }
+
+  .period { margin-top: var(--space-8); }
+  .period h2 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-3); }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+  .slot { position: relative; min-height: 48px; border-radius: var(--radius-sm); background: var(--bg-grouped); color: var(--text-primary); font-size: var(--text-headline); font-weight: 600; display: grid; place-content: center; gap: 0; line-height: 20px; box-shadow: inset 0 0 0 1px var(--separator); }
+  .slot small { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--text-caption); line-height: 14px; font-weight: 500; color: var(--status-reserved-soon-text); }
+  .slot small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--status-reserved-soon); }
+  .slot[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); box-shadow: none; }
+  .note { margin-top: var(--space-3); display: flex; gap: var(--space-2); color: var(--text-secondary); }
+
+  .actionbar { position: fixed; left: 0; right: 0; bottom: 0; padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom)); border-top: var(--hairline) solid var(--separator); }
+  .actionbar-inner { max-width: var(--guest-column); margin: 0 auto; }
+  .actionbar .summary { display: flex; justify-content: space-between; margin-bottom: var(--space-3); }
+</style>
+</head>
+<body data-mode="guest">
+  <div class="mock-ribbon"><svg class="icon icon-16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Demo: no real booking or payment</div>
+  <header class="navbar bar-material">
+    <button class="icon-btn back" aria-label="Back"><svg class="icon icon-24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="wordmark" aria-label="Shijiri">Shijiri</span>
+  </header>
+
+  <main class="page">
+    <h1 class="t-guest-display">Choose a time</h1>
+    <p class="t-callout lede">Dinner is a tasting menu of about two hours.</p>
+
+    <div class="context">
+      <svg class="icon c-2" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>
+      <div class="row-main"><span class="t-headline" style="font-size:inherit">Shijiri Demo</span> · <span class="tabular">2 guests</span></div>
+      <button class="btn btn-plain" style="min-height:var(--target-min);font-size:var(--text-subhead)">Change</button>
+    </div>
+
+    <div class="days" role="group" aria-label="Date">
+      <button class="day" aria-pressed="false"><span class="dow">Thu</span><span class="num tabular">17</span></button>
+      <button class="day" aria-pressed="true"><span class="dow">Fri</span><span class="num tabular">18</span></button>
+      <button class="day full" aria-pressed="false"><span class="dow">Sat</span><span class="num tabular">19</span></button>
+      <button class="day" aria-pressed="false"><span class="dow">Sun</span><span class="num tabular">20</span></button>
+      <button class="day" aria-pressed="false" aria-label="More dates"><span class="dow">More</span><svg class="icon" viewBox="0 0 24 24" style="margin:0 auto"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    </div>
+
+    <section class="service" aria-label="Friday's evening">
+      <div class="t-footnote c-2" style="font-weight:600">Friday, December 18</div>
+      <div class="service-track" aria-hidden="true">
+        <span class="avail" style="left:0;width:16.6%"></span>
+        <span class="avail" style="left:25%;width:16.6%"></span>
+        <span class="avail" style="left:50%;width:16.6%"></span>
+        <span class="pin" style="left:41.6%"></span>
+      </div>
+      <div class="service-ticks t-caption tabular" aria-hidden="true"><span>5 PM</span><span>6</span><span>7</span><span>8</span><span>9 PM</span></div>
+    </section>
+
+    <section class="period">
+      <h2 class="t-headline">Early evening <span class="t-footnote c-2" style="font-weight:400">First seating</span></h2>
+      <div class="slots">
+        <button class="slot tabular" aria-pressed="false">5:00</button>
+        <button class="slot tabular" aria-pressed="false">5:15</button>
+        <button class="slot tabular" aria-pressed="false">5:45<small>Few left</small></button>
+      </div>
+    </section>
+
+    <section class="period">
+      <h2 class="t-headline">Evening</h2>
+      <div class="slots">
+        <button class="slot tabular" aria-pressed="false">6:30</button>
+        <button class="slot tabular" aria-pressed="false">7:00</button>
+        <button class="slot tabular" aria-pressed="true">7:30</button>
+        <button class="slot tabular" aria-pressed="false">8:00<small>Few left</small></button>
+      </div>
+      <p class="note t-footnote"><svg class="icon icon-16" viewBox="0 0 24 24" style="margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Your table is held for you until about 9:30.</p>
+    </section>
+
+    <section class="period">
+      <h2 class="t-headline">Late <span class="t-footnote c-2" style="font-weight:400">Last seating 9:00</span></h2>
+      <div class="slots">
+        <button class="slot tabular" aria-pressed="false">8:45</button>
+        <button class="slot tabular" aria-pressed="false">9:00</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="actionbar bar-material">
+    <div class="actionbar-inner">
+      <div class="summary t-subhead"><span class="t-headline" style="font-size:inherit">Friday at <span class="tabular">7:30 PM</span></span><span class="c-2 tabular">2 guests</span></div>
+      <button class="btn btn-filled btn-lg btn-block">Continue</button>
+    </div>
+  </footer>
+</body>
+</html>

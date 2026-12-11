@@ -1,0 +1,92 @@
+/* Reference component CSS for the static comps. Uses tokens.css only (no raw hex).
+   core-ui may port these rules into web/src/components/ui. */
+@import url("../tokens.css");
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg-grouped); }
+h1, h2, h3, p { margin: 0; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+.icon { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon-16 { width: 16px; height: 16px; }
+.icon-24 { width: 24px; height: 24px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Type roles */
+.t-large-title { font-size: var(--text-large-title); line-height: var(--leading-large-title); font-weight: 700; letter-spacing: var(--tracking-large-title); }
+.t-guest-display { font-family: var(--font-brand-display); font-size: var(--guest-display-size); line-height: var(--guest-display-leading); font-weight: 600; letter-spacing: var(--tracking-guest-display); text-wrap: balance; }
+.t-title-1 { font-size: var(--text-title-1); line-height: var(--leading-title-1); font-weight: 700; letter-spacing: var(--tracking-title-1); }
+.t-title-2 { font-size: var(--text-title-2); line-height: var(--leading-title-2); font-weight: 700; letter-spacing: var(--tracking-title-2); }
+.t-title-3 { font-size: var(--text-title-3); line-height: var(--leading-title-3); font-weight: 600; letter-spacing: var(--tracking-title-3); }
+.t-headline { font-size: var(--text-headline); line-height: var(--leading-headline); font-weight: 600; letter-spacing: var(--tracking-headline); }
+.t-body { font-size: var(--text-body); line-height: var(--leading-body); }
+.t-callout { font-size: var(--text-callout); line-height: var(--leading-callout); }
+.t-subhead { font-size: var(--text-subhead); line-height: var(--leading-subhead); letter-spacing: 0; }
+.t-footnote { font-size: var(--text-footnote); line-height: var(--leading-footnote); letter-spacing: 0; }
+.t-caption { font-size: var(--text-caption); line-height: var(--leading-caption); font-weight: 500; letter-spacing: var(--tracking-caption); }
+.c-2 { color: var(--text-secondary); }
+.c-3 { color: var(--text-tertiary); }
+
+/* Bars */
+.navbar { position: sticky; top: 0; z-index: 10; height: var(--nav-h); display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: var(--hairline) solid var(--separator); }
+.wordmark { font-family: var(--font-brand-display); font-size: var(--text-title-3); font-weight: 600; letter-spacing: .04em; color: var(--brand-accent); }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); border-radius: var(--radius-sm); font-size: var(--text-headline); line-height: var(--leading-headline); font-weight: 600; letter-spacing: var(--tracking-headline); transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); white-space: nowrap; }
+.btn:active { transform: scale(.98); }
+.btn-filled { background: var(--accent); color: var(--text-on-accent); }
+.btn-filled:hover { background: color-mix(in srgb, var(--accent) 92%, var(--text-primary)); }
+.btn-filled:active { background: var(--accent-pressed); }
+.btn-tinted { background: var(--accent-tint); color: var(--accent); }
+.btn-gray { background: var(--fill); color: var(--text-primary); }
+.btn-plain { color: var(--accent); padding: 0 var(--space-2); }
+.btn-lg { min-height: 50px; border-radius: var(--radius-md); }
+.btn-block { width: 100%; }
+.icon-btn { width: var(--target-min); height: var(--target-min); display: inline-grid; place-items: center; border-radius: var(--radius-full); color: var(--accent); }
+
+/* Segmented control */
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; gap: 2px; background: var(--fill); border-radius: var(--radius-sm); min-height: 36px; }
+.seg button { min-height: 32px; padding: 0 var(--space-3); border-radius: 8px; font-size: var(--text-subhead); font-weight: 500; color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.seg button[aria-checked="true"] { background: var(--segment-selected); box-shadow: var(--shadow-1); font-weight: 600; }
+.seg .count { color: var(--text-secondary); font-weight: 500; }
+
+/* Grouped list */
+.group-header { padding: 0 var(--space-4) var(--space-2); font-size: var(--text-footnote); line-height: var(--leading-footnote); font-weight: 600; color: var(--text-secondary); }
+.group-footer { padding: var(--space-2) var(--space-4) 0; font-size: var(--text-footnote); line-height: var(--leading-footnote); color: var(--text-secondary); }
+.group { background: var(--bg-elevated); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-1); }
+.row { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-min); padding: 10px var(--space-4); }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: var(--sep-inset, var(--space-4)); border-top: var(--hairline) solid var(--separator); }
+.row-main { flex: 1; min-width: 0; }
+.row-title { font-size: var(--text-body); line-height: 22px; }
+.row-sub { font-size: var(--text-subhead); line-height: var(--leading-subhead); color: var(--text-secondary); }
+.row-value { color: var(--text-secondary); font-size: var(--text-body); }
+.chev { color: var(--text-tertiary); }
+.row-btn:hover { background: var(--bg-elevated-2); }
+
+/* Status pills */
+.pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: var(--radius-full); font-size: var(--text-caption); line-height: 1; font-weight: 600; letter-spacing: var(--tracking-caption); white-space: nowrap; }
+.pill .icon { width: 14px; height: 14px; stroke-width: 2; }
+.pill.available { background: var(--status-available-bg); color: var(--status-available-text); }
+.pill.soon { background: var(--status-reserved-soon-bg); color: var(--status-reserved-soon-text); }
+.pill.seated { background: var(--status-seated-bg); color: var(--status-seated-text); }
+.pill.over { background: var(--status-over-turn-bg); color: var(--status-over-turn-text); }
+.pill.check { background: var(--status-check-dropped-bg); color: var(--status-check-dropped-text); }
+.pill.blocked { background: var(--status-blocked-bg); color: var(--status-blocked-text); }
+.pill.waiting { background: var(--waitlist-waiting-bg); color: var(--waitlist-waiting-text); }
+.pill.notified { background: var(--waitlist-notified-bg); color: var(--waitlist-notified-text); }
+.pill.late { background: var(--alert-late-bg); color: var(--alert-late-text); }
+.pill.vip { background: var(--alert-vip-bg); color: var(--alert-vip-text); }
+.pill.allergy { background: var(--alert-allergy-bg); color: var(--alert-allergy-text); }
+
+/* Switch */
+.switch { width: 51px; height: 31px; border-radius: var(--radius-full); background: var(--fill-strong); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform var(--duration-fast) var(--ease-standard); }
+.switch[aria-checked="true"] { background: var(--status-available); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* Stepper */
+.stepper { display: inline-flex; align-items: center; background: var(--fill); border-radius: var(--radius-sm); }
+.stepper button { width: var(--target-min); height: 36px; display: grid; place-items: center; color: var(--text-primary); }
+.stepper output { min-width: 3.5ch; text-align: center; font-weight: 600; }
+
+.mock-ribbon { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 4px var(--space-4); background: var(--fill); color: var(--text-secondary); font-size: var(--text-footnote); line-height: var(--leading-footnote); }

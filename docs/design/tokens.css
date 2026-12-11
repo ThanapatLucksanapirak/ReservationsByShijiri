@@ -1,0 +1,337 @@
+/* ==========================================================================
+   Shijiri Reservations — design tokens (binding; see /DESIGN.md)
+   --------------------------------------------------------------------------
+   HOW TO APPLY (web/, Tailwind v4):
+     1. Paste this whole file into web/src/app/globals.css directly AFTER
+        `@import "tailwindcss";` (replace the create-next-app :root/body rules).
+     2. The `@theme inline` block at the bottom exposes the tokens as Tailwind
+        utilities: bg-bg-grouped, bg-bg-elevated, text-text-secondary,
+        text-accent, border-separator, bg-status-seated-bg, text-status-seated-text,
+        rounded-md (12px), shadow-elev-2, font-sans, font-brand, text-headline, duration-base,
+        ease-standard, md:/lg:/xl:/2xl: = 768/1024/1180/1440 ...
+     3. Set modes on a wrapper: GuestShell -> data-mode="guest";
+        StaffShell -> data-mode="operate". Host route defaults to
+        data-theme="dark" (user can toggle); everything else follows the OS.
+   Theme resolution: [data-theme="light"|"dark"] on <html> (or any subtree)
+   overrides prefers-color-scheme. No attribute = follow the OS.
+   Tailwind v3 note at the end of the file.
+   ========================================================================== */
+
+/* ---------- Theme-independent tokens ------------------------------------ */
+:root {
+  /* Type */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-numeric: "tnum" 1, "lnum" 1;
+
+  /* Type scale: size / line-height / weight / tracking */
+  --text-large-title: 34px;  --leading-large-title: 41px;  --weight-large-title: 700; --tracking-large-title: -0.022em;
+  --guest-display-size: 34px; --guest-display-leading: 40px; --weight-guest-display: 600; --tracking-guest-display: -0.024em;
+  --text-title-1: 28px;      --leading-title-1: 34px;      --weight-title-1: 700;     --tracking-title-1: -0.018em;
+  --text-title-2: 22px;      --leading-title-2: 28px;      --weight-title-2: 700;     --tracking-title-2: -0.012em;
+  --text-title-3: 20px;      --leading-title-3: 25px;      --weight-title-3: 600;     --tracking-title-3: -0.01em;
+  --text-headline: 17px;     --leading-headline: 22px;     --weight-headline: 600;    --tracking-headline: -0.006em;
+  --text-body: 17px;         --leading-body: 24px;         --weight-body: 400;        --tracking-body: -0.006em;
+  --text-callout: 16px;      --leading-callout: 22px;
+  --text-subhead: 15px;      --leading-subhead: 20px;
+  --text-footnote: 13px;     --leading-footnote: 18px;
+  --text-caption: 12px;      --leading-caption: 16px;      --weight-caption: 500;     --tracking-caption: 0.01em;
+
+  /* Spacing (4px base) */
+  --space-0: 0px;  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  --space-16: 64px; --space-20: 80px;
+
+  /* Radii */
+  --radius-xs: 6px; --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 22px; --radius-full: 9999px;
+
+  /* Sizing */
+  --target-min: 44px;            /* every interactive element */
+  --row-min: 48px;               /* list rows (guest mode raises to 52) */
+  --control-h: 44px;             /* buttons, inputs (guest primary: 50) */
+  --nav-h: 56px;
+  --hairline: 1px;
+  --focus-width: 2px; --focus-offset: 2px;
+  --guest-column: 560px;
+  --host-panel: 380px;
+  --admin-sidebar: 260px;
+  --admin-content: 880px;
+  --brand-logo-height: 28px;
+
+  /* Motion */
+  --duration-instant: 100ms; --duration-fast: 160ms; --duration-base: 240ms; --duration-slow: 360ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(.32, .72, 0, 1);
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --motion-distance: 8px;
+
+  /* Brand layer — swap these when the owner's assets arrive. Defaults are neutral. */
+  --font-brand-display: var(--font-ui);  /* e.g. "Owner Face", var(--font-ui) — guest titles + wordmark only */
+}
+
+@media (min-width: 768px) {
+  :root { --guest-display-size: 40px; --guest-display-leading: 46px; --brand-logo-height: 32px; }
+}
+
+/* Mode registers: same tokens, different rhythm */
+[data-mode="guest"]   { --row-min: 52px; --control-h: 50px; --nav-h: 52px; }
+[data-mode="operate"] { --row-min: 48px; --control-h: 44px; --nav-h: 56px; }
+
+/* ---------- Light theme (default) --------------------------------------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #FFFFFF;
+  --bg-grouped: #F2F2F6;
+  --bg-elevated: #FFFFFF;
+  --bg-elevated-2: #F7F7F9;
+  --fill: #EBEBEF;
+  --fill-strong: #DEDEE3;
+  --segment-selected: #FFFFFF;
+  --separator: #D8D8DE;
+  --separator-strong: #C6C6CC;
+  --overlay: rgba(0, 0, 0, .32);
+  --bar-bg: rgba(249, 249, 251, .78);
+
+  --text-primary: #111114;
+  --text-secondary: #5A5A62;
+  --text-tertiary: #8C8C93;
+  --text-on-accent: #FFFFFF;
+
+  --accent: #3B4BC8;
+  --accent-pressed: #2E3BA3;
+  --accent-tint: #E7E9F8;
+  --focus-ring: #3B4BC8;
+
+  --brand-accent: #1F2340;
+
+  --status-available: #1E8A4C;     --status-available-bg: #E4F1EA;     --status-available-text: #17693A;
+  --status-reserved-soon: #C27800; --status-reserved-soon-bg: #FAF1E2; --status-reserved-soon-text: #8A5300;
+  --status-seated: #1A78B8;        --status-seated-bg: #E4EFF6;        --status-seated-text: #14598A;
+  --status-over-turn: #D63A2A;     --status-over-turn-bg: #FAE7E5;     --status-over-turn-text: #A82A1D;
+  --status-check-dropped: #8650D0; --status-check-dropped-bg: #F0EAF9; --status-check-dropped-text: #6A39AE;
+  --status-blocked: #8C8C93;       --status-blocked-bg: #F1F1F2;       --status-blocked-text: #55555C;
+  --waitlist-waiting: #5E6B7E;     --waitlist-waiting-bg: #ECEDF0;     --waitlist-waiting-text: #4A5566;
+  --waitlist-notified: #0F8B7F;    --waitlist-notified-bg: #E2F1F0;    --waitlist-notified-text: #0B6A61;
+  --alert-late: #E0671A;           --alert-late-bg: #FBEDE4;           --alert-late-text: #A8470A;
+  --alert-vip: #A8841C;            --alert-vip-bg: #F5F0E4;            --alert-vip-text: #7A5E0E;
+  --alert-allergy: #C8266E;        --alert-allergy-bg: #F8E5EE;        --alert-allergy-text: #A01D57;
+
+  --shadow-1: 0 1px 2px rgba(17, 17, 20, .06), 0 0 0 .5px rgba(17, 17, 20, .04);
+  --shadow-2: 0 4px 16px rgba(17, 17, 20, .08), 0 1px 3px rgba(17, 17, 20, .06);
+  --shadow-3: 0 12px 40px rgba(17, 17, 20, .16), 0 2px 8px rgba(17, 17, 20, .08);
+  --edge-highlight: transparent;
+}
+
+/* ---------- Dark theme --------------------------------------------------- */
+/* Values duplicated in two selectors so OS-dark and data-theme="dark" agree. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E;
+    --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
+    --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
+    --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
+    --accent: #8592FF; --accent-pressed: #6E7CF0; --accent-tint: #252A4A; --focus-ring: #A3ADFF;
+    --brand-accent: #E6E7F0;
+    --status-available: #3DCB7E;     --status-available-bg: #233F32;     --status-available-text: #5FDC97;
+    --status-reserved-soon: #F5B03A; --status-reserved-soon-bg: #473A24; --status-reserved-soon-text: #FFC867;
+    --status-seated: #4AB0F0;        --status-seated-bg: #253A49;        --status-seated-text: #7CC6F5;
+    --status-over-turn: #FF6A55;     --status-over-turn-bg: #492C2A;     --status-over-turn-text: #FF8A7A;
+    --status-check-dropped: #B88AFF; --status-check-dropped-bg: #3B324C; --status-check-dropped-text: #CBA8FF;
+    --status-blocked: #6E6E76;       --status-blocked-bg: #2C2C30;       --status-blocked-text: #A3A3AB;
+    --waitlist-waiting: #93A3BC;     --waitlist-waiting-bg: #34373E;     --waitlist-waiting-text: #AFBCD0;
+    --waitlist-notified: #33CDB8;    --waitlist-notified-bg: #213F3E;    --waitlist-notified-text: #5ED9C8;
+    --alert-late: #FF8E42;           --alert-late-bg: #493326;           --alert-late-text: #FFA86B;
+    --alert-vip: #E2C25A;            --alert-vip-bg: #443D2B;            --alert-vip-text: #ECD27E;
+    --alert-allergy: #FF5E9C;        --alert-allergy-bg: #492938;        --alert-allergy-text: #FF8AB6;
+    --shadow-1: 0 0 0 1px rgba(255, 255, 255, .06);
+    --shadow-2: 0 8px 24px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08);
+    --shadow-3: 0 16px 48px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .1);
+    --edge-highlight: rgba(255, 255, 255, .06);
+  }
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E;
+  --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
+  --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
+  --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
+  --accent: #8592FF; --accent-pressed: #6E7CF0; --accent-tint: #252A4A; --focus-ring: #A3ADFF;
+  --brand-accent: #E6E7F0;
+  --status-available: #3DCB7E;     --status-available-bg: #233F32;     --status-available-text: #5FDC97;
+  --status-reserved-soon: #F5B03A; --status-reserved-soon-bg: #473A24; --status-reserved-soon-text: #FFC867;
+  --status-seated: #4AB0F0;        --status-seated-bg: #253A49;        --status-seated-text: #7CC6F5;
+  --status-over-turn: #FF6A55;     --status-over-turn-bg: #492C2A;     --status-over-turn-text: #FF8A7A;
+  --status-check-dropped: #B88AFF; --status-check-dropped-bg: #3B324C; --status-check-dropped-text: #CBA8FF;
+  --status-blocked: #6E6E76;       --status-blocked-bg: #2C2C30;       --status-blocked-text: #A3A3AB;
+  --waitlist-waiting: #93A3BC;     --waitlist-waiting-bg: #34373E;     --waitlist-waiting-text: #AFBCD0;
+  --waitlist-notified: #33CDB8;    --waitlist-notified-bg: #213F3E;    --waitlist-notified-text: #5ED9C8;
+  --alert-late: #FF8E42;           --alert-late-bg: #493326;           --alert-late-text: #FFA86B;
+  --alert-vip: #E2C25A;            --alert-vip-bg: #443D2B;            --alert-vip-text: #ECD27E;
+  --alert-allergy: #FF5E9C;        --alert-allergy-bg: #492938;        --alert-allergy-text: #FF8AB6;
+  --shadow-1: 0 0 0 1px rgba(255, 255, 255, .06);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08);
+  --shadow-3: 0 16px 48px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .1);
+  --edge-highlight: rgba(255, 255, 255, .06);
+}
+
+/* Semantic aliases (same values, intent names) */
+:root {
+  --success: var(--status-available);     --success-bg: var(--status-available-bg);     --success-text: var(--status-available-text);
+  --warning: var(--status-reserved-soon); --warning-bg: var(--status-reserved-soon-bg); --warning-text: var(--status-reserved-soon-text);
+  --danger: var(--status-over-turn);      --danger-bg: var(--status-over-turn-bg);      --danger-text: var(--status-over-turn-text);
+}
+/* Re-declare under themed selectors so var() resolves per subtree */
+[data-theme] {
+  --success: var(--status-available);     --success-bg: var(--status-available-bg);     --success-text: var(--status-available-text);
+  --warning: var(--status-reserved-soon); --warning-bg: var(--status-reserved-soon-bg); --warning-text: var(--status-reserved-soon-text);
+  --danger: var(--status-over-turn);      --danger-bg: var(--status-over-turn-bg);      --danger-text: var(--status-over-turn-text);
+}
+
+/* Legacy aliases for names used in docs/build/BOSS_PLAN.md §5. Prefer the role names above.
+   NOTE: BOSS_PLAN's --bg meant the grouped canvas; here --bg is the plain canvas and
+   --bg-grouped is the grouped canvas. */
+:root, [data-theme] {
+  --surface: var(--bg-elevated); --surface-2: var(--bg-elevated-2);
+  --label: var(--text-primary); --label-2: var(--text-secondary); --label-3: var(--text-tertiary);
+  --accent-text: var(--accent); --on-accent: var(--text-on-accent);
+  --green: var(--status-available);   --green-bg: var(--status-available-bg);   --green-text: var(--status-available-text);
+  --orange: var(--alert-late);        --orange-bg: var(--alert-late-bg);        --orange-text: var(--alert-late-text);
+  --yellow: var(--status-reserved-soon); --yellow-bg: var(--status-reserved-soon-bg); --yellow-text: var(--status-reserved-soon-text);
+  --red: var(--status-over-turn);     --red-bg: var(--status-over-turn-bg);     --red-text: var(--status-over-turn-text);
+  --purple: var(--status-check-dropped); --purple-bg: var(--status-check-dropped-bg); --purple-text: var(--status-check-dropped-text);
+  --gray: var(--status-blocked);      --gray-bg: var(--status-blocked-bg);      --gray-text: var(--status-blocked-text);
+}
+
+/* ---------- Base ------------------------------------------------------- */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-grouped);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--accent-tint); color: var(--text-primary); }
+:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+input, textarea, select, button { font: inherit; letter-spacing: inherit; color: inherit; }
+input, textarea { caret-color: var(--accent); }
+::placeholder { color: var(--text-secondary); opacity: 1; }
+a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+.tabular { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: var(--font-numeric); }
+.font-brand-display { font-family: var(--font-brand-display); }
+
+/* Translucent bar material: only the top nav bar and the guest bottom action bar */
+.bar-material {
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bar-material { background: var(--bg-elevated); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bar-material { background: var(--bg-elevated); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Reduced motion: no movement, no loops; opacity fades only, instant */
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-distance: 0px; --duration-fast: var(--duration-instant); --duration-base: var(--duration-instant); --duration-slow: var(--duration-instant); }
+  *, *::before, *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Tailwind v4 theme mapping ----------------------------------- */
+/* `inline` so utilities emit var(--token) and follow theme switches. */
+@theme inline {
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1180px;
+  --breakpoint-2xl: 1440px;
+
+  --font-sans: var(--font-ui);
+  --font-brand: var(--font-brand-display);
+
+  --color-bg: var(--bg);
+  --color-bg-grouped: var(--bg-grouped);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-elevated-2: var(--bg-elevated-2);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-segment-selected: var(--segment-selected);
+  --color-separator: var(--separator);
+  --color-separator-strong: var(--separator-strong);
+  --color-overlay: var(--overlay);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-on-accent: var(--text-on-accent);
+  --color-accent: var(--accent);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-accent-tint: var(--accent-tint);
+  --color-focus-ring: var(--focus-ring);
+  --color-brand-accent: var(--brand-accent);
+
+  --color-status-available: var(--status-available);   --color-status-available-bg: var(--status-available-bg);   --color-status-available-text: var(--status-available-text);
+  --color-status-reserved-soon: var(--status-reserved-soon); --color-status-reserved-soon-bg: var(--status-reserved-soon-bg); --color-status-reserved-soon-text: var(--status-reserved-soon-text);
+  --color-status-seated: var(--status-seated);         --color-status-seated-bg: var(--status-seated-bg);         --color-status-seated-text: var(--status-seated-text);
+  --color-status-over-turn: var(--status-over-turn);   --color-status-over-turn-bg: var(--status-over-turn-bg);   --color-status-over-turn-text: var(--status-over-turn-text);
+  --color-status-check-dropped: var(--status-check-dropped); --color-status-check-dropped-bg: var(--status-check-dropped-bg); --color-status-check-dropped-text: var(--status-check-dropped-text);
+  --color-status-blocked: var(--status-blocked);       --color-status-blocked-bg: var(--status-blocked-bg);       --color-status-blocked-text: var(--status-blocked-text);
+  --color-waitlist-waiting: var(--waitlist-waiting);   --color-waitlist-waiting-bg: var(--waitlist-waiting-bg);   --color-waitlist-waiting-text: var(--waitlist-waiting-text);
+  --color-waitlist-notified: var(--waitlist-notified); --color-waitlist-notified-bg: var(--waitlist-notified-bg); --color-waitlist-notified-text: var(--waitlist-notified-text);
+  --color-alert-late: var(--alert-late);               --color-alert-late-bg: var(--alert-late-bg);               --color-alert-late-text: var(--alert-late-text);
+  --color-alert-vip: var(--alert-vip);                 --color-alert-vip-bg: var(--alert-vip-bg);                 --color-alert-vip-text: var(--alert-vip-text);
+  --color-alert-allergy: var(--alert-allergy);         --color-alert-allergy-bg: var(--alert-allergy-bg);         --color-alert-allergy-text: var(--alert-allergy-text);
+  --color-success: var(--success); --color-success-bg: var(--success-bg); --color-success-text: var(--success-text);
+  --color-warning: var(--warning); --color-warning-bg: var(--warning-bg); --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger);   --color-danger-bg: var(--danger-bg);   --color-danger-text: var(--danger-text);
+
+  --text-large-title: 34px;  --text-large-title--line-height: 41px;  --text-large-title--font-weight: 700; --text-large-title--letter-spacing: -0.022em;
+  --text-title-1: 28px;      --text-title-1--line-height: 34px;      --text-title-1--font-weight: 700;     --text-title-1--letter-spacing: -0.018em;
+  --text-title-2: 22px;      --text-title-2--line-height: 28px;      --text-title-2--font-weight: 700;     --text-title-2--letter-spacing: -0.012em;
+  --text-title-3: 20px;      --text-title-3--line-height: 25px;      --text-title-3--font-weight: 600;     --text-title-3--letter-spacing: -0.01em;
+  --text-headline: 17px;     --text-headline--line-height: 22px;     --text-headline--font-weight: 600;    --text-headline--letter-spacing: -0.006em;
+  --text-body: 17px;         --text-body--line-height: 24px;
+  --text-callout: 16px;      --text-callout--line-height: 22px;
+  --text-subhead: 15px;      --text-subhead--line-height: 20px;
+  --text-footnote: 13px;     --text-footnote--line-height: 18px;
+  --text-caption: 12px;      --text-caption--line-height: 16px;      --text-caption--font-weight: 500;     --text-caption--letter-spacing: 0.01em;
+  /* guest-display is responsive via the CSS var: use class `text-guest-display font-brand` */
+  --text-guest-display: var(--guest-display-size); --text-guest-display--line-height: var(--guest-display-leading);
+  --text-guest-display--font-weight: 600; --text-guest-display--letter-spacing: -0.024em;
+
+  --radius-xs: 6px; --radius-sm: 10px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 22px;
+
+  /* utilities: shadow-elev-1/2/3 (raw --shadow-N stay theme-switchable in :root) */
+  --shadow-elev-1: var(--shadow-1);
+  --shadow-elev-2: var(--shadow-2);
+  --shadow-elev-3: var(--shadow-3);
+
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(.32, .72, 0, 1);
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);
+  /* Tailwind's default spacing unit is already 4px (--spacing: .25rem): p-4 = 16px = --space-4. */
+}
+
+/* ---------- Tailwind v3 (only if web/ were on v3) ------------------------
+   tailwind.config.ts -> theme.extend:
+     colors: { bg: 'var(--bg)', 'bg-grouped': 'var(--bg-grouped)', 'bg-elevated': 'var(--bg-elevated)',
+               'text-primary': 'var(--text-primary)', ..., accent: 'var(--accent)',
+               'status-seated': 'var(--status-seated)', 'status-seated-bg': 'var(--status-seated-bg)', ... },
+     screens: { md: '768px', lg: '1024px', xl: '1180px', '2xl': '1440px' },
+     borderRadius: { xs: '6px', sm: '10px', md: '12px', lg: '16px', xl: '22px' },
+     boxShadow: { 1: 'var(--shadow-1)', 2: 'var(--shadow-2)', 3: 'var(--shadow-3)' },
+     fontFamily: { ui: 'var(--font-ui)', brand: 'var(--font-brand-display)' },
+     fontSize: { 'large-title': ['34px', { lineHeight: '41px', fontWeight: '700', letterSpacing: '-0.022em' }], ... },
+   and darkMode: ['variant', ['@media (prefers-color-scheme: dark) { &:not([data-theme=light] *) }', '[data-theme=dark] &']].
+   web/ is on Tailwind 4.3 (checked), so use the @theme block above.
+   ------------------------------------------------------------------------ */

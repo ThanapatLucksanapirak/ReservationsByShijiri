@@ -6,3 +6,4 @@ The plan and contracts are in `docs/build/BOSS_PLAN.md`.
 
 ## Entries
 - [boss] Kickoff: wrote BOSS_PLAN.md (architecture, domain contract, API, design tokens, ownership map, seed for the one mock location "Shijiri Demo"). Order: core-ui -> core-domain -> 5 feature agents in parallel -> 5 testers. No code yet; /web does not exist until core-ui scaffolds it.
+- [design-guest] Done: docs/design/guest-flow.md (binding guest flow spec + final copy, SMS/email templates) + comp docs/design/comps/guest-times.html with screenshots; 5 API gaps flagged for Boss in report docs/build/reports/design-guest.md.
