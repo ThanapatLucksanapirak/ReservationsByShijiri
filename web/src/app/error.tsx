@@ -21,7 +21,7 @@ export default function ErrorPage({
   const tryAgain = retry ?? reset;
 
   return (
-    <main id="main" className="flex min-h-dvh items-center justify-center bg-bg px-4">
+    <main id="main" className="flex min-h-dvh items-center justify-center bg-bg-grouped px-4">
       <div role="alert">
         <EmptyState
           icon="alert"

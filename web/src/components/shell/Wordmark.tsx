@@ -21,6 +21,8 @@ export function Wordmark({
   const content = (
     <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
       <BrandMark size={size} />
+      {/* Real space so the text reads "Shijiri Reservations" (label-in-name, 2.5.3). */}
+      {product && " "}
       {product && (
         <span className={cn("font-normal text-text-secondary", size === "md" ? "text-callout" : "text-subhead")}>
           {product}
@@ -33,7 +35,8 @@ export function Wordmark({
     <Link
       href={href}
       className={cn("inline-flex min-h-11 items-center rounded-sm", className)}
-      aria-label={`Shijiri ${product || "Reservations"} demo home`}
+      // Starts with the visible text (2.5.3 Label in Name), then says where it goes.
+      aria-label={`${product ? `Shijiri ${product}` : "Shijiri"}, demo home`}
     >
       {content}
     </Link>

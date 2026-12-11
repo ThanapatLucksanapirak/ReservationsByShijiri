@@ -26,8 +26,11 @@ export interface SegmentedControlProps<T extends string | number> {
 }
 
 /**
- * iOS-style segmented control with radiogroup semantics.
- * Arrow keys move AND select (roving tabindex); Home / End jump to the ends.
+ * iOS-style segmented control with radiogroup semantics (APG radio pattern,
+ * same as the /book date and time radios): ONE Tab stop per group (the checked
+ * segment, or the first enabled one), Left/Right/Up/Down move AND select with
+ * wrap-around, Home / End jump to the ends; disabled segments are skipped.
+ * Every segment is a 44px-tall hit area (DESIGN.md --target-min).
  */
 export function SegmentedControl<T extends string | number>({
   options,
@@ -94,8 +97,12 @@ export function SegmentedControl<T extends string | number>({
       role="radiogroup"
       aria-disabled={disabled || undefined}
       className={cn(
-        // equal-width segments sized to the widest label
-        "max-w-full grid-flow-col auto-cols-fr items-stretch rounded-sm bg-fill p-0.5",
+        // Equal-width segments sized to the widest label. The track keeps its
+        // 2px horizontal inset; vertically every segment button is a full 44px
+        // box (md fills the 44px track, sm overhangs its 36px track by 4px each
+        // side) and the visible pill is drawn inside it, so the look is unchanged
+        // while the real hit area meets the 44px minimum.
+        "max-w-full grid-flow-col auto-cols-fr items-stretch rounded-sm bg-fill px-0.5",
         fullWidth ? "grid w-full" : "inline-grid",
         size === "md" ? "min-h-11" : "min-h-9",
         disabled && "opacity-45",
@@ -123,18 +130,28 @@ export function SegmentedControl<T extends string | number>({
             }}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[8px] px-3.5",
-              "whitespace-nowrap font-medium transition-[background-color,box-shadow,color] duration-[var(--duration-fast)] ease-standard",
-              // 44px hit area even though the track is inset by 2px
-              "after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']",
-              size === "md" ? "text-subhead" : "text-footnote after:-inset-y-1",
-              selected
-                ? "bg-segment-selected font-semibold text-text-primary shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)]"
-                : "text-text-primary hover:bg-fill-strong",
+              "group relative inline-flex min-h-11 min-w-11 items-center justify-center px-3.5",
+              "whitespace-nowrap font-medium text-text-primary",
+              size === "md"
+                ? "text-subhead focus-visible:-outline-offset-2"
+                : "-my-1 text-footnote focus-visible:-outline-offset-4",
               option.disabled && !disabled && "opacity-45",
             )}
           >
-            <span className="truncate">{option.label}</span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-x-0 rounded-[8px]",
+                "transition-[background-color,box-shadow] duration-[var(--duration-fast)] ease-standard",
+                size === "md" ? "inset-y-0.5" : "inset-y-1.5",
+                selected
+                  ? "bg-segment-selected shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)]"
+                  : !isDisabled && "group-hover:bg-fill-strong",
+              )}
+            />
+            <span className={cn("relative min-w-0 truncate", selected && "font-semibold")}>
+              {option.label}
+            </span>
           </button>
         );
       })}

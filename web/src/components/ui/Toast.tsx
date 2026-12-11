@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/ui/cn";
 import { Icon, type IconName } from "./Icon";
 
@@ -69,6 +70,52 @@ function makeApi(
 const MAX_VISIBLE = 3;
 let counter = 0;
 
+/** True when the key event comes from a place where Ctrl/Cmd+Z means text undo. */
+function isTextEditingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target instanceof HTMLTextAreaElement) return true;
+  if (target instanceof HTMLSelectElement) return true;
+  if (target instanceof HTMLInputElement) {
+    const nonText = ["button", "checkbox", "radio", "range", "color", "file", "submit", "reset", "image"];
+    return !nonText.includes(target.type);
+  }
+  return false;
+}
+
+function isApplePlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const platform =
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+    navigator.platform ??
+    "";
+  return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
+/**
+ * The region lives in its own element inserted as the FIRST child of <body>, so
+ * a toast action is the first Tab stop from the top of the page (ahead of the
+ * skip link and page content). It is a direct child of <body> marked
+ * data-toast-region, which ModalBase never makes inert, so "Undo" keeps working
+ * while a sheet is open.
+ */
+function useToastHost(): HTMLElement | null {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = document.createElement("div");
+    el.setAttribute("data-toast-region", "");
+    el.className =
+      "pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))]";
+    document.body.prepend(el);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the portal target only exists after mount
+    setHost(el);
+    return () => {
+      el.remove();
+    };
+  }, []);
+  return host;
+}
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -89,29 +136,58 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo(() => makeApi(push, dismiss), [push, dismiss]);
+  const host = useToastHost();
+
+  // Ctrl+Z / Cmd+Z runs the NEWEST toast's action (e.g. Undo) unless focus is in
+  // a text field, where the key keeps its native text-undo meaning.
+  const newestWithAction = [...toasts].reverse().find((t) => t.action);
+  const newestRef = useRef(newestWithAction);
+  useEffect(() => {
+    newestRef.current = newestWithAction;
+  });
+  const hasShortcut = !!newestWithAction;
+  useEffect(() => {
+    if (!hasShortcut) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.shiftKey) return;
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
+      if (isTextEditingTarget(event.target)) return;
+      const toast = newestRef.current;
+      if (!toast?.action) return;
+      event.preventDefault();
+      toast.action.onClick();
+      dismiss(toast.id);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [hasShortcut, dismiss]);
 
   const polite = toasts.filter((t) => t.tone !== "error");
   const assertive = toasts.filter((t) => t.tone === "error");
+  const shortcutId = newestWithAction?.id;
 
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div
-        data-toast-region=""
-        className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))]"
-      >
-        {/* Both live regions always exist so announcements are reliable. */}
-        <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2">
-          {polite.map((t) => (
-            <ToastCard key={t.id} toast={t} onDismiss={dismiss} />
-          ))}
-        </div>
-        <div role="alert" aria-live="assertive" className="flex w-full flex-col items-center gap-2">
-          {assertive.map((t) => (
-            <ToastCard key={t.id} toast={t} onDismiss={dismiss} />
-          ))}
-        </div>
-      </div>
+      {/* Top centre at every size: tried bottom centre at Checkpoint 2, but
+          there it covers sheet forms and the host seat bar. */}
+      {host &&
+        createPortal(
+          <>
+            {/* Both live regions always exist so announcements are reliable. */}
+            <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2">
+              {polite.map((t) => (
+                <ToastCard key={t.id} toast={t} onDismiss={dismiss} shortcut={t.id === shortcutId} />
+              ))}
+            </div>
+            <div role="alert" aria-live="assertive" className="flex w-full flex-col items-center gap-2">
+              {assertive.map((t) => (
+                <ToastCard key={t.id} toast={t} onDismiss={dismiss} shortcut={t.id === shortcutId} />
+              ))}
+            </div>
+          </>,
+          host,
+        )}
     </ToastContext.Provider>
   );
 }
@@ -119,13 +195,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 function ToastCard({
   toast,
   onDismiss,
+  shortcut,
 }: {
   toast: ToastItem;
   onDismiss: (id: string) => void;
+  /** This toast's action answers Ctrl/Cmd+Z (only the newest action toast). */
+  shortcut: boolean;
 }) {
   const [paused, setPaused] = useState(false);
   const remaining = useRef(toast.duration);
   const { icon, color } = toneStyles[toast.tone];
+  const hintId = `${toast.id}-shortcut`;
+  const apple = isApplePlatform();
 
   useEffect(() => {
     if (toast.duration <= 0 || paused) return;
@@ -158,10 +239,18 @@ function ToastCard({
         {toast.description && (
           <p className="text-subhead text-label-2 [overflow-wrap:anywhere]">{toast.description}</p>
         )}
+        {toast.action && shortcut && (
+          <span id={hintId} className="sr-only">
+            {`Press ${apple ? "Command" : "Control"} Z to ${toast.action.label.toLowerCase()}.`}
+          </span>
+        )}
       </div>
       {toast.action && (
         <button
           type="button"
+          aria-describedby={shortcut ? hintId : undefined}
+          aria-keyshortcuts={shortcut ? (apple ? "Meta+Z" : "Control+Z") : undefined}
+          title={shortcut ? `${toast.action.label} (${apple ? "⌘Z" : "Ctrl+Z"})` : undefined}
           className="min-h-11 shrink-0 rounded-sm px-3 text-subhead font-semibold text-accent-text hover:bg-accent-bg"
           onClick={() => {
             toast.action?.onClick();

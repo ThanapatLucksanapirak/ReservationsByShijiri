@@ -213,6 +213,7 @@ export function getAvailability(cfg: LocationConfig, state: EngineState, q: Avai
           localTime: slot.localTime,
           label: formatLocalTime(slot.localTime),
           servicePeriodId: period.id,
+          servicePeriodName: period.name,
           durationMin: check.durationMin,
           available: check.ok,
           reason: check.ok ? null : check.reason === "not_a_slot" ? "closed" : check.reason,

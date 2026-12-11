@@ -1,0 +1,50 @@
+# fix-fix-design-system: report
+
+Fix agent for shared tokens, primitives and the shell. Port 3124, build dir `.next-fix-fix-design-system` (server killed, dir removed).
+All APIs are backward compatible: new props are optional and defaults are unchanged. The accent colour is unchanged.
+
+## Outcome per finding
+
+| Finding | Outcome |
+|---|---|
+| qa-accessibility-01, tertiary contrast | **Fixed.** `--text-tertiary` light `#8C8C93` → `#68686F`, dark `#6E6E76` → `#95959C`, changed in all three places (light root, dark media query, `[data-theme=dark]`). Computed ratios: light on bg 5.53, grouped 4.95, elevated-2 5.17, fill 4.65 (disabled button label). Dark on bg 6.61, elevated 5.71, elevated-2 4.80, fill 4.67. Still lighter than secondary (light 6.83, dark 8.42 on bg). `--control-border` is now its own token: light `#85858C` (3.66 / 3.28 / 3.08 on bg / grouped / fill), dark `#7A7A82` (≥ 3.27 on every dark surface), so input outlines keep 1.4.11. `--switch-off` now points at `--control-border`, not at tertiary. `--label-3` still aliases tertiary. axe color-contrast: 0 nodes on /, /design, /host (light and dark), /admin, /admin/locations/…/hours, /ops, /book, /r at 1180 and 390 in both schemes (it was 33 on /ops). DESIGN.md front matter and the Text section are updated. |
+| qa-design-02, shell taller than viewport | **Fixed.** In the sidebar layout at ≥ 1180px the StaffShell is one `h-dvh` column (ribbon `shrink-0`, shell `flex-1 min-h-0`). `<main>` is the positioned scroll container (`side:relative overflow-y-auto`). The relative was needed: an sr-only label on /ops was positioned against the ICB and stretched the document. The sidebar no longer uses `h-dvh`. Measured `documentElement.scrollHeight` = 820 on /admin and /ops at 1440x820 and 1180x820, light and dark. The sidebar bottom is at 820 and the clock chip bottom at 804. The sticky admin editor nav still works inside main. Below 1180px, and for `/host` (layout="bar"), nothing changed: the document scrolls as before, so the host `calc(100dvh-136px/-84px)` constants stay valid. New token `--ribbon-h: 28px` is available if host wants to use it. |
+| qa-accessibility-03, 44px controls (shared) | **Fixed for shared controls.** SegmentedControl: every segment button is now a 44px-tall box (md fills the 44px track and the pill is drawn 2px inside; sm overhangs its 36px track by 4px), with `min-w-11`. It looks the same as before. Host Floor/Timeline measures 88x44 and the /ops filters use it too. Switch: still 51x31 visually, the hit area is 51x45 (checked by clicking 6px above the visual edge, which toggles it), and with `label` the whole row is a `<label>`, so clicking the text toggles it once. Button sm and IconButton sm: the hit test confirms the `::after` expander gives a 44px hit area (box 36, hit 44). The Button sm visual size is unchanged. A hit-test sweep of /design finds nothing under 44 except disabled controls, text-input `<label>`s and checkbox inputs, whose 44px label rows are the target. Not fixed here (feature code): the host rail 36px "Arrived/Seat/Dismiss" buttons, admin chips, "Change location", and /r tel links. See requests. |
+| qa-accessibility-08, roving segmented | **Already roving, now verified and tested.** SegmentedControl already used a roving tabindex. On /host, Floor/Timeline is a single Tab stop (Playwright tab walk). I added a test (one tab stop that follows the selection, Shift+Tab leaves, Tab re-enters on the checked segment) and documented the APG pattern. The walk-in party-size radios that QA saw as 8 stops are in features (request). |
+| qa-accessibility-04, toast Undo by keyboard | **Fixed.** The toast region is now its own element, inserted as the FIRST child of `<body>`. It is still marked `data-toast-region`, so ModalBase never makes it inert. From the top of the page the toast action is the first Tab stop, ahead of the skip link (Shift+Tab from the skip link lands in the toast). Ctrl+Z / Cmd+Z runs the newest toast's action unless focus is in a text field (input/textarea/select/contenteditable). Shift and Alt combinations are ignored. The action has `aria-keyshortcuts` and `aria-describedby` → "Press Control Z to undo." (Command on Apple platforms). The hint sits inside the polite live region, so it is announced. On /host, Enter on "Arrived: Mason Clark" then Ctrl+Z gives "Undone. Mason Clark is confirmed again." Polite/assertive regions are unchanged. 3 new Toast tests. |
+| accessibility-07 support | **Done.** `GroupedList headingLevel?: 2 \| 3 \| 4`, default 3. |
+| qa-accessibility-05, label in name | **Partly fixed (my files).** The Wordmark link was named "Shijiri Reservations demo home" while its text read "ShijiriReservations" (no real space), so axe flagged it on every staff page. It now has a real space and the name "Shijiri Reservations, demo home" (axe clean). Floor tiles and the Directions link are NOT in components: the tile names come from `features/host/tileModel.ts:67` (`Table ${name}, …`), and the Directions link is in `features/booking/ReservationCard.tsx:32`. `FloorCanvas` only names the group, so there is nothing to change in it. See requests. |
+| qa-accessibility-09, landmarks | **Fixed.** MockRibbon is now `role="region" aria-label="Demo notice"` (it was `role="note"`, which is not a landmark). The staff bar/sidebar is a `<header>` (banner) that wraps the wordmark, location switcher, nav and clock chip. axe `region`: 0 nodes on all routes in both schemes. |
+| qa-design-08, Home separators/labels | **Verified, no code change.** At 1440 the separator already starts at the text edge (card 232, text and hairline at 292). I kept the section label ("For the demo") and the footer at the row's 16px content margin, level with the icons, which is how iOS inset-grouped headers align. Moving the label to the text edge (60px) would break that alignment. If the Boss still wants the label at the text edge, it is a one-class change in `app/page.tsx` (h2 `px-4` → `pl-[60px]`). |
+| qa-design-12, brand-accent swatch | **Fixed.** The swatch now fills with `bg-brand-accent` and uses `text-bg-elevated`. Light is #1F2340 with white text (15.3:1) and dark is #E6E7F0 with near-black text (13.8:1). Confirmed in a screenshot. |
+
+## Files touched
+- `web/src/app/globals.css`: tertiary tokens ×3, own `--control-border` ×3, `--switch-off` → control-border, `--ribbon-h`
+- `web/src/components/shell/StaffShell.tsx`: one-column 100dvh sidebar layout, `<header>` staff bar, main scroll container
+- `web/src/components/shell/MockRibbon.tsx`: region landmark, `--ribbon-h`, shrink-0
+- `web/src/components/shell/Wordmark.tsx`: label in name
+- `web/src/components/ui/SegmentedControl.tsx`: 44px segment boxes (visual unchanged), docs
+- `web/src/components/ui/Switch.tsx`: whole row is a `<label>`; hit area comment
+- `web/src/components/ui/Toast.tsx`: region first in body, Ctrl/Cmd+Z shortcut, accessible hint
+- `web/src/components/ui/GroupedList.tsx`: `headingLevel`
+- `web/src/components/ui/__tests__/SegmentedControl.test.tsx`, `Toast.test.tsx`: new tests
+- `web/src/app/design/Gallery.tsx`: brand-accent swatch
+- `DESIGN.md`: tertiary/control-border values and the usage rule, segmented, switch, toasts, shell
+
+## Verification
+- `npm run typecheck`: clean. `eslint` on the touched paths: clean. `npm test`: 31 files, 472 tests pass (component tests 44 → 47).
+- Playwright: shell scrollHeight probe, /design hit-area sweep, /host roving tab walk, toast Enter→Ctrl+Z on /host, switch label/edge click, axe (color-contrast, region, label-content-name-mismatch and others) on 8 routes × light/dark × 1180/390.
+- Screenshots of /, /design, /host, /admin, /admin booking, /ops, /book and /r in light and dark at 1180x820 and 390x844 (host light forced via localStorage). No page errors. Saved in `/tmp/claude-0/s/577195061450/scratchpad/fix-fix-design-system/shots/`.
+
+## Known issues / notes
+- Admin/ops at ≥ 1180 now scroll inside `<main>`, not the window. A hash such as `/ops#outbox` on a fresh load does not jump because the outbox is client-rendered. It did not jump before this change either. Client-side links still scroll it into view.
+- The toast is "first from the top", but Chrome keeps the sequential-focus start point at an element that was removed, so after a row re-renders, Tab continues from there. Ctrl/Cmd+Z covers that case. Returning focus after a row action is the host's own finding 02.
+
+## Requests for others
+1. **features/host (tileModel.ts:67):** start tile names with the visible name: `${table.name}, ${seats}…` rather than `Table ${table.name}, …` (axe: 10–22 nodes on /host). Same for `Timeline.tsx:118` "Table X details" → "X details" or "X, details".
+2. **features/booking (ReservationCard.tsx:32):** the Directions link name should start with its visible text, for example `Directions, ${name}, ${address} (opens in a new tab)`. Also make the /r tel link a 44px target (`inline-flex min-h-11 items-center`).
+3. **features/ops:** DemoClockChip name should start with the visible time ("5:40 PM, demo time. Open demo tools"). The "Jump to …" chips should start with the visible text ("Dinner rush, 7:00 PM, jump to"). The admin location row (`.group` on /admin) has the same issue.
+4. **features/host and features/admin (44px):** rail row actions ("Arrived", "Seat", "Dismiss", "Mark X arrived") use 36px buttons. Use `size="md"`, or keep `sm` (its ::after already gives a 44px hit) for real Buttons, and check that any custom 36px buttons are Button sm. Admin chips (2-top/4-top/Round/Combine/Add area, 15/30 min options), "Delete Dinner", "Add range" and booking "Change location" need `min-h-11` or Button sm.
+5. **features/host and features/waitlist (party-size radios):** use a roving tabindex (or `SegmentedControl`) so each radio group is one Tab stop.
+6. **features/admin EditorFrame:** at ≥ 1180 the editor nav sticks inside `<main>` (it works). `side:max-h-dvh` could become `side:max-h-full` now that main is the scroll container (cosmetic only).
+7. Feature batches can now pass `headingLevel` to GroupedList where the page outline needs it.

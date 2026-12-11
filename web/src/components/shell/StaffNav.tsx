@@ -71,6 +71,36 @@ export function SidebarNav() {
   );
 }
 
+/** Horizontal navigation inside the top bar (StaffShell layout="bar", >= 1180px). */
+export function TopBarNav() {
+  const pathname = usePathname();
+  const items = [...STAFF_NAV, GUEST_BOOKING_LINK];
+  return (
+    <nav aria-label="Staff">
+      <ul role="list" className="flex items-center gap-1">
+        {items.map((item) => {
+          const active = isActive(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center gap-2 rounded-sm px-3 text-subhead font-medium transition-colors duration-200",
+                  active ? "bg-accent-tint font-semibold text-accent" : "text-text-secondary hover:bg-fill hover:text-text-primary",
+                )}
+              >
+                <Icon name={item.icon} size={20} />
+                {item.tabLabel ?? item.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
 /** Bottom tab bar for tablet and phone (< 1180px). */
 export function TabBarNav() {
   const pathname = usePathname();

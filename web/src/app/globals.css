@@ -55,6 +55,7 @@
   --row-min: 48px;               /* list rows (guest mode raises to 52) */
   --control-h: 44px;             /* buttons, inputs (guest primary: 50) */
   --nav-h: 56px;
+  --ribbon-h: 28px;              /* MockRibbon height (one line); host layouts can subtract it */
   --hairline: 1px;
   --focus-width: 2px; --focus-offset: 2px;
   --guest-column: 560px;
@@ -102,8 +103,9 @@
 
   --text-primary: #111114;
   --text-secondary: #5A5A62;
-  --text-tertiary: #8C8C93;
+  --text-tertiary: #68686F;     /* >= 4.5:1 on bg 5.53, grouped 4.95, elevated-2 5.17, fill 4.65 */
   --text-on-accent: #FFFFFF;
+  --control-border: #85858C;    /* non-text 3:1 (1.4.11): bg 3.66, grouped 3.28, fill 3.08 */
 
   --accent: #3B4BC8;
   --accent-pressed: #2E3BA3;
@@ -138,7 +140,8 @@
     --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E; --bg-inset: #1C1C1F;
     --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
     --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
-    --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
+    --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #95959C; --text-on-accent: #0B0B0D;
+    --control-border: #7A7A82;
     --accent: #8592FF; --accent-pressed: #6E7CF0; --accent-tint: #252A4A; --focus-ring: #A3ADFF;
     --brand-accent: #E6E7F0;
     --status-available: #3DCB7E;     --status-available-bg: #233F32;     --status-available-text: #5FDC97;
@@ -163,7 +166,8 @@
   --bg: #0B0B0D; --bg-grouped: #0B0B0D; --bg-elevated: #1C1C1F; --bg-elevated-2: #2A2A2E; --bg-inset: #1C1C1F;
   --fill: #2C2C30; --fill-strong: #3A3A3F; --segment-selected: #5A5A60;
   --separator: #2E2E33; --separator-strong: #3A3A40; --overlay: rgba(0, 0, 0, .56); --bar-bg: rgba(22, 22, 24, .74);
-  --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #6E6E76; --text-on-accent: #0B0B0D;
+  --text-primary: #F4F4F6; --text-secondary: #A9A9B1; --text-tertiary: #95959C; --text-on-accent: #0B0B0D;
+  --control-border: #7A7A82;
   --accent: #8592FF; --accent-pressed: #6E7CF0; --accent-tint: #252A4A; --focus-ring: #A3ADFF;
   --brand-accent: #E6E7F0;
   --status-available: #3DCB7E;     --status-available-bg: #233F32;     --status-available-text: #5FDC97;
@@ -208,8 +212,8 @@
   --label: var(--text-primary);
   --label-2: var(--text-secondary);
   --label-3: var(--text-tertiary);
-  /* Input outlines keep >= 3:1 (WCAG 1.4.11); --separator-strong is decorative. */
-  --control-border: var(--text-tertiary);
+  /* --control-border is a theme token (above): input outlines keep >= 3:1 (WCAG 1.4.11);
+     --separator-strong is decorative. */
   --accent-text: var(--accent);
   --accent-solid: var(--accent);
   --accent-solid-hover: var(--accent-pressed);
@@ -230,7 +234,7 @@
   --danger-solid-pressed: color-mix(in srgb, var(--status-over-turn), #000 12%);
   --red-solid: var(--danger-solid);
   --red-solid-hover: var(--danger-solid-pressed);
-  --switch-off: var(--text-tertiary);
+  --switch-off: var(--control-border);
   --bar-bg-opaque: var(--bg-elevated);
   --backdrop: var(--overlay);
   --font-system: var(--font-ui);

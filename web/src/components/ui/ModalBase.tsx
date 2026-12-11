@@ -83,6 +83,7 @@ function ModalLayer({
   children,
 }: ModalBaseProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const dismissibleRef = useRef(dismissible);
   useEffect(() => {
@@ -95,6 +96,17 @@ function ModalLayer({
     const opener = document.activeElement as HTMLElement | null;
     stack.push(token);
     lockScroll();
+
+    // Everything behind the modal leaves the tab order and the accessibility
+    // tree. Toasts (portalled to <body>) stay reachable so "Undo" keeps working.
+    const layer = layerRef.current;
+    const hidden: Element[] = [];
+    for (const el of Array.from(document.body.children)) {
+      if (el === layer || el.hasAttribute("inert")) continue;
+      if (el.hasAttribute("data-toast-region") || el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+      el.setAttribute("inert", "");
+      hidden.push(el);
+    }
 
     const panel = panelRef.current;
     const target =
@@ -131,6 +143,7 @@ function ModalLayer({
       document.removeEventListener("focusin", onFocusIn);
       const index = stack.indexOf(token);
       if (index >= 0) stack.splice(index, 1);
+      for (const el of hidden) el.removeAttribute("inert");
       unlockScroll();
       if (opener && opener.isConnected && typeof opener.focus === "function") {
         opener.focus({ preventScroll: true });
@@ -142,6 +155,8 @@ function ModalLayer({
 
   return (
     <div
+      ref={layerRef}
+      data-modal-layer=""
       className={cn(
         "fixed inset-0 z-50 flex justify-center",
         placement === "sheet" ? "items-end md:items-center md:p-6" : "items-center p-4",

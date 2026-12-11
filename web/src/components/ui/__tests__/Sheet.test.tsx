@@ -154,3 +154,15 @@ describe("Sheet", () => {
     expect(document.body.style.overflow).toBe("");
   });
 });
+
+describe("modal background", () => {
+  it("makes the rest of the page inert while open and restores it on close", () => {
+    const outside = document.createElement("div");
+    document.body.appendChild(outside);
+    const { rerender } = render(<Sheet open title="T" onClose={() => {}} />);
+    expect(outside.hasAttribute("inert")).toBe(true);
+    rerender(<Sheet open={false} title="T" onClose={() => {}} />);
+    expect(outside.hasAttribute("inert")).toBe(false);
+    outside.remove();
+  });
+});

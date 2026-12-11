@@ -50,6 +50,22 @@ describe("SegmentedControl", () => {
     expect(screen.getByRole("button", { name: "after" })).toHaveFocus();
   });
 
+  it("keeps one Tab stop per group that follows the selection", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const radios = screen.getAllByRole("radio");
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+    radios[0].focus();
+    await user.keyboard("{End}");
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, -1, 0]);
+    // Shift+Tab leaves the group straight to the previous control.
+    await user.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "before" })).toHaveFocus();
+    // Tab comes back in on the selected segment, not the first.
+    await user.tab();
+    expect(screen.getByRole("radio", { name: "Timeline" })).toHaveFocus();
+  });
+
   it("arrow keys move focus and select, wrapping at the ends", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

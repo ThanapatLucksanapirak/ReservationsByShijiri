@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg-grouped">
       <MockRibbon />
       <main id="main" className="flex flex-1 items-center justify-center px-4">
         <EmptyState

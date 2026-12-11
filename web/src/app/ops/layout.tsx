@@ -1,4 +1,3 @@
-// STUB created by core-ui - owned by feat-ops
 import type { ReactNode } from "react";
 import { StaffShell } from "@/components/shell/StaffShell";
 

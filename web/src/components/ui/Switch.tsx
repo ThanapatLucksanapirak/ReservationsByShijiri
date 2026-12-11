@@ -38,8 +38,8 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
       className={cn(
         "relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full",
         "transition-colors duration-[var(--duration-fast)] ease-standard",
-        // 44px hit area
-        "after:absolute after:-inset-x-0 after:-inset-y-[7px] after:content-['']",
+        // Visual stays 51x31 (iOS); the ::after expander makes the hit area 51x45.
+        "after:absolute after:inset-x-0 after:-inset-y-[7px] after:content-['']",
         checked ? "bg-status-available" : "bg-switch-off",
         disabled && "opacity-45",
         !label && className,
@@ -57,12 +57,22 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     </button>
   );
   if (!label) return control;
+  // The whole row is a <label> for the switch, so tapping the text (or anywhere
+  // in the row) toggles it; clicks on the switch itself are not doubled because
+  // label activation ignores clicks that land on its labelled control.
   return (
-    <div className={cn("flex min-h-11 items-center justify-between gap-4", className)}>
+    <label
+      htmlFor={switchId}
+      className={cn(
+        "flex min-h-11 items-center justify-between gap-4",
+        disabled ? "cursor-default" : "cursor-pointer",
+        className,
+      )}
+    >
       <span className="flex min-w-0 flex-col py-1.5">
-        <label id={labelId} htmlFor={switchId} className="text-body text-label">
+        <span id={labelId} className="text-body text-label">
           {label}
-        </label>
+        </span>
         {description && (
           <span id={descId} className="text-subhead text-label-2">
             {description}
@@ -70,6 +80,6 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
         )}
       </span>
       {control}
-    </div>
+    </label>
   );
 });

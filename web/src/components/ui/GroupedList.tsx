@@ -16,6 +16,8 @@ export interface GroupedListProps {
   "aria-label"?: string;
   /** Set false when rows are not ListRow <li> elements. Default true. */
   asList?: boolean;
+  /** Heading level of the header so it fits the page outline. Default 3 (h3). */
+  headingLevel?: 2 | 3 | 4;
 }
 
 /** Inset grouped list: rounded surface, hairline separators between rows. */
@@ -26,9 +28,11 @@ export function GroupedList({
   children,
   className,
   asList = true,
+  headingLevel = 3,
   ...aria
 }: GroupedListProps) {
   const headerId = useId();
+  const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
   const labelProps = header
     ? { "aria-labelledby": headerId }
     : { "aria-label": aria["aria-label"] };
@@ -37,12 +41,12 @@ export function GroupedList({
       {(header || headerAction) && (
         <div className="flex min-h-8 items-end justify-between gap-3 px-4 pb-1.5">
           {header ? (
-            <h3
+            <Heading
               id={headerId}
               className="text-footnote font-semibold text-text-secondary"
             >
               {header}
-            </h3>
+            </Heading>
           ) : (
             <span />
           )}

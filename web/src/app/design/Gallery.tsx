@@ -97,7 +97,7 @@ const swatches: { name: string; className: string; text: string }[] = [
   { name: "accent", className: "bg-accent", text: "text-text-on-accent" },
   { name: "accent-pressed", className: "bg-accent-pressed", text: "text-text-on-accent" },
   { name: "accent-tint", className: "bg-accent-tint", text: "text-accent" },
-  { name: "brand-accent", className: "bg-bg-elevated", text: "text-brand-accent" },
+  { name: "brand-accent", className: "bg-brand-accent", text: "text-bg-elevated" },
   { name: "danger-solid", className: "bg-danger-solid", text: "text-text-on-accent" },
   { name: "status-available", className: "bg-status-available-bg", text: "text-status-available-text" },
   { name: "status-reserved-soon", className: "bg-status-reserved-soon-bg", text: "text-status-reserved-soon-text" },
@@ -182,6 +182,7 @@ export function Gallery() {
       <NavBar
         large={false}
         title="Design gallery"
+        titleAs="h2"
         leading={<Wordmark size="sm" product="" />}
         trailing={
           <Button href="/" variant="plain" size="sm">

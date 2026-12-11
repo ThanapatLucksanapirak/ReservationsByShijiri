@@ -1,18 +1,14 @@
-// STUB created by core-ui - owned by feat-ops
-"use client";
+// feat-ops: time-rule engine UI, alerts, demo clock, mock outbox, demo tools.
+// Barrel kept stable for StaffShell (DemoClockChip, OpsTicker) and feat-host (AlertsCenter, NeedsYouStack).
 
-/** Bell + list of active alerts (late arrivals, over-time tables, ...). */
-export function AlertsCenter({ locationId }: { locationId: string }) {
-  void locationId;
-  return null;
-}
-
-/** Shows the demo clock and opens the time controls. Rendered by StaffShell. */
-export function DemoClockChip() {
-  return null;
-}
-
-/** Invisible: periodically runs the rule engine. Rendered once by StaffShell. */
-export function OpsTicker() {
-  return null;
-}
+/** Bell + sheet of active alerts. Count = active warning / critical only. */
+export { AlertsCenter } from "./AlertsCenter";
+/** "Needs you" cards (max 3 by default) with their actions; renders nothing when calm. */
+export { NeedsYouStack } from "./NeedsYouStack";
+/** Demo clock chip for the staff top bar; links to /ops. */
+export { DemoClockChip } from "./DemoClockChip";
+/** Invisible: runs the time-rule engine every ~5 s and after clock changes. */
+export { OpsTicker } from "./OpsTicker";
+/** The /ops page body. */
+export { OpsPage } from "./OpsPage";
+export { runTick } from "./tick";

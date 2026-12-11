@@ -200,6 +200,9 @@ export interface Reservation {
   endsAt: ISODateTime;
   durationMin: number;
   partySize: number;
+  /** Tables assigned (kept after the lock is released, for history). */
+  tableIds: ID[];
+  combinationId: ID | null;
   status: ReservationStatus;
   /** Status before the last cancel / no-show / arrive (used by undo). */
   previousStatus: ReservationStatus | null;
@@ -255,6 +258,8 @@ export interface WaitlistEntry {
   seatedAt: ISODateTime | null;
   leftAt: ISODateTime | null;
   visitId: ID | null;
+  /** True when the stored quote was capped (see WaitQuote.capped). Optional. */
+  quoteCapped?: boolean;
 }
 
 export type VisitStatus = "seated" | "finished";
@@ -390,6 +395,8 @@ export interface SlotOption {
   localTime: LocalTime;
   label: string; // "7:30 PM"
   servicePeriodId: ID;
+  /** Name of the service period ("Dinner"). Added at Checkpoint 2 so guest chips can be grouped without guessing. */
+  servicePeriodName: string;
   durationMin: number;
   available: boolean;
   reason: SlotReason;
@@ -446,6 +453,14 @@ export interface WaitQuote {
   canSeatNow: boolean;
   /** No table or combination can ever fit this party size. */
   noFit: boolean;
+  /**
+   * True when the real estimate was beyond the quote cap (QUOTE_MAX_MIN = 120,
+   * or the end of today's service, whichever is sooner). minLow / minHigh /
+   * estimatedSeatAt are then clamped to the cap. Absent when not capped.
+   */
+  capped?: boolean;
+  /** Why the quote was capped: "max" (over QUOTE_MAX_MIN) or "end_of_service" (past today's last seating). */
+  capReason?: "max" | "end_of_service";
 }
 
 export interface LocationConfig {
@@ -537,12 +552,19 @@ export interface PublicReservation {
   freeCancelUntil: ISODateTime | null;
   /** Guest may still change or cancel (status booked/confirmed and not started). */
   canModify: boolean;
+  /**
+   * The table is held until this instant (startsAt + the location's no-show
+   * grace minutes). Optional: older servers omit it.
+   */
+  holdUntil?: ISODateTime;
   createdAt: ISODateTime;
   cancelledAt: ISODateTime | null;
 }
 
 export interface PublicWaitlistStatus {
   status: WaitlistStatus;
+  /** Why the entry left the list (status "left"); null otherwise. Added at Checkpoint 1 for the /w copy variants. */
+  leftReason: WaitlistLeftReason | null;
   name: string;
   partySize: number;
   partiesAhead: number;
@@ -556,6 +578,10 @@ export interface PublicWaitlistStatus {
   notifiedAt: ISODateTime | null;
   /** Minutes the guest has to come back after "table ready". */
   notifyGraceMin: number;
+  /** True when the guest left a mobile number AND agreed to texts (the number itself is never exposed). */
+  hasPhone: boolean;
+  /** True when the live estimate (minLow / minHigh) is capped (see WaitQuote.capped). Optional. */
+  capped?: boolean;
 }
 
 export interface CancellationOutcome {
@@ -684,6 +710,8 @@ export interface VisitActionBody {
   action: "finish" | "move" | "extend";
   tableIds?: ID[];
   minutes?: number;
+  /** move: accept a table that is needed before this party's expected end. */
+  allowShort?: boolean;
   role?: StaffRole;
 }
 
@@ -813,6 +841,10 @@ export type ErrorCode =
   | "INVALID_TRANSITION"
   | "TABLE_UNAVAILABLE"
   | "CONFLICT"
+  /** 409: the idempotency key was already used with a different request. */
+  | "IDEMPOTENCY_CONFLICT"
+  /** 405: the route does not support this HTTP method. */
+  | "METHOD_NOT_ALLOWED"
   | "INTERNAL";
 
 export interface ApiErrorBody {
@@ -831,8 +863,15 @@ export interface SlotTakenDetails {
 /** details of a TABLE_UNAVAILABLE error */
 export interface TableUnavailableDetails {
   tableIds: ID[];
-  /** "occupied" = someone is there / locked right now; "short" = free now but needed before the turn ends. */
-  reason: "occupied" | "short" | "inactive";
+  /**
+   * "occupied" = someone is there / locked right now; "short" = free now but needed before the turn ends;
+   * "party_too_large" = the tables (or every table and combination) seat fewer than the party.
+   */
+  reason: "occupied" | "short" | "inactive" | "party_too_large";
+  /** With "party_too_large": the most seats available (chosen tables, or the largest unit at the location). */
+  maxSeats?: number;
+  /** With "party_too_large": the party size that did not fit. */
+  partySize?: number;
   freeUntil: ISODateTime | null;
   minutesAvailable: number | null;
   /** Pass allowShort: true to seat anyway (only when reason is "short"). */

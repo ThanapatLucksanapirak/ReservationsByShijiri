@@ -17,6 +17,7 @@ function Trigger({ onUndo }: { onUndo?: () => void }) {
         action
       </button>
       <button onClick={() => toast.toast({ title: "Sticky", duration: 0 })}>sticky</button>
+      <input aria-label="Notes" />
     </>
   );
 }
@@ -110,6 +111,51 @@ describe("Toast", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onUndo).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Marked no-show")).not.toBeInTheDocument();
+  });
+
+  it("renders the region as the first child of <body> so its action is the first Tab stop", () => {
+    setup();
+    const first = document.body.firstElementChild!;
+    expect(first).toHaveAttribute("data-toast-region");
+    expect(first).toContainElement(screen.getByRole("status"));
+    fireEvent.click(screen.getByText("action"));
+    const undo = screen.getByRole("button", { name: "Undo" });
+    const focusables = Array.from(document.body.querySelectorAll<HTMLElement>("button, input, a[href]"));
+    expect(focusables[0]).toBe(undo);
+  });
+
+  it("Ctrl/Cmd+Z runs the newest toast action and the hint is in its description", () => {
+    const onUndo = vi.fn();
+    setup(onUndo);
+    fireEvent.click(screen.getByText("action"));
+    const undo = screen.getByRole("button", { name: "Undo" });
+    expect(undo).toHaveAccessibleDescription(/press (control|command) z to undo/i);
+    expect(undo).toHaveAttribute("aria-keyshortcuts");
+    // Still announced politely, hint included.
+    expect(within(screen.getByRole("status")).getByText(/z to undo/i)).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Marked no-show")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("action"));
+    fireEvent.keyDown(document.body, { key: "Z", metaKey: true });
+    expect(onUndo).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves Ctrl+Z alone inside text fields and when there is no action", () => {
+    const onUndo = vi.fn();
+    setup(onUndo);
+    fireEvent.click(screen.getByText("info"));
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+    expect(screen.getByText("Saved")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("action"));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Notes" }), { key: "z", ctrlKey: true });
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(screen.getByText("Marked no-show")).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "z", ctrlKey: true, shiftKey: true });
+    expect(onUndo).not.toHaveBeenCalled();
   });
 
   it("does not crash without a provider", () => {

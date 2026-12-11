@@ -14,8 +14,9 @@ colors:
   overlay: "#00000052"
   text-primary: "#111114"
   text-secondary: "#5A5A62"
-  text-tertiary: "#8C8C93"
+  text-tertiary: "#68686F"
   text-on-accent: "#FFFFFF"
+  control-border: "#85858C"
   accent: "#3B4BC8"
   accent-pressed: "#2E3BA3"
   accent-tint: "#E7E9F8"
@@ -153,8 +154,8 @@ components:
   segmented-track:
     backgroundColor: "{colors.fill}"
     rounded: "{rounded.sm}"
-    padding: "2px"
-    height: "36px"
+    padding: "0 2px"
+    height: "44px"
   status-pill:
     typography: "{typography.caption}"
     rounded: "{rounded.full}"
@@ -209,7 +210,7 @@ Restrained strategy: cool-neutral greys with the faintest ink tint, one indigo a
 - **Fill** (`--fill` #EBEBEF / #2C2C30): segmented-control track, stepper buttons, search fields, inactive chips.
 - **Separator** (`--separator` #D8D8DE / #2E2E33, hairline 1px; 0.5px on 2x screens via the `--hairline` token) and `--separator-strong` #C6C6CC / #3A3A40 for input borders.
 - **Overlay** (`--overlay` rgba(0,0,0,.32) / rgba(0,0,0,.56)): scrim behind sheets and dialogs.
-- **Text**: `--text-primary` #111114 / #F4F4F6; `--text-secondary` #5A5A62 / #A9A9B1 (6.1:1 / 7.3:1 on every surface, safe for body copy and placeholders); `--text-tertiary` #8C8C93 / #6E6E76 for disabled labels, decorative glyphs and large (≥20px) de-emphasised text only.
+- **Text**: `--text-primary` #111114 / #F4F4F6; `--text-secondary` #5A5A62 / #A9A9B1 (6.1:1 / 7.3:1 on every surface, safe for body copy and placeholders); `--text-tertiary` #68686F / #95959C for captions, meta lines and disabled labels: still ≥ 4.5:1 on every surface it sits on (light: bg 5.5, grouped 5.0, elevated-2 5.2, fill 4.7; dark: bg 6.6, elevated 5.7, elevated-2 4.8, fill 4.7) while staying visibly lighter than secondary. Never lighten it again for "subtlety": readable text uses tertiary or stronger, decoration may use `--separator`. `--control-border` #85858C / #7A7A82 is its own token (not an alias of tertiary): input outlines and the switch-off track keep ≥ 3:1 non-text contrast (WCAG 1.4.11) on bg, grouped and fill.
 
 ### Status and semantics
 Every role has three tokens: the role itself (`--status-seated`, fill/icon/border, ≥3:1 against surfaces), `-bg` (a tint for pills and rows) and `-text` (AA ≥4.5:1 on both the tint and `--bg-elevated`). Values light / dark:
@@ -294,7 +295,7 @@ Floor-plan shapes: `square`/`rect` tables use `--radius-xs`; `round` tables use 
 
 **Grouped inset list** (the workhorse). `--bg-elevated` group, `--radius-md`, on `--bg-grouped`, 16px side inset on phone (full content width in admin). Rows: min 52px guest / 48px Operate (never below 44), 16px horizontal padding, separators inset to the text start. Row anatomy: leading (icon/avatar/status glyph) · title (headline) + subtitle (subhead, secondary) · trailing (value in secondary, tabular; or switch/chevron). Hover `--bg-elevated-2`; pressed `--fill`; selected = `--accent-tint` + leading check.
 
-**Segmented control.** `--fill` track, 2px padding, `--radius-sm`; selected segment = `--bg-elevated` (light) / `#636366`-ish `--segment-selected` (dark) with `--shadow-1`, headline 15px; 36px visual height inside a 44px hit row. Radiogroup semantics, arrow keys. Used for: party-size-independent choices (Lunch/Dinner), host right panel (Upcoming / Waitlist), admin view switches. Max 5 segments.
+**Segmented control.** `--fill` track, 2px side padding, `--radius-sm`; selected segment = `--bg-elevated` (light) / `#636366`-ish `--segment-selected` (dark) with `--shadow-1`, headline 15px. Every segment button is a full 44px-tall box (md: the 44px track, pill drawn 2px inside; sm: 36px track, the button overhangs it by 4px each side). Radiogroup semantics with a roving tabindex: one Tab stop per group (the checked segment), Left/Right/Up/Down move and select with wrap, Home/End jump; same pattern as the /book date and time radios. Used for: party-size-independent choices (Lunch/Dinner), host right panel (Upcoming / Waitlist), admin view switches. Max 5 segments.
 
 **Time-slot chip** (guest signature). 44px min height, `--radius-sm`, `--fill` background, tabular headline time ("7:30"). Selected = accent fill + `--text-on-accent`; unavailable times are not rendered (never shown disabled-but-visible in a way that suggests availability); "Few left" uses a 6px `--status-reserved-soon` dot + the word, never colour alone.
 
@@ -309,6 +310,12 @@ Floor-plan shapes: `square`/`rect` tables use `--radius-xs`; `round` tables use 
 **Inputs.** 44px min height (50 in guest), `--bg-elevated` with 1px `--separator-strong` (or borderless inside a grouped list row), `--radius-sm`; label always visible above (footnote 600 secondary), helper text footnote, error = `--danger-text` + icon + message naming the fix, `aria-describedby`. Placeholder uses `--text-secondary`, never the only label. Party size uses the Stepper (− value +, 44px buttons, tabular value).
 
 **Navigation bars.** Top: translucent bar material, 52px (guest) / 56px (Operate), title centred on phone (inline) and large title collapsing on scroll where a page scrolls. Guest top bar holds the brand slot (logo or wordmark) centred and a back chevron leading. Staff: location switcher leading, page title, demo clock chip + alerts trailing.
+
+**Switch.** iOS 51×31 visual; the hit area is 51×45 (an `::after` expander), and with a `label` the whole row is a `<label>` so tapping the text toggles it.
+
+**Toasts.** Top centre, polite (errors assertive). The toast region is the first element in `<body>`, so a toast's action ("Undo") is the first Tab stop from the top of the page and stays reachable while a sheet is open. Ctrl+Z / ⌘Z runs the newest toast's action unless focus is in a text field; the shortcut is in the action's accessible description (`aria-keyshortcuts` + a screen-reader hint).
+
+**Shell.** The demo ribbon is a named region ("Demo notice"), `--ribbon-h` 28px. Staff sidebar pages (/admin, /ops at ≥ 1180px) are one 100dvh column: ribbon + shell, `<main>` scrolls, so the sidebar foot is always fully visible. The staff bar/sidebar is a `<header>` (banner) holding the `nav`.
 
 **Banners and empty states.** Banners: `-bg` tint, glyph, one sentence, optional plain action; mock banners use `--fill` + "Demo" label. Empty states teach the next action in one sentence plus one button; no illustrations invented.
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Icon, MockBadge, SkipLink, type IconName } from "@/components/ui";
 import { MockRibbon } from "@/components/shell/MockRibbon";
 
-export const metadata: Metadata = { title: "Home" };
+export const metadata: Metadata = { title: { absolute: "Home · Shijiri Reservations (Demo)" } };
 
 const entries: {
   href: string;
@@ -52,7 +52,7 @@ const more: { href: string; title: string; body: string; icon: IconName }[] = [
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg">
+    <div className="flex min-h-dvh flex-col bg-bg-grouped">
       <SkipLink />
       <MockRibbon />
       <main

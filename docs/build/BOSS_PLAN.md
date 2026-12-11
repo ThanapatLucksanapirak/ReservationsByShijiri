@@ -393,6 +393,11 @@ Seed must pass its own invariant test: no overlapping `ReservationTable` rows pe
 
 ## 5. Design tokens and UI primitives
 
+> **SUPERSEDED at Checkpoint 1 (see §8).** The token VALUES below are history. The authority for colour, type and
+> layout is now `/DESIGN.md` + `docs/design/tokens.css` (applied in `web/src/app/globals.css`), with
+> `docs/design/guest-flow.md` and `docs/design/host-admin.md` for screens. The old names still work as aliases.
+> The primitive list is still right; real props are in `docs/build/reports/core-ui.md` §5 and `design-apply.md` §2.
+
 Tokens (CSS variables in `globals.css`, exposed to Tailwind theme; light + dark via `prefers-color-scheme`):
 - Colour: `--bg` (grouped background #F2F2F7 / #000), `--surface` (#FFF / #1C1C1E), `--surface-2` (#F2F2F7 / #2C2C2E),
   `--label` (#000 / #FFF), `--label-2` (secondary; must be >= 4.5:1 on its surface, so darker than Apple's 60% grey: #5A5A5F / #AEAEB2),
@@ -441,3 +446,86 @@ Anything needed outside your paths => "Requests" section of your report; Boss ro
 
 Definition of done for Phase 1 (PLAN.md): you can book, seat, waitlist and switch locations on the tablet and laptop;
 two simultaneous requests for the last table give it to exactly one; everything is labelled mock; reset restores the seed.
+
+## 8. Checkpoint 1 (core framework reviewed; feature agents may start)
+
+Boss verified on the real tree: `npm run typecheck`, `npm run lint` clean; vitest **18 files / 285 tests** green;
+`NEXT_DIST_DIR=.next-core-ui npx next build` succeeds (all routes); dev server on 3100: `/`, `/design`, `/book`, `/host`,
+`/admin`, `/ops`, `/r/x`, `/w/x` = 200, unknown = 404; Playwright at 390 / 1024 / 1180 / 1440 in light and dark: no
+console errors, no horizontal overflow; curl flow book -> seat -> walk-in -> waitlist add/leave -> clock advance -> reset OK.
+`/api/ops/tick` is 404 until feat-ops builds it (expected).
+
+### 8.1 Decisions
+
+1. **Design authority.** `/DESIGN.md` + `docs/design/tokens.css` (already applied by design-apply) are binding, with
+   `docs/design/guest-flow.md` (guest pages, final copy) and `docs/design/host-admin.md` (host, admin, alerts).
+   It is still the Apple-like language the owner asked for (system font, grouped inset lists, segmented controls,
+   translucent bars, soft radii, one restrained accent); the accent is "evening ink" indigo instead of system blue and
+   `/host` is dark by default with a one-tap toggle (`ThemeToggle`, already in the shell). Both were inferred by the
+   design agents, not confirmed by the owner: they are values in `globals.css`, so a later swap is cheap.
+   Use ROLE names in new code (`bg-bg-elevated`, `text-text-secondary`, `text-accent`, `bg-status-seated-bg`, ...),
+   `roleClasses` / `roleColor(statusMeta(kind).role)` for status colour, `.tabular` on every time / count / price.
+2. **Host shell = top bar at every width.** `StaffShell` has a new prop `layout?: "sidebar" | "bar"`.
+   `app/host/layout.tsx` already passes `layout="bar"`: no sidebar on `/host`; Host / Admin / Demo / Book links sit in
+   the bar at >= 1180px and in the bottom tab bar below that. `/admin` and `/ops` keep the sidebar.
+   The host PAGE renders its own compact header row under the shell bar (it cannot inject into the shell bar).
+3. **Shared floor surface.** New `@/components/floor` (Boss-owned): `FloorCanvas` (100 x 60 aspect box, positions each
+   table by percentage, `renderTable(table)` render prop, `children` overlay layer, `canvasRef`) and pure helpers
+   `FLOOR_GRID`, `rectToPercent`, `clampRect`, `pointToGrid`, `rectCenter`, `rectsOverlap`. feat-host (live floor) and
+   feat-admin (layout editor) BOTH build on it and each render their own table tile. This replaces "feat-host exports
+   the floor renderer to feat-admin".
+4. **Needs-you cards belong to feat-ops.** New slot in `@/features/ops`: `NeedsYouStack({ locationId, max? })`
+   (stub returns null). feat-host renders it at the top of the rail and `AlertsCenter` in its header; every alert action
+   lives in feat-ops. feat-host only shows AMBIENT alert marks (late text on a row, over-turn on a table) from
+   `snapshot.alerts` / `tableStates`.
+5. **Seat flows are separate by design.** feat-host owns floor "seat mode" for reservations (rank badges + seat bar).
+   feat-waitlist owns a self-contained walk-in / waitlist seat sheet with its own list-style table choice. No callback
+   between them in Phase 1 (the spec's "Seat anyway opens seat mode" is dropped).
+6. **Seeded waitlist quotes stay as planned** (wl_3 quoted 45-60 while the live engine says ~4 h because every 4-top is
+   committed). Tried loosening the seed: it breaks 6 tests that pin the 17:40 floor, so not worth it. Display rule
+   instead: the STORED quote (`quotedMinLow/High`) is the promise and is what the panel row and `/w/[token]` show as the
+   wait range; the live estimate (`minLow/minHigh`, `useWaitQuote`) is used for (a) quoting a NEW party, (b) "a table
+   fits now" hints, (c) a calm "running longer than we first quoted" line when live > quoted high. Never show a
+   multi-hour live number to the guest.
+7. **guest-flow.md §9 contract gaps.** (1) public confirm endpoint, (2) "I'm on my way", (3) marketing consent:
+   NOT built -> do not render those controls. (4) `policyText` is the generic per-rule wording; pages add the party
+   total (`paymentRule.amountPerGuestCents x partySize`, `formatMoney`) and the free-cancel deadline
+   (`startsAt - cancelWindowHours`, or `PublicReservation.freeCancelUntil`) themselves. (5) DONE:
+   `PublicWaitlistStatus` now has `leftReason` (added by Boss) next to `notifiedAt` and `notifyGraceMin`.
+   (6) `PublicReservation` has `freeCancelUntil`, `canCancelFree`, `canModify`, `payment.{kind, status, amountCents,
+   amountPerGuestCents, cancelWindowHours, feePending}`; the real cancel outcome comes back from `actions.booking.cancel`.
+8. **Phase 1 trims of the design specs** (keep the look and copy, drop the expensive mechanics): no drag-to-seat; no
+   5-second delayed SMS (the mock message is written at once; offer Undo only where the API can undo); laptop keyboard
+   shortcuts optional; location switcher stays the styled native select; iPad-portrait bottom-sheet rail not required
+   (below 1000px stack floor and rail with a segmented control). Undo exists for cancel / no-show / arrive
+   (`actions.reservation.undo`); a wrong SEAT is fixed with Move, a wrong waitlist removal with `requeue`.
+
+### 8.2 Boss edits to shared files at this checkpoint
+
+- `src/components/shell/StaffShell.tsx` (`layout` prop), `StaffNav.tsx` (`TopBarNav`), `shell/index.ts`; `src/app/host/layout.tsx` (`layout="bar"`).
+- NEW `src/components/floor/{FloorCanvas.tsx,geometry.ts,geometry.test.ts,index.ts}`.
+- `src/features/ops/index.tsx`: `NeedsYouStack` stub. `src/lib/domain/types.ts` + `src/lib/server/queries.ts`: `PublicWaitlistStatus.leftReason`.
+- `src/app/page.tsx`, `not-found.tsx`, `error.tsx`: grouped canvas (`bg-bg-grouped`) after the `--bg` meaning change.
+- `tsconfig.json`: Next added `.next-boss` entries (harmless).
+
+### 8.3 Corrections to earlier sections
+
+- §1: the vitest config is `vitest.config.mts`; there is no postcss config (Tailwind 4 via `turbopack.rules`); Cache Components is OFF.
+- §3: response wrappers, extra endpoints and extra fields are as listed in `reports/core-domain.md` §3 and §8 (code wins).
+- §6: Boss also owns `src/components/floor/**` and all core/shared files from now on. Testers use `NEXT_DIST_DIR=.next-test-1..5`.
+- Start servers with `NEXT_DIST_DIR=.next-<label> node node_modules/.bin/next dev -p <port> & echo $!` and kill THAT pid.
+
+### 8.4 Integration slots (current, exact)
+
+| Import | Export | Owner | Rendered by |
+|---|---|---|---|
+| `@/features/waitlist` | `WaitlistPanel({ locationId })`, `WalkInButton({ locationId })`, `GuestProfileSheet({ guestId, open, onClose })`, `GuestTags({ guestId, max? })` | feat-waitlist | feat-host |
+| `@/features/ops` | `AlertsCenter({ locationId })`, `NeedsYouStack({ locationId, max? })` | feat-ops | feat-host |
+| `@/features/ops` | `DemoClockChip()`, `OpsTicker()` | feat-ops | StaffShell |
+| `@/components/floor` | `FloorCanvas`, geometry helpers | Boss | feat-host, feat-admin |
+
+### 8.5 Open items carried forward
+
+- Staff API has no auth; store is one process's memory (fine for the mock phase, stated in README by feat-ops).
+- Sheets / toasts have no exit animation; Safari / real iPad not checked (testers: Chromium only is available).
+- Owner to confirm later: indigo accent, dark-first host, "we will charge" wording.

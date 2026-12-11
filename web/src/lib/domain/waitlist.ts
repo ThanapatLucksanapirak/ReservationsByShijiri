@@ -9,6 +9,7 @@
  * shown as a 15-minute range (we err high).
  */
 import { addBusy, buildBusy, isFree, type BusyMap } from "./busy";
+import { businessDateOf, lastSeatingMs } from "./businessDay";
 import { fittingUnits, turnMinutes, type SeatingUnit } from "./scoring";
 import { MINUTE_MS, formatTime, ms } from "./time";
 import type { EngineState, ID, ISODateTime, LocationConfig, WaitQuote, WaitlistEntry } from "./types";
@@ -17,6 +18,25 @@ import type { EngineState, ID, ISODateTime, LocationConfig, WaitQuote, WaitlistE
 export const OVERDUE_ASSUMED_MIN = 10;
 export const QUOTE_ROUND_MIN = 5;
 export const QUOTE_RANGE_MIN = 15;
+/**
+ * Never quote more than this many minutes. A longer simulated wait is not a
+ * promise anyone can keep (the queue changes long before), so the quote is
+ * clamped and flagged `capped` for "over 2 hours" style copy.
+ */
+export const QUOTE_MAX_MIN = 120;
+
+/**
+ * The cap for a quote made at `nowMs`: QUOTE_MAX_MIN, or the minutes left until
+ * today's last seating when that is sooner (0 once the last seating has passed).
+ */
+export function quoteCap(cfg: LocationConfig, nowMs: number): { minutes: number; reason: "max" | "end_of_service"; endMs: number | null } {
+  const endMs = lastSeatingMs(cfg, businessDateOf(cfg, nowMs));
+  if (endMs !== null) {
+    const toEnd = Math.max(0, Math.floor((endMs - nowMs) / MINUTE_MS));
+    if (toEnd < QUOTE_MAX_MIN) return { minutes: toEnd, reason: "end_of_service", endMs };
+  }
+  return { minutes: QUOTE_MAX_MIN, reason: "max", endMs };
+}
 
 /** Entries still in the queue, oldest first. */
 export function activeQueue(state: EngineState, locationId: ID): WaitlistEntry[] {
@@ -99,21 +119,41 @@ export function quoteWait(cfg: LocationConfig, state: EngineState, q: WaitQuoteQ
   }
   const waitMin = Math.max(0, (mine.start - nowMs) / MINUTE_MS);
   const canSeatNow = waitMin === 0;
-  const minLow = canSeatNow ? 0 : Math.ceil(waitMin / QUOTE_ROUND_MIN) * QUOTE_ROUND_MIN;
-  const minHigh = canSeatNow ? 0 : minLow + QUOTE_RANGE_MIN;
+  let minLow = canSeatNow ? 0 : Math.ceil(waitMin / QUOTE_ROUND_MIN) * QUOTE_ROUND_MIN;
+  let minHigh = canSeatNow ? 0 : minLow + QUOTE_RANGE_MIN;
+  let estimatedSeatAt = mine.start;
   const aheadText =
     ahead.length === 0 ? "no parties ahead" : `${ahead.length} ${ahead.length === 1 ? "party" : "parties"} ahead`;
-  const basis = canSeatNow
+  let basis = canSeatNow
     ? `${mine.unit.label} is free now for a full turn (${aheadText}).`
     : `${mine.unit.label} is expected to be free at ${formatTime(mine.start, tz)}, after current tables and upcoming reservations (${aheadText}).`;
+
+  // Cap: never quote past QUOTE_MAX_MIN or the end of today's service.
+  const cap = quoteCap(cfg, nowMs);
+  let capped = false;
+  if (!canSeatNow && waitMin > cap.minutes) {
+    capped = true;
+    minLow = cap.minutes;
+    minHigh = cap.minutes;
+    estimatedSeatAt = nowMs + cap.minutes * MINUTE_MS;
+    basis =
+      cap.reason === "end_of_service"
+        ? `No table is expected before the last seating at ${formatTime(cap.endMs as number, tz)} (${aheadText}).`
+        : `The wait is over ${QUOTE_MAX_MIN / 60} hours (${aheadText}), so no time is promised.`;
+  } else {
+    // Rounding / the range must not poke past the cap either.
+    minLow = Math.min(minLow, cap.minutes);
+    minHigh = Math.max(minLow, Math.min(minHigh, cap.minutes));
+  }
   return {
     partySize: q.partySize,
     partiesAhead: ahead.length,
     minLow,
     minHigh,
-    estimatedSeatAt: new Date(mine.start).toISOString(),
+    estimatedSeatAt: new Date(estimatedSeatAt).toISOString(),
     basis,
     canSeatNow,
     noFit: false,
+    ...(capped ? { capped: true, capReason: cap.reason } : {}),
   };
 }

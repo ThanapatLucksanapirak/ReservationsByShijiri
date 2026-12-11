@@ -1,21 +1,21 @@
-// STUB created by core-ui - owned by core-domain
 "use client";
 
 import { LocationSwitcher } from "@/components/ui";
+import { DEFAULT_LOCATION_ID, useCurrentLocation } from "@/lib/client/location";
 
-const STATIC_LOCATIONS = [{ id: "loc_demo", name: "Shijiri Demo", isMock: true }];
+const FALLBACK = [{ id: DEFAULT_LOCATION_ID, name: "Shijiri Demo", isMock: true }];
 
 /**
- * Location switcher wired to app state. core-domain replaces the body with
- * `useCurrentLocation()`; until then it shows the one mock location.
- * Accepts no props (StaffShell renders it as-is).
+ * Location switcher wired to app state (no props; StaffShell renders it).
+ * Lists the ACTIVE locations, marks mock ones, and persists the choice
+ * (localStorage + `?loc=`). Every staff screen reads the same choice through
+ * `useCurrentLocation()`.
  */
 export function LocationSwitcherConnected() {
-  return (
-    <LocationSwitcher
-      locations={STATIC_LOCATIONS}
-      value={STATIC_LOCATIONS[0].id}
-      onChange={() => {}}
-    />
-  );
+  const { locationId, setLocationId, activeLocations } = useCurrentLocation();
+  const options = activeLocations.length
+    ? activeLocations.map((l) => ({ id: l.id, name: l.name, isMock: l.isMock }))
+    : FALLBACK;
+  const value = options.some((o) => o.id === locationId) ? locationId : options[0].id;
+  return <LocationSwitcher locations={options} value={value} onChange={setLocationId} />;
 }

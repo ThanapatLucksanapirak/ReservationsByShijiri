@@ -334,3 +334,20 @@ export function checkTables(
     combinationId,
   };
 }
+
+/**
+ * Seats offered by an explicit set of tables: the predefined combination's
+ * maxSeats when the set is exactly one, otherwise the sum of the tables'
+ * maxSeats (a host may push any tables together). Unknown tables count 0.
+ */
+export function seatsOfTables(cfg: LocationConfig, tableIds: readonly ID[]): number {
+  const combo = cfg.combinations.find((c) => c.active && sameSet(c.tableIds, tableIds));
+  if (combo) return combo.maxSeats;
+  const byId = new Map(cfg.tables.map((t) => [t.id, t] as const));
+  return tableIds.reduce((sum, id) => sum + (byId.get(id)?.maxSeats ?? 0), 0);
+}
+
+/** The most seats any single active table or active combination offers (0 when there is none). */
+export function largestUnitSeats(cfg: LocationConfig): number {
+  return seatingUnits(cfg).reduce((max, u) => Math.max(max, u.maxSeats), 0);
+}

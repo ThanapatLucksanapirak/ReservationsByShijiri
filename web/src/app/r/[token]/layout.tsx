@@ -1,4 +1,3 @@
-// STUB created by core-ui - owned by feat-guest
 import type { ReactNode } from "react";
 import { GuestShell } from "@/components/shell/GuestShell";
 
