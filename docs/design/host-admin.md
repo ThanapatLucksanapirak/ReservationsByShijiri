@@ -95,6 +95,15 @@ widths < 1280** so the floor gets the room. Request to core-ui if the shell does
 - Combined tables in use are drawn with a **6 px accent bar joining the two shapes** and one shared status label on the
   first table; the second shows "with T5".
 
+**Reconciling with the design-system comp** (`docs/design/comps/host-floor.html`, same layout family):
+- Adopt its **service-line strip** (DESIGN.md signature) between the toolbar and the floor at 1180×820 and 1440×900:
+  one 6 px evening track with the now mark and covers-by-hour shading; tap it to switch to Timeline. Hide it at 1024×768
+  (height budget goes to the floor).
+- Adopt its header stats only as the single sentence here (`9 of 30 seats in use · 1 table open now`); four big numbers
+  are a hero-metric pattern the host doesn't need mid-service.
+- **Do not** copy its T8 state: an empty 6-top booked at 7:00 (80 min away, turn ≥ 3 h) is **Reserved soon**, not Open.
+  Honest green (§2.3) is binding.
+
 ### 1.5 Timeline view
 
 - Rows = tables (grouped by area, same order as floor), columns = time across the service period (5 PM → close),
