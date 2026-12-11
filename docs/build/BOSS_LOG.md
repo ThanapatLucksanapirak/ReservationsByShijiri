@@ -1,0 +1,8 @@
+# Boss Log — Phase 1 build (clickable app, mock data)
+
+Running log for the Phase 1 build. Every agent appends ONE line when it finishes a pass:
+`- [<label>] <one-line status>`. Full reports live in `docs/build/reports/<label>.md`.
+The plan and contracts are in `docs/build/BOSS_PLAN.md`.
+
+## Entries
+- [boss] Kickoff: wrote BOSS_PLAN.md (architecture, domain contract, API, design tokens, ownership map, seed for the one mock location "Shijiri Demo"). Order: core-ui -> core-domain -> 5 feature agents in parallel -> 5 testers. No code yet; /web does not exist until core-ui scaffolds it.
